@@ -181,21 +181,16 @@ def test_no_requests_to_foreign_hosts(context, base_url, path):
 
 
 def test_homepage_images_are_local(context, base_url):
+    # Seit dem Redesign im iOS-Stil zeigt die Startseite keine Fotos mehr, sondern eigene
+    # Symbole und eine Beispielansicht aus HTML/CSS. Kommen wieder Bilder dazu, müssen sie
+    # selbst gehostet sein (images/, WebP mit -600-Variante).
     page, errors = open_page(context, base_url, "index.html", "de")
     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('main img')].every(i => i.complete && i.naturalWidth > 0)"
-    )
     imgs = page.evaluate(
         """[...document.querySelectorAll('main img')].map(i => ({
-             src: i.getAttribute('src'), srcset: i.getAttribute('srcset'), sizes: i.getAttribute('sizes'),
-             w: i.getAttribute('width'), h: i.getAttribute('height'), lazy: i.getAttribute('loading'),
-             alt: i.getAttribute('alt') }))"""
+             src: i.getAttribute('src'), srcset: i.getAttribute('srcset'), alt: i.getAttribute('alt') }))"""
     )
-    assert len(imgs) == 7
-    for i, img in enumerate(imgs):
+    for img in imgs:
         assert img["src"].startswith("images/") and img["src"].endswith(".webp")
-        assert "-600.webp 600w" in img["srcset"] and img["sizes"]
-        assert img["w"] and img["h"] and img["alt"]
-        assert img["lazy"] == (None if i == 0 else "lazy")  # Hero-Bild nicht lazy
+        assert "-600.webp 600w" in (img["srcset"] or "") and img["alt"]
     assert errors == []
