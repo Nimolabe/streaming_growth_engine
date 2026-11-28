@@ -72,13 +72,13 @@ Diese Regeln kommen aus `CONTRIBUTING.md` und aus Absprachen mit dem Nutzer.
 
 ### Website (Repo-Wurzel)
 ```
-index.html        Startseite (Kopfbereich mit Beispielansicht, Funktionen, Erste Schritte, Clip-Hunter-Karte)
+index.html        Startseite (Features, Loadout-Karten, Quests, Clip-Hunter-Kachel)
 setups.html       Setup-/Hardware-Finder (js/setups.js, js/setups-data.js)
 community.html    Profilsuche / Community (js/community.js)
 profil.html       Profilseite (js/profil.js)
-css/style.css     globales Design im iOS-Stil (alle Farben als Variablen in :root), css/setups.css, css/social.css
-css/fonts.css     @font-face der Website (Inter; Space Grotesk wird seit dem iOS-Redesign nicht mehr genutzt), Dateien unter fonts/
-js/main.js        allgemeines Verhalten inkl. sanftem Einblenden (js/motion.js mit GSAP/Lenis wurde mit dem iOS-Redesign entfernt; js/vendor/ ist ungenutzt)
+css/style.css     globales Design (CSS-Variablen in :root), css/setups.css, css/social.css
+css/fonts.css     @font-face der Website (Inter, Space Grotesk), Dateien unter fonts/
+js/main.js        allgemeines Verhalten, js/motion.js Animationen (GSAP, ScrollTrigger, Lenis)
 js/i18n.js        Deutsch/Englisch-Umschaltung
 js/auth.js        Firebase Auth (Login-Modal, #login-btn mit data-open-auth)
 js/social.js      Datenbank-Zugriff (getDb), Profile, Folgen
@@ -111,17 +111,7 @@ Noch keine Seite dafür (kommt in Teil 2).
   `document.getElementById("login-btn").click()`.
 - **Datenbank:** `getDb(app)` aus `js/social.js` liefert `{db, database}` (dynamischer Import
   des Firebase-SDK). Texte aus Daten **immer per `textContent`** einsetzen, nie per `innerHTML`.
-- **Design (seit dem iOS-Redesign):** hell, seriös, matte Farben. Alle Farben stehen als
-  Variablen in `css/style.css` (`--bg`, `--bg-card`, `--text`, `--text-dim`, `--accent`,
-  `--accent-rgb`, `--fill`, `--border`, `--success`/`--warning`/`--danger` mit `-soft`,
-  Kachelfarben `--tile-*`). In Seiten-CSS **keine festen Farbwerte**, sondern diese Variablen
-  (`rgba(var(--accent-rgb), .12)` für getönte Flächen). Ausnahme: dunkle OBS-Vorschauen im
-  Layout-Baukasten und das Overlay selbst. Bausteine: `.app-icon` (+ `sage`/`sand`/`clay`/`slate`,
-  `small`), `.widget`, `.tabs` als Segment-Steuerung, `.btn`/`.btn-ghost` als Pillen.
-  Kein Spiel-Vokabular (Level, XP, Quest, Loadout) auf der Startseite; ein Test prüft das.
-- **Erste Schritte (`js/quests.js`):** Zähler „x von 4 erledigt“ (`[data-done]`) und Leiste
-  über `--progress`; Speicher weiter `sge-quests`. Ereignis `sge:quests` mit `{done, count, total}`.
-- **Animationen (alt, bis zum iOS-Redesign):** GSAP blendete Elemente beim Scrollen ein. CSS-`transition` auf `transform`
+- **Animationen:** GSAP blendet Elemente beim Scrollen ein. CSS-`transition` auf `transform`
   kollidiert mit GSAP (das war der Bug mit den versetzten Karten, PR #13). Bei
   Browser-Tests liefert `inner_text()` für noch unsichtbare Elemente einen leeren Text
   → `text_content()` nutzen. Mit `text-transform: uppercase` liefert `inner_text()`
@@ -470,11 +460,6 @@ Prüfliste für Website-Änderungen:
     Dateien passieren, sonst schlägt der Paritätstest fehl. Nicht den Test lockern, sondern die
     Ursache beheben. Typische Stolperfallen JS ↔ Python: Codepoints statt `.length`, `casefold`
     statt `toLowerCase`, Unicode-`\w`, Python-Whitespace, `//` und `%` bei negativen Zahlen.
-
-17. Schriftnamen `-apple-system` und `BlinkMacSystemFont` behandelt Chromium auf **allen**
-    Systemen als `system-ui` (getestet beim iOS-Redesign). Stehen sie vorn in der Schriftliste,
-    wird das selbst gehostete Inter nie geladen (unter Windows Segoe UI, im Test eine lokale
-    Schrift) und `test_no_requests_to_google_fonts` schlägt fehl. Deshalb steht `"Inter"` vorn.
 
 ---
 

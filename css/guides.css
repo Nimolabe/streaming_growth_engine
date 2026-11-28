@@ -2,7 +2,7 @@
 .guide-toc { display: flex; flex-wrap: wrap; gap: .5rem; }
 .guide-chip {
   padding: .45rem .9rem; border-radius: 999px; font-size: .9rem; color: var(--text);
-  background: var(--bg-card); box-shadow: var(--shadow); text-decoration: none;
+  background: var(--bg-card); border: 1px solid var(--border); text-decoration: none;
   transition: border-color .2s, color .2s;
 }
 .guide-chip:hover { border-color: var(--accent); color: var(--accent); }
@@ -13,7 +13,7 @@
 .guide-head { display: flex; align-items: center; gap: .8rem; }
 .guide-icon {
   display: grid; place-items: center; flex: 0 0 2.8rem; height: 2.8rem; font-size: 1.3rem;
-  border-radius: 12px; background: rgba(var(--accent-rgb), .12); border: 1px solid rgba(var(--accent-rgb), .35);
+  border-radius: 12px; background: rgba(139, 124, 246, .12); border: 1px solid rgba(139, 124, 246, .35);
 }
 .guide h2 { font-family: var(--font-head); font-size: clamp(1.35rem, 3vw, 1.7rem); line-height: 1.2; }
 .guide h3 { font-family: var(--font-head); font-size: 1.1rem; margin: 1.6rem 0 .6rem; }
@@ -23,9 +23,9 @@
 .guide-list, .guide-steps { margin: .4rem 0 0 1.3rem; display: grid; gap: .45rem; line-height: 1.6; }
 .guide-steps li::marker { color: var(--accent); font-weight: 700; }
 .guide-list li::marker { color: var(--accent); }
-.guide-note { margin-top: 1.2rem; padding: .9rem 1.1rem; border-radius: 10px; background: rgba(var(--accent-rgb), .08);
+.guide-note { margin-top: 1.2rem; padding: .9rem 1.1rem; border-radius: 10px; background: rgba(139, 124, 246, .08);
   border-left: 3px solid var(--accent); }
-.guide-warn { background: var(--danger-soft); border-left-color: var(--danger); }
+.guide-warn { background: rgba(255, 70, 85, .08); border-left-color: #ff4655; }
 .guide-table-wrap { overflow-x: auto; margin-top: 1rem; }
 .guide-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .guide-table th, .guide-table td { text-align: left; padding: .65rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
