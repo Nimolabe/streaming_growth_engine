@@ -12,10 +12,10 @@ links.querySelectorAll("a").forEach((a) =>
   a.addEventListener("click", () => links.classList.remove("open"))
 );
 
-// Elemente beim Scrollen einblenden
-// (Auf der Startseite übernimmt js/motion.js die Animationen.)
-if (!document.body.classList.contains("page-home")) {
-const revealEls = document.querySelectorAll(".card, .quests li, .section-title, .cta");
+// Elemente beim Scrollen sanft einblenden (nur Deckkraft und kleine Verschiebung).
+// Bei „Bewegung reduzieren“ schaltet css/style.css das ab.
+{
+const revealEls = document.querySelectorAll(".card, .section-head, .section-title:not(.section-head .section-title), .progress-card, .quests, .callout, .cta, .widget");
 revealEls.forEach((el) => el.classList.add("reveal"));
 const observer = new IntersectionObserver(
   (entries) => {

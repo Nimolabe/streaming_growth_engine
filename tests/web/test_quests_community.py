@@ -1,4 +1,4 @@
-"""Erste Quests (js/quests.js) nur per Klick und ehrlicher Leer-Zustand der Community."""
+"""Erste Schritte (js/quests.js) nur per Klick und ehrlicher Leer-Zustand der Community."""
 
 from __future__ import annotations
 
@@ -19,12 +19,8 @@ def open_index(context, base_url, language="de"):
     return page, errors
 
 
-def xp(page) -> int:
-    return int(page.locator("[data-xp]").text_content())
-
-
-def level(page) -> int:
-    return int(page.locator("[data-level]").text_content())
+def done(page) -> int:
+    return int(page.locator("[data-done]").text_content())
 
 
 def checked(page) -> list[str]:
@@ -34,7 +30,7 @@ def checked(page) -> list[str]:
 
 
 def bar_value(page) -> str:
-    return page.eval_on_selector(".xp-bar span", "el => el.style.getPropertyValue('--xp')")
+    return page.eval_on_selector(".progress-bar span", "el => el.style.getPropertyValue('--progress')")
 
 
 # ------------------------------------------------------------------ Quests
@@ -46,7 +42,7 @@ def test_scrolling_never_ticks_quests(context, base_url):
         page.wait_for_timeout(150)
     page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
     page.wait_for_timeout(600)
-    assert xp(page) == 0 and level(page) == 1
+    assert done(page) == 0
     assert checked(page) == ["false"] * 4
     assert page.locator(".quests li.is-done").count() == 0
     assert bar_value(page) == "0"
@@ -54,47 +50,50 @@ def test_scrolling_never_ticks_quests(context, base_url):
     assert errors == []
 
 
-def test_ticking_raises_xp_survives_reload_and_resets(context, base_url):
+def test_ticking_counts_survives_reload_and_resets(context, base_url):
     page, errors = open_index(context, base_url)
     page.locator(CHECK.format("platform")).click()
-    assert xp(page) == 100 and checked(page) == ["true", "false", "false", "false"]
+    assert done(page) == 1 and checked(page) == ["true", "false", "false", "false"]
     assert page.locator(QUEST.format("platform")).evaluate("el => el.classList.contains('is-done')")
     # Tastatur: Fokus auf die Checkbox, Leertaste bzw. Enter
     page.locator(CHECK.format("schedule")).focus()
     page.keyboard.press("Space")
-    assert xp(page) == 400
+    assert done(page) == 2
     page.locator(CHECK.format("schedule")).focus()
     page.keyboard.press("Enter")
-    assert xp(page) == 100
+    assert done(page) == 1
     page.keyboard.press("Enter")
-    assert xp(page) == 400
-    assert abs(float(bar_value(page)) - 400 / 1100) < 1e-6
+    assert done(page) == 2
+    assert abs(float(bar_value(page)) - 0.5) < 1e-6
     assert page.evaluate("localStorage.getItem('sge-quests')") == '["platform","schedule"]'
 
     page.reload(wait_until="load")
     page.locator("#start").scroll_into_view_if_needed()
-    assert xp(page) == 400 and checked(page) == ["true", "false", "true", "false"]
+    assert done(page) == 2 and checked(page) == ["true", "false", "true", "false"]
 
     reset = page.locator("[data-quest-reset]")
     assert reset.is_visible()
     reset.click()
-    assert xp(page) == 0 and checked(page) == ["false"] * 4
+    assert done(page) == 0 and checked(page) == ["false"] * 4
     assert reset.is_hidden()
     assert page.evaluate("localStorage.getItem('sge-quests')") is None
     page.reload(wait_until="load")
-    assert xp(page) == 0
+    assert done(page) == 0
     assert errors == []
 
 
-def test_level_two_only_with_all_quests_ticked(context, base_url):
+def test_counter_and_bar_follow_every_step(context, base_url):
     page, errors = open_index(context, base_url)
     for quest in ("platform", "setup", "schedule"):
         page.locator(CHECK.format(quest)).click()
-    assert xp(page) == 600 and level(page) == 1
+    assert done(page) == 3 and abs(float(bar_value(page)) - 0.75) < 1e-6
     page.locator(CHECK.format("golive")).click()
-    assert xp(page) == 1100 and level(page) == 2
+    assert done(page) == 4 and float(bar_value(page)) == 1
     page.locator(CHECK.format("setup")).click()
-    assert xp(page) == 900 and level(page) == 1
+    assert done(page) == 3
+    # Kein Spiel-Vokabular mehr auf der Startseite
+    text = page.locator("main").text_content()
+    assert not any(word in text for word in ("XP", "Level", "Quest", "Loadout")), text
     assert errors == []
 
 
@@ -113,9 +112,9 @@ def test_without_storage_quests_work_in_memory(context, base_url):
     )
     page, errors = open_index(context, base_url)
     page.locator(CHECK.format("golive")).click()
-    assert xp(page) == 500 and checked(page)[3] == "true"
+    assert done(page) == 1 and checked(page)[3] == "true"
     page.locator("[data-quest-reset]").click()
-    assert xp(page) == 0
+    assert done(page) == 0
     assert errors == []
 
 
@@ -142,7 +141,7 @@ def test_quests_in_english(context, base_url):
     page, errors = open_index(context, base_url, "en")
     section = page.locator("#start")
     text = section.text_content()
-    assert "Tick off a quest once you've done it." in text
+    assert "Tick off a step once you've done it." in text and "of 4 done" in text
     assert "Guide: Choosing a platform →" in text and "Setup finder →" in text
     assert not any(ch in text for ch in "äöüß"), text
     labels = page.eval_on_selector_all(
@@ -157,7 +156,7 @@ def test_quests_in_english(context, base_url):
     assert page.locator("[data-quest-reset]").text_content().strip() == "Zurücksetzen"
     assert page.locator(CHECK.format("setup")).get_attribute("aria-label") == \
         "Erledigt: Setup einrichten"
-    assert xp(page) == 200
+    assert done(page) == 1
     assert errors == []
 
 
@@ -167,7 +166,7 @@ def test_quests_on_phone(make_context, base_url, width):
     page, errors = open_index(context, base_url)
     check = page.locator(CHECK.format("setup"))
     check.tap()
-    assert xp(page) == 200
+    assert done(page) == 1
     box = check.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= width
     links = page.locator(QUEST.format("setup") + " .quest-links a").all()
@@ -293,10 +292,10 @@ def test_empty_community_on_phone(make_context, base_url, width):
 
 
 def test_quests_work_with_reduced_motion(make_context, base_url):
-    # Ohne Animationen (motion.js läuft dann nicht) bleibt alles bedienbar und ehrlich
+    # Ohne Animationen bleibt alles bedienbar und ehrlich
     context = make_context(reduced_motion="reduce")
     page, errors = open_index(context, base_url)
-    assert xp(page) == 0 and bar_value(page) == "0"
+    assert done(page) == 0 and bar_value(page) == "0"
     page.locator(CHECK.format("golive")).click()
-    assert xp(page) == 500 and checked(page)[3] == "true"
+    assert done(page) == 1 and checked(page)[3] == "true"
     assert errors == []
