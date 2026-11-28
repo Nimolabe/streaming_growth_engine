@@ -316,6 +316,32 @@
     return frag;
   }
 
+  // Schlichte Linien-Symbole statt Emojis (iOS-Stil). Pfade sind feste Konstanten,
+  // es wird nichts aus Daten als HTML eingesetzt.
+  const ICONS = {
+    plattform: { tile: "", d: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M15.5 8.5l-2 5-5 2 2-5z"] },
+    obs: { tile: "sand", d: ["M4 6h16v10H4z", "M8 20h8", "M12 16v4", "M8 10h3", "M14 10h2"] },
+    "erster-stream": { tile: "clay", d: ["M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M7.8 7.8a6 6 0 0 0 0 8.4", "M16.2 7.8a6 6 0 0 1 0 8.4"] },
+    zeitplan: { tile: "sage", d: ["M3 5h18v16H3z", "M3 10h18", "M8 3v4", "M16 3v4"] },
+    wachstum: { tile: "sage", d: ["M4 19h16", "M5 15l4-4 3 3 6-7", "M14 7h4v4"] },
+    affiliate: { tile: "slate", d: ["M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"] },
+  };
+  function guideIcon(id) {
+    const spec = ICONS[id] || ICONS.plattform;
+    const NS = "http://www.w3.org/2000/svg";
+    const wrap = el("span", `guide-icon app-icon ${spec.tile}`.trim());
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    spec.d.forEach((d) => {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    });
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
   function render() {
     const root = document.getElementById("guides");
     const toc = document.getElementById("guides-toc");
@@ -326,7 +352,7 @@
     toc.replaceChildren();
     toc.setAttribute("aria-label", ui.contents);
     GUIDES.forEach((guide) => {
-      const link = el("a", "guide-chip", `${guide.icon} ${txt(guide.title, language)}`);
+      const link = el("a", "guide-chip", txt(guide.title, language));
       link.href = `#${guide.id}`;
       toc.appendChild(link);
     });
@@ -336,7 +362,7 @@
       const article = el("article", "guide box");
       article.id = guide.id;
       const head = el("header", "guide-head");
-      head.append(el("span", "guide-icon", guide.icon), el("h2", null, txt(guide.title, language)));
+      head.append(guideIcon(guide.id), el("h2", null, txt(guide.title, language)));
       const meta = el("p", "guide-meta", `${guide.minutes} ${ui.read}`);
       if (guide.asOf) meta.textContent += ` · ${txt(guide.asOf, language)}`;
       article.append(head, meta, el("p", "guide-intro", txt(guide.intro, language)));
