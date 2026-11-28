@@ -1,21 +1,18 @@
-// Erste Quests auf der Startseite: Nur wer eine Quest selbst abhakt, bekommt XP.
-// Nichts wird beim Scrollen oder automatisch abgehakt (Fallstrick: dekorative
-// Fortschrittsanzeigen nie automatisch füllen).
+// Erste Schritte auf der Startseite: Ein Schritt gilt nur als erledigt, wenn man ihn
+// selbst abhakt. Nichts wird beim Scrollen oder automatisch abgehakt (Fallstrick:
+// dekorative Fortschrittsanzeigen nie automatisch füllen).
 // Der Stand liegt im localStorage ("sge-quests"). Ist der Speicher gesperrt
 // (privates Fenster, Datenschutz-Einstellungen), gilt er nur bis zum Neuladen.
-// Animationen (Level-Sprung) macht js/motion.js über das Ereignis "sge:quests".
+// Nach jeder Änderung feuert das Ereignis "sge:quests" mit {done, count, total}.
 (() => {
   "use strict";
   const KEY = "sge-quests";
-  const MAX_LEVEL_XP = 1100;
   const items = [...document.querySelectorAll(".quests li[data-quest]")];
   if (!items.length) return;
-  const xpEl = document.querySelector("[data-xp]");
-  const lvlEl = document.querySelector("[data-level]");
-  const bar = document.querySelector(".xp-bar span");
+  const countEl = document.querySelector("[data-done]");
+  const bar = document.querySelector(".progress-bar span");
   const reset = document.querySelector("[data-quest-reset]");
   const ids = items.map((li) => li.dataset.quest);
-  const xpOf = (li) => parseInt(li.querySelector(".xp").textContent.replace(/\D/g, ""), 10) || 0;
 
   let memory = []; // Rückfall, wenn localStorage nicht geht
   function load() {
@@ -39,24 +36,18 @@
   }
 
   let done = new Set(load());
-  let level = 1;
 
   function render() {
-    let xp = 0;
     items.forEach((li) => {
       const on = done.has(li.dataset.quest);
       li.classList.toggle("is-done", on);
       li.querySelector(".quest-check").setAttribute("aria-checked", on ? "true" : "false");
-      if (on) xp += xpOf(li);
     });
-    const previous = level;
-    level = done.size === items.length ? 2 : 1;
-    if (xpEl) xpEl.textContent = String(xp);
-    if (lvlEl) lvlEl.textContent = String(level);
-    if (bar) bar.style.setProperty("--xp", String(Math.min(1, xp / MAX_LEVEL_XP)));
+    if (countEl) countEl.textContent = String(done.size);
+    if (bar) bar.style.setProperty("--progress", String(done.size / items.length));
     if (reset) reset.hidden = done.size === 0;
     document.dispatchEvent(new CustomEvent("sge:quests", {
-      detail: { xp, level, done: [...done], levelChanged: level !== previous },
+      detail: { done: [...done], count: done.size, total: items.length },
     }));
   }
 
