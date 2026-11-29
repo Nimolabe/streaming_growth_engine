@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 26.11.2026 (nach dem Merge von #33/#34) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 29.11.2026 (nach dem Merge von #35 und der Rücknahme des Redesigns #37–#39 mit #40) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -186,6 +186,8 @@ nach „Guides“; die Kachel „Wachstum“ der Startseite verlinkt darauf.
 | #32 | Website: Quests nur per Klick abhakbar, ehrlicher Leer-Zustand der Community, Hinweis „im Aufbau“; `CLAUDE.md` nach #30 |
 | #33 | Doku: Kategorie-Check am 26.11.2026 echt gegen die Twitch-API getestet (Fallstrick 8: Groß-/Kleinschreibung bei Get Games egal) |
 | #34 | Kategorie-Check: Kurzformen (`category_check/aliases.py`, z. B. CS2 → Counter-Strike, jedes Ziel per API geprüft); Glücksspiel wird nirgends unterstützt (`category_check/gambling.py`, auch im Content Strategist, keine Option) |
+| #35 | Content Strategist für die Website, Teil 1: JSON-Export `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript |
+| #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
 25.11.2026, #33–#34 am 26.11.2026. Stand nach #29: CI grün (Website 218 Browser-Tests, Agenten 341 Python-Tests),
@@ -195,12 +197,11 @@ nach #34: 1003.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#35 Strategist Web-Kern (Teil 1)** ist am 26.11.2026 gemergt; in Abschnitt 4 zusammen mit
-  der Wochenplan-Seite eintragen.
-- **Wochenplan-Seite (Teil 2)** (Branch `feature/wochenplan-seite`): `wochenplan.html`,
-  Navigation auf allen Seiten, Kachel „Wachstum“, `translate="no"` in `js/i18n.js`, schmalere
-  Navigation auf mittleren Breiten (`css/style.css`), endgültiger Website-Hinweis ohne Messungen
-  (`planner.WEB_NO_MEASUREMENTS`). Nach dem Merge in Abschnitt 4 eintragen.
+- **#36** Wochenplan-Seite (Content Strategist im Browser, Teil 2), Branch
+  `feature/wochenplan-seite`: `wochenplan.html`, Navigation auf allen Seiten, Kachel
+  „Wachstum“, `translate="no"` in `js/i18n.js`, schmalere Navigation auf mittleren Breiten
+  (`css/style.css`), endgültiger Website-Hinweis ohne Messungen (`planner.WEB_NO_MEASUREMENTS`).
+  Nach dem Merge in Abschnitt 4 eintragen.
 
 ### Details zu den zuletzt gemergten PRs (#14–#20)
 
