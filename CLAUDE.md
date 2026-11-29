@@ -72,13 +72,13 @@ Diese Regeln kommen aus `CONTRIBUTING.md` und aus Absprachen mit dem Nutzer.
 
 ### Website (Repo-Wurzel)
 ```
-index.html        Startseite (Kopfbereich mit Beispielansicht, Funktionen, Erste Schritte, Clip-Hunter-Karte)
+index.html        Startseite (Features, Loadout-Karten, Quests, Clip-Hunter-Kachel)
 setups.html       Setup-/Hardware-Finder (js/setups.js, js/setups-data.js)
 community.html    Profilsuche / Community (js/community.js)
 profil.html       Profilseite (js/profil.js)
-css/style.css     globales Design im iOS-Stil (alle Farben als Variablen in :root), css/setups.css, css/social.css
-css/fonts.css     @font-face der Website (Inter; Space Grotesk wird seit dem iOS-Redesign nicht mehr genutzt), Dateien unter fonts/
-js/main.js        allgemeines Verhalten inkl. sanftem Einblenden (js/motion.js mit GSAP/Lenis wurde mit dem iOS-Redesign entfernt; js/vendor/ ist ungenutzt)
+css/style.css     globales Design (CSS-Variablen in :root), css/setups.css, css/social.css
+css/fonts.css     @font-face der Website (Inter, Space Grotesk), Dateien unter fonts/
+js/main.js        allgemeines Verhalten, js/motion.js Animationen (GSAP, ScrollTrigger, Lenis)
 js/i18n.js        Deutsch/Englisch-Umschaltung
 js/auth.js        Firebase Auth (Login-Modal, #login-btn mit data-open-auth)
 js/social.js      Datenbank-Zugriff (getDb), Profile, Folgen
@@ -111,17 +111,7 @@ Noch keine Seite dafür (kommt in Teil 2).
   `document.getElementById("login-btn").click()`.
 - **Datenbank:** `getDb(app)` aus `js/social.js` liefert `{db, database}` (dynamischer Import
   des Firebase-SDK). Texte aus Daten **immer per `textContent`** einsetzen, nie per `innerHTML`.
-- **Design (seit dem iOS-Redesign):** hell, seriös, matte Farben. Alle Farben stehen als
-  Variablen in `css/style.css` (`--bg`, `--bg-card`, `--text`, `--text-dim`, `--accent`,
-  `--accent-rgb`, `--fill`, `--border`, `--success`/`--warning`/`--danger` mit `-soft`,
-  Kachelfarben `--tile-*`). In Seiten-CSS **keine festen Farbwerte**, sondern diese Variablen
-  (`rgba(var(--accent-rgb), .12)` für getönte Flächen). Ausnahme: dunkle OBS-Vorschauen im
-  Layout-Baukasten und das Overlay selbst. Bausteine: `.app-icon` (+ `sage`/`sand`/`clay`/`slate`,
-  `small`), `.widget`, `.tabs` als Segment-Steuerung, `.btn`/`.btn-ghost` als Pillen.
-  Kein Spiel-Vokabular (Level, XP, Quest, Loadout) auf der Startseite; ein Test prüft das.
-- **Erste Schritte (`js/quests.js`):** Zähler „x von 4 erledigt“ (`[data-done]`) und Leiste
-  über `--progress`; Speicher weiter `sge-quests`. Ereignis `sge:quests` mit `{done, count, total}`.
-- **Animationen (alt, bis zum iOS-Redesign):** GSAP blendete Elemente beim Scrollen ein. CSS-`transition` auf `transform`
+- **Animationen:** GSAP blendet Elemente beim Scrollen ein. CSS-`transition` auf `transform`
   kollidiert mit GSAP (das war der Bug mit den versetzten Karten, PR #13). Bei
   Browser-Tests liefert `inner_text()` für noch unsichtbare Elemente einen leeren Text
   → `text_content()` nutzen. Mit `text-transform: uppercase` liefert `inner_text()`
@@ -189,6 +179,8 @@ Noch keine Seite dafür (kommt in Teil 2).
 | #32 | Website: Quests nur per Klick abhakbar, ehrlicher Leer-Zustand der Community, Hinweis „im Aufbau“; `CLAUDE.md` nach #30 |
 | #33 | Doku: Kategorie-Check am 26.11.2026 echt gegen die Twitch-API getestet (Fallstrick 8: Groß-/Kleinschreibung bei Get Games egal) |
 | #34 | Kategorie-Check: Kurzformen (`category_check/aliases.py`, z. B. CS2 → Counter-Strike, jedes Ziel per API geprüft); Glücksspiel wird nirgends unterstützt (`category_check/gambling.py`, auch im Content Strategist, keine Option) |
+| #35 | Content Strategist für die Website, Teil 1: JSON-Export `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript |
+| #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
 25.11.2026, #33–#34 am 26.11.2026. Stand nach #29: CI grün (Website 218 Browser-Tests, Agenten 341 Python-Tests),
@@ -198,10 +190,7 @@ nach #34: 1003.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Strategist Web-Kern, Teil 1** (Branch `feature/strategist-web-kern`): Export
-  `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript,
-  Planer findet Messungen über Kurzformen. Noch keine Seite (Teil 2). Nach dem Merge in
-  Abschnitt 4 eintragen.
+- **#36** Wochenplan-Seite (Content Strategist im Browser, Teil 2).
 
 ### Details zu den zuletzt gemergten PRs (#14–#20)
 
@@ -470,11 +459,6 @@ Prüfliste für Website-Änderungen:
     Dateien passieren, sonst schlägt der Paritätstest fehl. Nicht den Test lockern, sondern die
     Ursache beheben. Typische Stolperfallen JS ↔ Python: Codepoints statt `.length`, `casefold`
     statt `toLowerCase`, Unicode-`\w`, Python-Whitespace, `//` und `%` bei negativen Zahlen.
-
-17. Schriftnamen `-apple-system` und `BlinkMacSystemFont` behandelt Chromium auf **allen**
-    Systemen als `system-ui` (getestet beim iOS-Redesign). Stehen sie vorn in der Schriftliste,
-    wird das selbst gehostete Inter nie geladen (unter Windows Segoe UI, im Test eine lokale
-    Schrift) und `test_no_requests_to_google_fonts` schlägt fehl. Deshalb steht `"Inter"` vorn.
 
 ---
 
