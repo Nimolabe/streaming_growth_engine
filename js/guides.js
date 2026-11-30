@@ -275,6 +275,11 @@
 
   function renderTable(table, language) {
     const wrap = el("div", "guide-table-wrap");
+    // Am Handy scrollt die Tabelle seitlich: per Tastatur erreichbar machen (axe:
+    // scrollable-region-focusable) und benennen, damit Screenreader den Bereich ansagen.
+    wrap.tabIndex = 0;
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("aria-label", language === "en" ? "Table (scrolls sideways)" : "Tabelle (seitlich scrollbar)");
     const node = el("table", "guide-table");
     const head = el("tr");
     table.head.forEach((cell) => head.appendChild(el("th", null, txt(cell, language))));

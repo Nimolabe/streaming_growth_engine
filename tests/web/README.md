@@ -99,3 +99,7 @@ Die Datenbank-Regeln (`database.rules.json`) prüft der Nachbau **nicht**.
   Kopieren (Kontext mit `permissions=["clipboard-read", "clipboard-write"]`), Handy mit Plan,
   XSS im Spielnamen, Drucken. `html` scrollt weich – nach Klicks, die scrollen, auf das Ziel
   warten statt sofort zu messen.
+- `test_accessibility.py` führt axe-core (feste Datei unter `vendor/`, siehe `vendor/README.md`)
+  auf allen Hauptseiten aus – DE/EN, 1280 und 390 px, mit `reduced_motion="reduce"`. Verstöße
+  „critical“/„serious“ schlagen fehl, Ausnahmen nur mit Begründung in `EXCEPTIONS`. Weitere
+  Hinweise ausgeben: `SGE_AXE_REPORT=1 python -m pytest tests/web/test_accessibility.py -q -s`.
