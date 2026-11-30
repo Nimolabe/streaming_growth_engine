@@ -1,2 +1,6 @@
 lighthouse-ergebnisse/
 .lighthouseci/
+
+# Python-Zwischendateien
+__pycache__/
+*.py[cod]
