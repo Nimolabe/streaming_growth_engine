@@ -38,6 +38,10 @@ Browser direkt angeben: `SGE_CHROMIUM=/pfad/zu/chrome python -m pytest tests/web
     `limitToLast`. Die Daten liegen als JSON im `localStorage` unter `__sgeDb`.
     Mit `window.__deny = true` scheitert jede Anfrage mit `PERMISSION_DENIED`, so als
     wären die Firebase-Regeln noch nicht veröffentlicht.
+    `window.__denyPaths = ["twitchLinks", …]` lässt nur Anfragen auf Pfade scheitern, die so
+    beginnen (ein neuer Bereich, dessen Regeln noch fehlen, während Profile funktionieren).
+- **Twitch** (`id.twitch.tv`, `api.twitch.tv`) fangen die Tests in `test_twitch_link.py`
+  selbst ab (`TwitchFake`): Anmeldung (204), Get Users (JSON) und Token-Widerruf.
 
 Die Datenbank-Regeln (`database.rules.json`) prüft der Nachbau **nicht**.
 

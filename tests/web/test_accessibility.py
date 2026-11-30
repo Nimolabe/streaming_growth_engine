@@ -145,3 +145,32 @@ def test_exceptions_are_still_needed(make_context, base_url):
     for (path, rule, prefix) in EXCEPTIONS:
         assert path == "index.html"
         assert any(rule == r and t.startswith(prefix) for r, t in targets), (path, rule, prefix)
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_profile_twitch_block(make_context, base_url, language, width):
+    """Eigenes Profil: Einwilligung zur Twitch-Verknüpfung und Karte „Deine Woche auf Twitch“."""
+    from conftest import login, seed_db
+    from test_twitch_link import UID, base_data, stats_data
+
+    for data, action in ((base_data(), "consent"), (stats_data(gambling=True), "card")):
+        context = make_context(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                               is_mobile=width < 500, has_touch=width < 500)
+        set_language(context, language)
+        seed_db(context, data)
+        page = context.new_page()
+        errors = collect_errors(page)
+        page.goto(f"{base_url}/profil.html", wait_until="load")
+        login(page, UID, "Anna")
+        page.wait_for_function(
+            "() => { const b = document.querySelector('#twitch-block');"
+            " return b && !b.textContent.includes('…'); }")
+        if action == "consent":
+            page.click("[data-twitch=open-consent]")
+        else:
+            page.wait_for_selector("[data-twitch=summary]")
+            page.click("[data-twitch=unlink]")
+        blocking, _ = audit(page, "profil.html")
+        assert blocking == [], "\n".join(blocking)
+        assert errors == []

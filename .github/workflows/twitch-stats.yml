@@ -1,0 +1,101 @@
+name: Twitch-Zahlen der Community
+
+# Sammelt öffentliche Twitch-Zahlen der Mitglieder, die ihren Kanal im Profil verknüpft haben
+# (agents/streaming_agents/community, Doku: agents/docs/community.md).
+#   - alle 15 Minuten eine Stichprobe (Get Streams, bis 100 Kanäle pro Anfrage)
+#   - montags die Wochenauswertung der beendeten Woche (Get Videos + Stichproben)
+# Geplante Läufe gibt es nur auf dem Standard-Branch. GitHub startet sie oft einige Minuten
+# später oder lässt bei hoher Last einzelne aus; die Stunden sind deshalb Schätzungen.
+#
+# Secrets (Repository → Settings → Secrets and variables → Actions):
+#   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, FIREBASE_SERVICE_ACCOUNT
+# Fehlen sie, endet der Lauf grün mit einem Hinweis.
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # Stichprobe
+    - cron: "17 3 * * 1"     # Montag 03:17 UTC (04:17/05:17 deutscher Zeit): Wochenauswertung
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Was soll laufen?"
+        type: choice
+        options: [collect, weekly]
+        default: collect
+      week:
+        description: "Nur bei weekly: ISO-Woche, z. B. 2026-W48 (leer = letzte Woche)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Nie zwei Läufe gleichzeitig: beide schreiben dieselben Wochen-Knoten.
+concurrency:
+  group: twitch-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    name: Twitch-Zahlen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agents
+    env:
+      TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+      TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: Secrets vorhanden?
+        id: secrets
+        run: |
+          if [ -z "$TWITCH_CLIENT_ID" ] || [ -z "$TWITCH_CLIENT_SECRET" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::notice::Twitch- oder Firebase-Secrets fehlen – nichts zu tun. Anleitung: agents/docs/community.md"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agents/pyproject.toml
+      - name: Abhängigkeiten installieren
+        if: steps.secrets.outputs.ready == 'true'
+        run: python -m pip install -e ".[community]"
+      - name: Aufgabe bestimmen
+        if: steps.secrets.outputs.ready == 'true'
+        id: task
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TASK: ${{ inputs.task }}
+          INPUT_WEEK: ${{ inputs.week }}
+        run: |
+          task=collect
+          if [ "$EVENT" = "workflow_dispatch" ]; then task="$INPUT_TASK"; fi
+          if [ "$SCHEDULE" = "17 3 * * 1" ]; then task=weekly; fi
+          week=""
+          if [ "$task" = "weekly" ] && [ -n "$INPUT_WEEK" ]; then
+            if ! printf '%s' "$INPUT_WEEK" | grep -Eq '^[0-9]{4}-W[0-9]{2}$'; then
+              echo "::error::Woche bitte als 2026-W48 angeben."; exit 1
+            fi
+            week="$INPUT_WEEK"
+          fi
+          echo "task=$task" >> "$GITHUB_OUTPUT"
+          echo "week=$week" >> "$GITHUB_OUTPUT"
+      - name: Zahlen sammeln
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          TASK: ${{ steps.task.outputs.task }}
+          WEEK: ${{ steps.task.outputs.week }}
+        run: |
+          if [ "$TASK" = "weekly" ] && [ -n "$WEEK" ]; then
+            python -m streaming_agents.community weekly --week "$WEEK" --skip-without-secrets
+          else
+            python -m streaming_agents.community "$TASK" --skip-without-secrets
+          fi

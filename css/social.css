@@ -145,3 +145,26 @@ a.user-name:hover { color: var(--accent); }
   border-radius: 12px; border: 1px solid var(--border); background: #0b0a12; margin-bottom: .9rem; }
 .profile-layout iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0;
   transform-origin: 0 0; pointer-events: none; }
+
+/* ---------- Twitch im eigenen Profil (js/twitch-profile.js) ---------- */
+.twitch-block p { margin-bottom: .7rem; }
+.twitch-message { padding: .6rem .8rem; border-radius: 10px; font-size: .92rem; border: 1px solid var(--border); }
+.twitch-message.is-success { background: rgba(70, 167, 88, 0.12); color: #7ee08f; border-color: rgba(70, 167, 88, 0.3); }
+.twitch-message.is-error { background: rgba(229, 72, 77, 0.12); color: #ff8589; border-color: rgba(229, 72, 77, 0.3); }
+.twitch-consent { max-width: 680px; padding: 1rem 1.1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.twitch-consent ul { margin: 0 0 .8rem 1.2rem; }
+.twitch-consent li { margin-bottom: .3rem; }
+.twitch-honest { color: var(--text-dim); font-size: .9rem; }
+.twitch-agree { display: flex; gap: .6rem; align-items: center; margin: .4rem 0 .9rem; font-weight: 600; cursor: pointer; }
+.twitch-agree input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent-btn); }
+.twitch-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
+.twitch-actions .twitch-confirm { flex-basis: 100%; margin: 0; }
+.twitch-linked { overflow-wrap: anywhere; }
+.twitch-week { margin-top: .6rem; padding: 1rem 1.1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.twitch-week h3 { font: 700 1.05rem var(--font-head); margin-bottom: .6rem; }
+.twitch-week h4 { font: 600 .85rem var(--font-head); color: var(--text-dim); margin: .9rem 0 .5rem; }
+.twitch-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: .6rem; }
+.twitch-stats > div { min-width: 0; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 10px; }
+.twitch-stats dt { color: var(--text-dim); font-size: .8rem; }
+.twitch-stats dd { font: 700 1.1rem var(--font-head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.twitch-note, .twitch-stats dd.twitch-note { color: var(--text-dim); font: 400 .8rem var(--font-body); margin: .3rem 0 0; }

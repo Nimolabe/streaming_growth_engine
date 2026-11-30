@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 30.11.2026 (nach dem Merge von #36) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 30.11.2026 (nach dem Merge von #41) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -99,6 +99,11 @@ Seit dem PR „Wochenplan-Seite“: `wochenplan.html` + `js/wochenplan.js` + `cs
 `#p=…` mit deflate-raw + base64url, letzte Eingaben in `localStorage` unter `sge-wochenplan`),
 Tests in `tests/web/test_wochenplan.py`. „Wochenplan“ steht in der Navigation aller Seiten direkt
 nach „Guides“; die Kachel „Wachstum“ der Startseite verlinkt darauf.
+Seit dem PR „Twitch verknüpfen“: `js/twitch-config.js` (öffentliche Client-ID),
+`js/twitch-link.js` (Implicit Grant Flow, `twitchLinks`, ISO-Woche Europe/Berlin in JS),
+`js/twitch-profile.js` (Bereich „Twitch“ und Karte „Deine Woche auf Twitch“ im eigenen Profil),
+`.github/workflows/twitch-stats.yml` (Stichprobe alle 15 Min., montags Wochenauswertung),
+Tests in `tests/web/test_twitch_link.py`. Doku: `agents/docs/community.md`.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -139,6 +144,8 @@ nach „Guides“; die Kachel „Wachstum“ der Startseite verlinkt darauf.
   streaming_agents.content_strategist plan` und `export-web`, API `POST /api/v1/content/strategy`),
   `category_check/aliases.py` (Kurzformen → Twitch-Name) und `category_check/gambling.py`
   (Glücksspiel-Liste; Glücksspiel wird nicht unterstützt, auch im Content Strategist),
+  `community/` (Twitch-Zahlen verknüpfter Mitglieder: `collect`, `weekly`, `check`; Firebase per
+  REST mit Dienstkonto, Extra `.[community]` mit google-auth; keine Follower-Zahlen),
   `agents/` (Growth Analyst = Creator Intelligence + `creator_strategy*`, geparkt),
   `llm/` (OpenAI-Provider, opt-in mit `--live`, Kostenbremse; soll später mit
   `clip_hunter/ai_stage.py` zusammengelegt werden), `api.py`, `registry.py`. Entfernt:
@@ -188,6 +195,7 @@ nach „Guides“; die Kachel „Wachstum“ der Startseite verlinkt darauf.
 | #34 | Kategorie-Check: Kurzformen (`category_check/aliases.py`, z. B. CS2 → Counter-Strike, jedes Ziel per API geprüft); Glücksspiel wird nirgends unterstützt (`category_check/gambling.py`, auch im Content Strategist, keine Option) |
 | #35 | Content Strategist für die Website, Teil 1: JSON-Export `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript |
 | #36 | Wochenplan-Seite `wochenplan.html` (Content Strategist im Browser, Teil 2): Formular → `buildPlan()`, Karten pro Stream, Kopieren, Kalender (.ics), Drucken, Link teilen; „Wochenplan“ in der Navigation aller Seiten, `translate="no"` in `js/i18n.js` |
+| #41 | Prüfwerkzeuge: axe-core in den Browser-Tests, Lighthouse CI (nur Warnungen), Dependabot, Pflicht-Checks „Python-Tests fertig“ und „Browser-Tests fertig“ |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
@@ -198,11 +206,13 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Prüfwerkzeuge** (Branch `feature/pruefwerkzeuge`): Barrierefreiheit mit axe-core in den
-  Browser-Tests (+ Kontrast-Fix der Knöpfe, `--accent-btn`), Lighthouse CI (nur Warnungen),
-  Dependabot, Workflows melden immer einen Status (Pflicht-Checks „Python-Tests fertig“ und
-  „Browser-Tests fertig“). Nach dem Merge in Abschnitt 4 eintragen und die zwei Checks im
-  Ruleset „Main schützen“ als Pflicht eintragen.
+- **Twitch verknüpfen** (Branch `feature/twitch-verknuepfen`, Community-Paket Teil A):
+  „Mit Twitch verknüpfen“ im Profil, Workflow `twitch-stats.yml`, Modul `community/`, Karte
+  „Deine Woche auf Twitch“, Regeln `admins`, `twitchLinks`, `twitchStats` (**Regeln neu
+  veröffentlichen**, Redirect-URL bei Twitch, drei Repo-Secrets – Anleitung im PR und in
+  `agents/docs/community.md`).
+- Offen nach #41: die zwei Checks „Python-Tests fertig“ und „Browser-Tests fertig“ im Ruleset
+  „Main schützen“ als Pflicht eintragen (falls noch nicht geschehen).
 
 ### Details zu den zuletzt gemergten PRs (#14–#20)
 
@@ -347,7 +357,11 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
 - **Firebase-Regeln neu veröffentlichen**, sobald ein PR einen neuen Datenbank-Bereich
   hinzufügt (Nutzer oder Kumpel): Realtime Database → Regeln → Inhalt von
   `database.rules.json` einfügen → Veröffentlichen. Zuletzt am 22.11.2026.
-- **Impressum und Datenschutzerklärung** ergänzen, bevor die Beta öffentlich wird.
+- **Twitch-Verknüpfung einrichten** (Anleitung `agents/docs/community.md`, Abschnitt
+  „Einrichten“): Redirect-URL in der Twitch-Entwicklerkonsole, Firebase-Dienstkonto als
+  Secret `FIREBASE_SERVICE_ACCOUNT`, `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` als Repo-Secrets,
+  Regeln veröffentlichen, sich selbst unter `admins/<uid> = true` eintragen.
+- **Impressum und Datenschutzerklärung** ergänzen (inzwischen auch wegen der Twitch-Zahlen), bevor die Beta öffentlich wird.
 - ✅ **Twitch-Entwickler-App** angelegt; Client-ID und Secret liegen als Umgebungsvariablen
   vor. Der Kategorie-Check wurde am 26.11.2026 echt getestet. Offen: den
   Clip-Hunter-Abgleich (VOD-Startzeit, Zuschauer-Clips) echt testen und `watch` über mehrere
@@ -360,6 +374,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   blockiert und muss manuell passieren.
 
 ## 8. Nicht getestet (ehrlich)
+
+- Twitch-Verknüpfung mit echter Twitch-Anmeldung im Browser und der Workflow mit echtem
+  Firebase-Dienstkonto (getestet: Get Users/Streams/Videos echt per `community check`, alles
+  andere nachgebaut).
 
 - KI-Stufe mit einem echten Modell und echtem Whisper (getestet nur mit nachgebautem Server).
 - Kategorie-Check: `watch` über längere Zeit und damit „beste Zeiten“ aus echten Messungen
@@ -400,6 +418,10 @@ Anfragen nach außen mit 204 und bauen Firebase über Stub-Module nach
 Die CI (`.github/workflows/web-tests.yml`) führt sie bei Änderungen an `*.html`, `js/**`,
 `css/**`, `database.rules.json`, `tests/web/**`, `tests/fixtures/**`, `data/**` und `agents/**`
 aus. Lokal ohne passende Playwright-Browser: `SGE_CHROMIUM=/pfad/zu/chrome`.
+
+**Twitch-Verknüpfung:** `tests/web/test_twitch_link.py` fängt `id.twitch.tv` und `api.twitch.tv`
+im Browser ab. `window.__denyPaths = ["twitchLinks"]` im Datenbank-Stub simuliert fehlende Regeln
+nur für einen Bereich.
 
 **Barrierefreiheit (axe-core):** `tests/web/test_accessibility.py` führt axe-core 4.14.1 auf allen
 Hauptseiten aus (DE/EN, 1280 und 390 px, außerdem Wochenplan mit Plan und Fehlern sowie das
@@ -515,6 +537,17 @@ Prüfliste für Website-Änderungen:
     misst axe halb eingeblendete GSAP-Elemente und meldet schwankende Kontraste. Scrollbare
     Bereiche (z. B. Tabellen am Handy) brauchen `tabindex="0"`, `role="region"` und eine
     Beschriftung (axe: `scrollable-region-focusable`).
+21. Twitch-Follower: „Get Channel Followers“ verlangt laut offizieller Doku (geprüft 30.11.2026)
+    ein **Nutzer-Token** mit `moderator:read:followers`; ein App-Token ist nicht vorgesehen.
+    Darum sammelt `community/` keine Follower. Nicht „mal eben“ einbauen – vorher Doku prüfen.
+    Die Doku liegt unter dev.twitch.tv (in der Cloud-Umgebung freigeschaltet).
+22. Twitch-Token im Browser: `js/twitch-link.js` nimmt `access_token`/`state` beim Laden sofort
+    aus der Adresse, nutzt das Token nur für Get Users und widerruft es dann. Nie speichern,
+    nie loggen. Die Verknüpfung ist ohne eigenen Server **nicht fälschungssicher** – Admins
+    entscheiden selbst.
+23. `twitchStats` schreibt nur der Workflow (Dienstkonto, umgeht die Regeln). Nutzer dürfen dort
+    nur löschen. Neue Felder dort zuerst in `community/stats.py` (Python) anlegen.
+24. axe: In `<dl>` dürfen in `<div>`-Gruppen nur `<dt>`/`<dd>` stehen – Notizen als zweites `<dd>`.
 
 ---
 
