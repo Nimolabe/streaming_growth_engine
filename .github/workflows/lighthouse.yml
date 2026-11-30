@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"  # @lhci/cli 0.16.1 und Lighthouse 13 brauchen Node ≥ 22.19
       - name: Lighthouse CI ausführen
         run: npx --yes @lhci/cli@0.16.1 autorun --config=./lighthouserc.json
       - name: Übersicht der Werte
