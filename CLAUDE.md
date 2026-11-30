@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 29.11.2026 (nach dem Merge von #35 und der Rücknahme des Redesigns #37–#39 mit #40) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 30.11.2026 (nach dem Merge von #36) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -187,21 +187,22 @@ nach „Guides“; die Kachel „Wachstum“ der Startseite verlinkt darauf.
 | #33 | Doku: Kategorie-Check am 26.11.2026 echt gegen die Twitch-API getestet (Fallstrick 8: Groß-/Kleinschreibung bei Get Games egal) |
 | #34 | Kategorie-Check: Kurzformen (`category_check/aliases.py`, z. B. CS2 → Counter-Strike, jedes Ziel per API geprüft); Glücksspiel wird nirgends unterstützt (`category_check/gambling.py`, auch im Content Strategist, keine Option) |
 | #35 | Content Strategist für die Website, Teil 1: JSON-Export `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript |
+| #36 | Wochenplan-Seite `wochenplan.html` (Content Strategist im Browser, Teil 2): Formular → `buildPlan()`, Karten pro Stream, Kopieren, Kalender (.ics), Drucken, Link teilen; „Wochenplan“ in der Navigation aller Seiten, `translate="no"` in `js/i18n.js` |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
-25.11.2026, #33–#34 am 26.11.2026. Stand nach #29: CI grün (Website 218 Browser-Tests, Agenten 341 Python-Tests),
+25.11.2026, #33–#35 am 26.11.2026, #40 am 29.11.2026, #36 am 30.11.2026. Stand nach #29: CI grün (Website 218 Browser-Tests, Agenten 341 Python-Tests),
 alle Seiten DE/EN ohne JS-Fehler. Nach #30: Agenten 877 Python-Tests grün; nach #31/#32: 965;
-nach #34: 1003.
+nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#36** Wochenplan-Seite (Content Strategist im Browser, Teil 2), Branch
-  `feature/wochenplan-seite`: `wochenplan.html`, Navigation auf allen Seiten, Kachel
-  „Wachstum“, `translate="no"` in `js/i18n.js`, schmalere Navigation auf mittleren Breiten
-  (`css/style.css`), endgültiger Website-Hinweis ohne Messungen (`planner.WEB_NO_MEASUREMENTS`).
-  Nach dem Merge in Abschnitt 4 eintragen.
+- **Prüfwerkzeuge** (Branch `feature/pruefwerkzeuge`): Barrierefreiheit mit axe-core in den
+  Browser-Tests (+ Kontrast-Fix der Knöpfe, `--accent-btn`), Lighthouse CI (nur Warnungen),
+  Dependabot, Workflows melden immer einen Status (Pflicht-Checks „Python-Tests fertig“ und
+  „Browser-Tests fertig“). Nach dem Merge in Abschnitt 4 eintragen und die zwei Checks im
+  Ruleset „Main schützen“ als Pflicht eintragen.
 
 ### Details zu den zuletzt gemergten PRs (#14–#20)
 
@@ -326,7 +327,7 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
    Uhrzeiten nach Kategorie-Check-Messungen. CLI `python -m streaming_agents.content_strategist
    plan`, API `POST /api/v1/content/strategy`. Website „Weg A“: Planer als JavaScript
    (`js/strategist-core.js`), Inhalte als Export aus Python, Paritätstest (#35).
-   ✅ **Website-Version** `wochenplan.html` (Teil 2, im PR): kostenlos, ohne Anmeldung, alles
+   ✅ **Website-Version** `wochenplan.html` (Teil 2, #36): kostenlos, ohne Anmeldung, alles
    im Browser; Formular in unter 2 Minuten, Plan mit Karten pro Stream, Kopieren, Kalender
    (.ics), Drucken, Link teilen. Ohne Messungen: Uhrzeiten aus den eigenen Zeitfenstern, die
    Messung nach Publikum kommt später (kein Kategorie-Check im Browser).
@@ -400,12 +401,36 @@ Die CI (`.github/workflows/web-tests.yml`) führt sie bei Änderungen an `*.html
 `css/**`, `database.rules.json`, `tests/web/**`, `tests/fixtures/**`, `data/**` und `agents/**`
 aus. Lokal ohne passende Playwright-Browser: `SGE_CHROMIUM=/pfad/zu/chrome`.
 
+**Barrierefreiheit (axe-core):** `tests/web/test_accessibility.py` führt axe-core 4.14.1 auf allen
+Hauptseiten aus (DE/EN, 1280 und 390 px, außerdem Wochenplan mit Plan und Fehlern sowie das
+Anmelde-Fenster). Verstöße „critical“/„serious“ lassen den Test scheitern; Ausnahmen nur mit
+Begründung in `EXCEPTIONS` (derzeit: dekoratives Laufband der Startseite). axe-core liegt fest
+unter `tests/web/vendor/` (Version, Lizenz MPL-2.0, Prüfsumme in `vendor/README.md`), wird per
+`add_script_tag(path=…)` eingespielt, nie aus dem Internet. Mittlere und kleine Hinweise ansehen:
+`SGE_AXE_REPORT=1 python -m pytest tests/web/test_accessibility.py -q -s`.
+
+**Lighthouse CI:** `.github/workflows/lighthouse.yml` mit `lighthouserc.json` (`@lhci/cli@0.16.1`,
+lokaler `python -m http.server`, 7 Seiten, je 3 Läufe). Vorerst nur Warnungen; Ziele
+Performance ≥ 80, Barrierefreiheit ≥ 90, Best Practices ≥ 90, SEO ≥ 90. Ergebnisse als Artefakt
+„lighthouse-ergebnisse“ und als Tabelle in der Zusammenfassung des Laufs. Lokal:
+`CHROME_PATH=/pfad/zu/chrome npx @lhci/cli@0.16.1 autorun --config=./lighthouserc.json`.
+
+**Pflicht-Checks:** `agents-tests.yml` und `web-tests.yml` laufen bei **jedem** PR. Der erste Job
+prüft per `dorny/paths-filter` (per SHA gepinnt), ob relevante Dateien geändert wurden; nur dann
+laufen die Tests. Die Abschluss-Jobs **„Python-Tests fertig“** und **„Browser-Tests fertig“**
+laufen immer: grün bei grünen oder übersprungenen Tests, rot bei Fehlern. Genau diese zwei Namen
+stehen im Ruleset „Main schützen“ als Pflicht. Einen Job nie umbenennen, ohne das Ruleset
+anzupassen. **Dependabot** (`.github/dependabot.yml`) schlägt wöchentlich Updates für GitHub
+Actions und die Python-Pakete in `agents/` vor (Beschriftung „abhängigkeiten“, je höchstens 5).
+
 Prüfliste für Website-Änderungen:
 - Deutsch und Englisch, auch beim Umschalten; keine deutschen Reste im Englischen.
 - Desktop und Handy (390 und 360 px, Setups auch 320 px, kein seitliches Scrollen); keine
   JS-Fehler in der Konsole.
 - Angemeldet und abgemeldet; Verhalten ohne veröffentlichte Firebase-Regeln.
 - Eingaben aus URL oder Datenbank: XSS-Versuche (`<img onerror>`, `<script>`) bleiben Text.
+- Barrierefreiheit: `tests/web/test_accessibility.py` grün (axe-core); neue Zustände (Fenster,
+  Fehler, Ergebnisse) dort mit aufnehmen.
 
 ---
 
@@ -482,6 +507,14 @@ Prüfliste für Website-Änderungen:
     Zeile passen (`test_desktop_navigation_fits_in_one_row`). `html` scrollt weich
     (`scroll-behavior: smooth`) und die Navigation klebt oben: Beim Scrollen zu Meldungen
     `scroll-margin-top` setzen, in Tests auf das Ende der Animation warten.
+19. Weißer Text auf Lila: Knöpfe und Plaketten mit weißer Schrift nutzen `--accent-btn`
+    (`#715ef1`, 4,6:1) bzw. `--accent-btn-hover` (`#6a57e8`, 5,1:1) – **nicht** `--accent`
+    (`#8b7cf6`, nur 3,3:1 mit Weiß). `--accent` bleibt für lila Text und Linien auf dunklem Grund
+    (5,8:1). axe-core prüft das bei jedem Lauf.
+20. axe-core und Bewegung: Die Barrierefreiheits-Tests laufen mit `reduced_motion="reduce"`, sonst
+    misst axe halb eingeblendete GSAP-Elemente und meldet schwankende Kontraste. Scrollbare
+    Bereiche (z. B. Tabellen am Handy) brauchen `tabindex="0"`, `role="region"` und eine
+    Beschriftung (axe: `scrollable-region-focusable`).
 
 ---
 

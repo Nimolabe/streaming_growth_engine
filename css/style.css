@@ -7,6 +7,11 @@
   --text-dim: #8b8f99;
   --accent: #8b7cf6;
   --accent-hover: #9d90f8;
+  /* Fläche hinter weißem Text (Knöpfe, Plaketten): etwas dunkler als --accent, damit weißer Text
+     4,5:1 erreicht (WCAG AA; vorher #8b7cf6 = 3,3:1, Hover #9d90f8 = 2,7:1). --accent bleibt für
+     Text und Linien auf dunklem Grund (5,8:1). */
+  --accent-btn: #715ef1;       /* 4,6:1 mit Weiß */
+  --accent-btn-hover: #6a57e8; /* 5,1:1 mit Weiß */
   --radius: 12px;
   --font-head: "Space Grotesk", sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
@@ -33,12 +38,12 @@ a { color: inherit; text-decoration: none; }
   font-family: var(--font-head);
   font-size: 0.9rem;
   font-weight: 500;
-  background: var(--accent);
+  background: var(--accent-btn);
   color: #fff;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-btn);
   transition: background 0.2s, border-color 0.2s;
 }
-.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn:hover { background: var(--accent-btn-hover); border-color: var(--accent-btn-hover); }
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
 .btn-ghost:hover { background: var(--bg-card); border-color: var(--text-dim); }
 .btn-small { padding: 0.5rem 1rem; font-size: 0.75rem; }
@@ -455,7 +460,7 @@ html.lenis, html.lenis body { height: auto; scroll-behavior: auto; }
 .quests li.is-done { background: linear-gradient(90deg, rgba(139, 124, 246, .1), var(--bg-card) 60%); }
 .quests li.is-done .quest-check { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
 .quests li.is-done .quest-check::after { transform: rotate(45deg) scale(1); }
-.quests li.is-done .xp { background: var(--accent); color: #fff; }
+.quests li.is-done .xp { background: var(--accent-btn); color: #fff; }
 .xp { transition: background .4s, color .4s; }
 
 /* ---------- Setup-Teaser ---------- */

@@ -1,0 +1,73 @@
+name: Lighthouse
+
+# Lighthouse CI gegen einen lokalen Server (python -m http.server). Vorerst nur Warnungen
+# (assert-Level „warn“): Ziele Performance ≥ 80, Barrierefreiheit ≥ 90, Best Practices ≥ 90,
+# SEO ≥ 90 – siehe lighthouserc.json. Die Berichte (HTML + JSON) liegen als Artefakt am Lauf.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "*.html"
+      - "js/**"
+      - "css/**"
+      - "images/**"
+      - "fonts/**"
+      - "data/**"
+      - "lighthouserc.json"
+      - ".github/workflows/lighthouse.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse (nur Warnungen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"  # @lhci/cli 0.16.1 und Lighthouse 13 brauchen Node ≥ 22.19
+      - name: Lighthouse CI ausführen
+        run: npx --yes @lhci/cli@0.16.1 autorun --config=./lighthouserc.json
+      - name: Übersicht der Werte
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, statistics
+          rows = {}
+          for path in glob.glob("lighthouse-ergebnisse/*.json"):
+              if path.endswith("manifest.json"):
+                  continue
+              data = json.load(open(path, encoding="utf-8"))
+              if "categories" not in data:
+                  continue
+              url = data.get("finalDisplayedUrl") or data.get("finalUrl") or data.get("requestedUrl", "")
+              page = url.split("?")[0].rsplit("/", 1)[-1] or "index.html"
+              scores = {k: round(v["score"] * 100) for k, v in data["categories"].items()}
+              rows.setdefault(page, []).append(scores)
+          keys = ["performance", "accessibility", "best-practices", "seo"]
+          lines = ["| Seite | Performance | Barrierefreiheit | Best Practices | SEO |", "| --- | --- | --- | --- | --- |"]
+          for page in sorted(rows):
+              med = [str(round(statistics.median(r[k] for r in rows[page]))) for k in keys]
+              lines.append(f"| {page} | " + " | ".join(med) + " |")
+          text = "\n".join(lines)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Lighthouse (Median aus 3 Läufen)\n\n" + text + "\n")
+          PY
+      - name: Berichte als Artefakt hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-ergebnisse
+          path: lighthouse-ergebnisse/
+          if-no-files-found: warn
+          retention-days: 30

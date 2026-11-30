@@ -1,5 +1,8 @@
 name: KI-Agenten Tests
 
+# Läuft bei JEDEM Pull Request, damit immer ein Status gemeldet wird (Pflicht-Check im Ruleset
+# „Main schützen“: „Python-Tests fertig“). Ob wirklich getestet wird, entscheidet der erste Job
+# anhand der geänderten Dateien; der letzte Job fasst das Ergebnis zusammen.
 on:
   workflow_dispatch:
     inputs:
@@ -8,21 +11,46 @@ on:
         type: boolean
         required: false
         default: false
-  # Auch bei Änderungen am JavaScript-Kern des Content Strategist, am Export und an den
-  # Paritäts-Fixtures (agents/tests/test_strategist_web.py vergleicht Python und JavaScript).
   push:
     branches: [main]
-    paths: ["agents/**", "js/strategist-core.js", "data/**", "tests/fixtures/**",
-            "tests/web/strategist_parity.mjs", ".github/workflows/agents-tests.yml"]
   pull_request:
-    paths: ["agents/**", "js/strategist-core.js", "data/**", "tests/fixtures/**",
-            "tests/web/strategist_parity.mjs", ".github/workflows/agents-tests.yml"]
 
 permissions:
   contents: read
+  pull-requests: read  # für dorny/paths-filter (Liste der geänderten Dateien eines PRs)
+
+concurrency:
+  group: agents-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Geänderte Dateien prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.relevant == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          # Auch der JavaScript-Kern des Content Strategist, der Export und die Paritäts-
+          # Fixtures: agents/tests/test_strategist_web.py vergleicht Python und JavaScript.
+          filters: |
+            relevant:
+              - "agents/**"
+              - "js/strategist-core.js"
+              - "data/**"
+              - "tests/fixtures/**"
+              - "tests/web/strategist_parity.mjs"
+              - ".github/workflows/agents-tests.yml"
+
   test:
+    name: Python-Tests
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -50,3 +78,27 @@ jobs:
         run: python -m pytest -q
       - name: Lint
         run: python -m ruff check streaming_agents tests
+
+  # Fester Name für das Ruleset. Grün, wenn die Tests grün waren oder nicht nötig sind
+  # (übersprungen); rot, wenn die Tests oder die Dateiprüfung fehlgeschlagen sind.
+  done:
+    name: Python-Tests fertig
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ergebnis zusammenfassen
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          echo "Dateiprüfung: $CHANGES, Tests: $TESTS"
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::Die Prüfung der geänderten Dateien ist fehlgeschlagen."; exit 1
+          fi
+          case "$TESTS" in
+            success) echo "Python-Tests grün." ;;
+            skipped) echo "Keine relevanten Dateien geändert – Python-Tests nicht nötig." ;;
+            *) echo "::error::Python-Tests: $TESTS"; exit 1 ;;
+          esac

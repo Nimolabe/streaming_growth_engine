@@ -1,39 +1,56 @@
 name: Website Browser-Tests
 
+# Läuft bei JEDEM Pull Request, damit immer ein Status gemeldet wird (Pflicht-Check im Ruleset
+# „Main schützen“: „Browser-Tests fertig“). Ob wirklich getestet wird, entscheidet der erste Job
+# anhand der geänderten Dateien; der letzte Job fasst das Ergebnis zusammen.
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "*.html"
-      - "js/**"
-      - "css/**"
-      - "database.rules.json"
-      - "tests/web/**"
-      - "tests/fixtures/**"
-      - "data/**"
-      # Paritätstest Content Strategist (Python ↔ js/strategist-core.js)
-      - "agents/**"
-      - ".github/workflows/web-tests.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "*.html"
-      - "js/**"
-      - "css/**"
-      - "database.rules.json"
-      - "tests/web/**"
-      - "tests/fixtures/**"
-      - "data/**"
-      # Paritätstest Content Strategist (Python ↔ js/strategist-core.js)
-      - "agents/**"
-      - ".github/workflows/web-tests.yml"
 
 permissions:
   contents: read
+  pull-requests: read  # für dorny/paths-filter (Liste der geänderten Dateien eines PRs)
+
+concurrency:
+  group: web-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  changes:
+    name: Geänderte Dateien prüfen
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.relevant == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            relevant:
+              - "*.html"
+              - "js/**"
+              - "css/**"
+              - "images/**"
+              - "fonts/**"
+              - "database.rules.json"
+              - "tests/web/**"
+              - "tests/fixtures/**"
+              - "data/**"
+              # Paritätstest Content Strategist (Python ↔ js/strategist-core.js)
+              - "agents/**"
+              - ".github/workflows/web-tests.yml"
+
+  test:
+    name: Browser-Tests
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,5 +60,29 @@ jobs:
         run: python -m pip install pytest playwright
       - name: Chromium installieren
         run: python -m playwright install --with-deps chromium
-      - name: Browser-Tests ausführen
+      - name: Browser-Tests ausführen (inkl. Barrierefreiheit mit axe-core)
         run: python -m pytest tests/web -q
+
+  # Fester Name für das Ruleset. Grün, wenn die Tests grün waren oder nicht nötig sind
+  # (übersprungen); rot, wenn die Tests oder die Dateiprüfung fehlgeschlagen sind.
+  done:
+    name: Browser-Tests fertig
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ergebnis zusammenfassen
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          echo "Dateiprüfung: $CHANGES, Tests: $TESTS"
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::Die Prüfung der geänderten Dateien ist fehlgeschlagen."; exit 1
+          fi
+          case "$TESTS" in
+            success) echo "Browser-Tests grün." ;;
+            skipped) echo "Keine relevanten Dateien geändert – Browser-Tests nicht nötig." ;;
+            *) echo "::error::Browser-Tests: $TESTS"; exit 1 ;;
+          esac
