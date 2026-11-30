@@ -174,3 +174,46 @@ def test_profile_twitch_block(make_context, base_url, language, width):
         blocking, _ = audit(page, "profil.html")
         assert blocking == [], "\n".join(blocking)
         assert errors == []
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_streamer_of_the_week(make_context, base_url, language, width):
+    """Admin-Seite mit Vorauswahl und Formular, Startseite mit Auswahl, Vorschlag im Profil."""
+    from conftest import login, seed_db
+    from test_streamer_der_woche import ADMIN, BEN, community, winner
+
+    def open_(path, uid):
+        context = make_context(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                               is_mobile=width < 500, has_touch=width < 500)
+        set_language(context, language)
+        seed_db(context, community(**winner()))
+        page = context.new_page()
+        errors = collect_errors(page)
+        page.goto(f"{base_url}/{path}", wait_until="load")
+        wait_for_auth(page)
+        if uid:
+            login(page, uid)
+        return page, errors
+
+    page, errors = open_("admin.html", ADMIN)
+    page.wait_for_selector(".admin-card")
+    page.locator(".admin-details summary").first.click()
+    page.locator(".admin-card").nth(0).locator("button").last.click()
+    page.wait_for_selector(".admin-form")
+    blocking, _ = audit(page, "admin.html")
+    assert blocking == [], "\n".join(blocking)
+    assert errors == []
+
+    page, errors = open_("index.html", None)
+    page.wait_for_selector("#streamer-der-woche:not([hidden]) .sotw-card")
+    blocking, _ = audit(page, "index.html")
+    assert blocking == [], "\n".join(blocking)
+    assert errors == []
+
+    page, errors = open_("profil.html?u=anna", BEN)
+    page.wait_for_selector(".sotw-badge")
+    page.click("[data-sotw=open]")
+    blocking, _ = audit(page, "profil.html")
+    assert blocking == [], "\n".join(blocking)
+    assert errors == []

@@ -113,6 +113,35 @@
       }
     },
 
+    "nominations": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$woche": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && $woche.length === 8 && $woche.matches(/^[0-9]+-W[0-9]+$/)",
+          ".validate": "newData.hasChildren(['profilUid', 'grund', 'createdAt']) && newData.child('profilUid').val() !== $uid && root.child('profiles').child(newData.child('profilUid').val()).exists()",
+          "profilUid": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128" },
+          "grund": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+          "createdAt": { ".validate": "newData.isNumber() && newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "streamerOfWeek": {
+      ".read": true,
+      "$woche": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "$woche.length === 8 && $woche.matches(/^[0-9]+-W[0-9]+$/) && newData.hasChildren(['profilUid', 'twitchLogin', 'grund', 'chosenAt'])",
+        "profilUid": { ".validate": "newData.isString() && root.child('profiles').child(newData.val()).exists()" },
+        "twitchLogin": { ".validate": "newData.isString() && newData.val().length <= 25 && newData.val().matches(/^[a-z0-9_]+$/)" },
+        "grund": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+        "kategorie": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "chosenAt": { ".validate": "newData.isNumber() && newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "followers": {
       "$uid": {
         ".read": true,

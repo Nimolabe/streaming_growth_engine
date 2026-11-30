@@ -9,6 +9,7 @@ import {
 } from "./social.js";
 import { loadLayout, sanitize } from "./layout-profile.js";
 import { showTwitch } from "./twitch-profile.js";
+import { showBadges, showNominate } from "./sotw-profile.js";
 
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
 const root = document.getElementById("profile-root");
@@ -105,6 +106,8 @@ function view(info) {
 
   showLayout(p.uid, mine);
   if (mine) showTwitch(app, me, root.querySelector(".profile .share-note"));
+  else showNominate(app, me, p, root.querySelector(".profile .share-note"));
+  showBadges(app, p.uid, root.querySelector(".profile-handle"));
 
   const act = (name, fn) => root.querySelector(`[data-act="${name}"]`)?.addEventListener("click", fn);
   act("edit", edit);
