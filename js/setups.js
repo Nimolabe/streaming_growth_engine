@@ -189,7 +189,11 @@ function planSetup(budget, cat, onConsole) {
 const budgetRange = $("budget-range");
 const budgetNumber = $("budget-number");
 const consoleRow = $("console-row");
-const currentCat = () => document.querySelector('[name="budget-cat"]:checked').value;
+// Nur bekannte Kategorien zulassen: Der Wert kommt aus dem DOM und landet später in HTML.
+const currentCat = () => {
+  const value = document.querySelector('[name="budget-cat"]:checked')?.value;
+  return Object.keys(CATEGORIES).find((k) => k === value) || Object.keys(CATEGORIES)[0];
+};
 
 function renderBudgetCats() {
   const current = document.querySelector('[name="budget-cat"]:checked')?.value || Object.keys(CATEGORIES)[0];
@@ -217,7 +221,7 @@ function renderParts() {
               <span class="part-name"><span class="item-icon">${info.icon}</span>${esc(t(info.label))}${n.required ? ` <small class="req">${esc(t("Pflicht"))}</small>` : ""}</span>
               <div class="seg" role="radiogroup" aria-label="${esc(t(info.label))}">
                 ${STATES.map(
-                  (s) => `<label><input type="radio" name="state-${n.type}" value="${s.value}" ${state === s.value ? "checked" : ""}><span>${esc(t(s.label))}</span></label>`
+                  (s) => `<label><input type="radio" name="state-${esc(n.type)}" value="${esc(s.value)}" ${state === s.value ? "checked" : ""}><span>${esc(t(s.label))}</span></label>`
                 ).join("")}
               </div>
             </div>`;
