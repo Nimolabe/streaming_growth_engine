@@ -161,6 +161,22 @@ def test_own_profile_offers_edit_instead(context, base_url):
     assert label == "Im Baukasten bearbeiten"
 
 
+def test_layout_appears_once_when_profile_is_drawn_twice(context, base_url):
+    """Abgemeldet gezeichnet, dann nach dem Login neu: Bei langsamer Antwort kamen beide
+    Layout-Abfragen an und „Stream-Layout“ stand doppelt im Profil."""
+    data = base_data()
+    data["layouts"] = {OWNER: {"params": "n=Anna", "updatedAt": 1}}
+    context.add_init_script("window.__delayPaths = { layouts: 800 };")
+    page, errors = open_page(context, base_url, "profil.html?u=anna", data)
+    page.wait_for_selector(".profile h1")
+    login(page, OWNER)
+    page.locator(".profile-layout").first.wait_for(state="attached")
+    page.wait_for_timeout(1500)
+    assert page.locator(".profile-layout").count() == 1
+    assert page.locator(".profile-layout a.btn").text_content().strip() == "Im Baukasten bearbeiten"
+    assert errors == []
+
+
 def test_manipulated_layout_is_cleaned_when_shown(context, base_url):
     data = base_data()
     evil = (

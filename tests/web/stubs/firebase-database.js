@@ -4,6 +4,8 @@
 // (wie bei noch nicht veröffentlichten Firebase-Regeln).
 // window.__denyPaths = ["twitchLinks", …] tut das nur für Pfade, die so beginnen
 // (z. B. ein neuer Bereich, dessen Regeln noch fehlen, während Profile funktionieren).
+// window.__delayPaths = {"layouts": 400} lässt Lesezugriffe auf diese Pfade so viele ms warten
+// (wie ein langsames Netz – für Tests mit zwei Antworten, die sich überholen).
 const KEY = "__sgeDb";
 const TIMESTAMP = { ".sv": "timestamp" };
 
@@ -113,6 +115,9 @@ function compare(a, b) {
 
 export async function get(r) {
   check(r.path);
+  const delays = window.__delayPaths || {};
+  const wait = Object.keys(delays).find((prefix) => (r.path + "/").startsWith(prefix + "/"));
+  if (wait) await new Promise((done) => setTimeout(done, delays[wait]));
   const value = getAt(load(), r.path);
   if (!r.constraints.length || value === null || typeof value !== "object") return snapshot(r.key, value);
   let field = null;

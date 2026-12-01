@@ -49,6 +49,8 @@ jobs:
     steps:
       - name: Secrets vorhanden?
         id: secrets
+        # Läuft vor dem Checkout: Den Ordner agents/ gibt es hier noch nicht.
+        working-directory: .
         run: |
           if [ -z "$TWITCH_CLIENT_ID" ] || [ -z "$TWITCH_CLIENT_SECRET" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "::notice::Twitch- oder Firebase-Secrets fehlen – nichts zu tun. Anleitung: agents/docs/community.md"

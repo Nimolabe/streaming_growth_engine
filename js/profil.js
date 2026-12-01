@@ -104,7 +104,7 @@ function view(info) {
       <p class="share-note" role="status"></p>
     </article>`;
 
-  showLayout(p.uid, mine);
+  showLayout(p.uid, mine, ++viewCount);
   if (mine) showTwitch(app, me, root.querySelector(".profile .share-note"));
   else showNominate(app, me, p, root.querySelector(".profile .share-note"));
   showBadges(app, p.uid, root.querySelector(".profile-handle"));
@@ -139,7 +139,12 @@ function view(info) {
 }
 
 // ---------- Geteiltes Stream-Layout (aus dem Layout-Baukasten) ----------
-async function showLayout(uid, mine) {
+// Zählt jede neu gezeichnete Ansicht. Wird das Profil zweimal kurz hintereinander gezeichnet
+// (z. B. erst abgemeldet, dann nach dem Login), darf nur das Layout der letzten Ansicht
+// eingefügt werden – sonst erscheint „Stream-Layout“ doppelt.
+let viewCount = 0;
+
+async function showLayout(uid, mine, view) {
   let params = null;
   try {
     params = sanitize(await loadLayout(app, uid));
@@ -149,7 +154,7 @@ async function showLayout(uid, mine) {
   }
   // Inzwischen anderes Profil oder Bearbeiten geöffnet? Dann nichts einfügen.
   const note = root.querySelector(".profile .share-note");
-  if (params === null || !profile || profile.uid !== uid || !note) return;
+  if (params === null || !profile || profile.uid !== uid || !note || view !== viewCount) return;
 
   const block = document.createElement("div");
   block.className = "profile-block profile-layout";
