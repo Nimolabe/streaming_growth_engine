@@ -73,6 +73,19 @@ Zeigt je Kategorie: Live-Kanäle, Publikum, deinen Platz in der Liste und die be
 Gespeichert werden nur Zuschauerzahlen. Anleitung und Lesehilfe:
 [docs/category-check.md](docs/category-check.md).
 
+### Community: Twitch-Zahlen verknüpfter Mitglieder
+
+```bash
+python -m pip install -e ".[community]"
+python -m streaming_agents.community check papaplatte trymacs   # echter Test, nur Ausgabe
+python -m streaming_agents.community collect                     # Stichprobe (Workflow alle 15 Min.)
+python -m streaming_agents.community weekly                      # Wochenauswertung (montags)
+```
+
+Mitglieder verknüpfen ihren Twitch-Kanal im Profil; ein GitHub-Workflow sammelt öffentliche
+Zahlen (live, Zuschauer, Kategorie, VODs) und schreibt Wochenzahlen nach Firebase. Keine
+Follower-Zahlen (laut Twitch-Doku nur mit Nutzer-Token). Doku: [docs/community.md](docs/community.md).
+
 ### Clip Hunter (Chat + Audio)
 
 ```bash

@@ -8,6 +8,7 @@ import {
   followInfo, setFollow, avatarStyle, initials, escapeHtml, profileUrl, PLATFORMS, askForUsername,
 } from "./social.js";
 import { loadLayout, sanitize } from "./layout-profile.js";
+import { showTwitch } from "./twitch-profile.js";
 
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
 const root = document.getElementById("profile-root");
@@ -103,6 +104,7 @@ function view(info) {
     </article>`;
 
   showLayout(p.uid, mine);
+  if (mine) showTwitch(app, me, root.querySelector(".profile .share-note"));
 
   const act = (name, fn) => root.querySelector(`[data-act="${name}"]`)?.addEventListener("click", fn);
   act("edit", edit);

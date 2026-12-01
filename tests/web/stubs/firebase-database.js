@@ -2,6 +2,8 @@
 // Die Daten liegen als JSON im localStorage ("__sgeDb").
 // window.__deny = true lässt jede Anfrage mit PERMISSION_DENIED scheitern
 // (wie bei noch nicht veröffentlichten Firebase-Regeln).
+// window.__denyPaths = ["twitchLinks", …] tut das nur für Pfade, die so beginnen
+// (z. B. ein neuer Bereich, dessen Regeln noch fehlen, während Profile funktionieren).
 const KEY = "__sgeDb";
 const TIMESTAMP = { ".sv": "timestamp" };
 
@@ -14,8 +16,10 @@ function store(data) {
 const parts = (path) => String(path || "").split("/").filter(Boolean);
 const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 
-function check() {
-  if (window.__deny) {
+function check(...paths) {
+  const denied = (window.__denyPaths || []).some((prefix) =>
+    paths.some((p) => (p === "" ? false : (p + "/").startsWith(prefix + "/"))));
+  if (window.__deny || denied) {
     const err = new Error("PERMISSION_DENIED: Permission denied");
     err.code = "PERMISSION_DENIED";
     throw err;
@@ -108,7 +112,7 @@ function compare(a, b) {
 }
 
 export async function get(r) {
-  check();
+  check(r.path);
   const value = getAt(load(), r.path);
   if (!r.constraints.length || value === null || typeof value !== "object") return snapshot(r.key, value);
   let field = null;
@@ -128,15 +132,15 @@ export async function get(r) {
 }
 
 export async function set(r, value) {
-  check();
+  check(r.path);
   store(setAt(load(), r.path, value));
 }
 export async function remove(r) {
-  check();
+  check(r.path);
   store(setAt(load(), r.path, null));
 }
 export async function update(r, values) {
-  check();
+  check(...Object.keys(values || {}).map((p) => [r.path, p].filter(Boolean).join("/")));
   let data = load();
   for (const [path, value] of Object.entries(values || {})) {
     data = setAt(data, [r.path, path].filter(Boolean).join("/"), value);

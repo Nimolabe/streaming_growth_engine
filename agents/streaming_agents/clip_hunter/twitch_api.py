@@ -26,6 +26,14 @@ class TwitchApiError(RuntimeError):
     """Fehler bei der Twitch-API ohne Zugangsdaten im Text."""
 
 
+class TwitchRateLimited(TwitchApiError):
+    """HTTP 429. ``reset_at`` ist der Unix-Zeitpunkt aus ``Ratelimit-Reset`` (falls gesendet)."""
+
+    def __init__(self, message: str, reset_at: float | None = None):
+        super().__init__(message)
+        self.reset_at = reset_at
+
+
 class ViewerClip(BaseModel):
     id: str = ""
     title: str = ""
@@ -74,6 +82,13 @@ def _parse_time(value: str) -> datetime:
     return datetime.fromisoformat(value).astimezone(UTC)
 
 
+def _reset_at(exc: HTTPError) -> float | None:
+    try:
+        return float(exc.headers.get("Ratelimit-Reset"))  # Unix-Zeit laut Twitch-Doku
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -110,8 +125,8 @@ class HelixClient:
                     "Twitch hat die Anmeldung abgelehnt (Client-ID/Secret prüfen)."
                 ) from None
             if exc.code == 429:
-                raise TwitchApiError("Twitch-Anfragelimit erreicht; später erneut versuchen.") \
-                    from None
+                raise TwitchRateLimited("Twitch-Anfragelimit erreicht; später erneut versuchen.",
+                                        _reset_at(exc)) from None
             raise TwitchApiError(f"Twitch-API-Fehler (HTTP {exc.code}).") from None
         except (URLError, TimeoutError, OSError) as exc:
             raise TwitchApiError(f"Twitch nicht erreichbar ({type(exc).__name__}).") from None
