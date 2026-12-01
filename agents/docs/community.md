@@ -118,3 +118,23 @@ Umgebungsvariablen: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `FIREBASE_SERVIC
 5. **Admin eintragen:** Realtime Database → Daten → `+` an der Wurzel → Schlüssel `admins`,
    darin Schlüssel = eigene uid (Authentication → Nutzer → Spalte „Nutzer-UID“), Wert `true`
    (Typ boolean).
+
+## Streamer der Woche (Teil B)
+
+| Pfad | Inhalt | Lesen | Schreiben |
+| --- | --- | --- | --- |
+| `nominations/<woche>/<uid>` | `{profilUid, grund ≤ 200, createdAt}` | Nutzer selbst, Admins | Nutzer selbst; nicht sich selbst; Profil muss existieren |
+| `streamerOfWeek/<woche>` | `{profilUid, twitchLogin, grund, kategorie?, chosenAt}` | alle | nur Admins |
+
+- **Vorschlagen:** Auf fremden Profilen (angemeldet) „Als Streamer der Woche vorschlagen“ mit
+  Grund. Pro Woche zählt genau ein Vorschlag (Schlüssel = eigene uid), ändern und zurückziehen
+  geht jederzeit. Die Woche ist die aktuelle ISO-Woche in deutscher Zeit.
+- **Admin-Seite `admin.html`** (nicht verlinkt): Woche wählen (Standard: letzte Woche),
+  Vorauswahl nach Punktzahl mit allen Kennzahlen, Vorschlägen und Gründen, Hinweis auf
+  Profil-Vollständigkeit und Kanal-Link. Auswahl mit öffentlicher Begründung speichern.
+- **Punktzahl** (`js/sotw-config.js`, einstellbar): Regelmäßigkeit 35 % (Tage in 4 Wochen ÷ 28),
+  Wachstum 30 % (Ø Zuschauer in %, −50 … +100 % linear), Vorschläge 20 % (÷ meiste Vorschläge
+  der Woche), Ø Zuschauer 15 % (logarithmisch). Ergebnis 0–100 Punkte, nur als Sortierhilfe.
+- **Startseite:** Bereich „Streamer der Woche“ mit Name, Twitch-Link, Kategorie, Begründung,
+  Profil-Link und einem Satz zur Auswahl. Sichtbar nur, wenn die Auswahl höchstens 2 Wochen alt
+  ist. Im Profil des Gewinners steht das Abzeichen „Streamer der Woche (KW xx)“.

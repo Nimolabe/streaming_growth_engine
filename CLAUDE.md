@@ -104,6 +104,11 @@ Seit dem PR „Twitch verknüpfen“: `js/twitch-config.js` (öffentliche Client
 `js/twitch-profile.js` (Bereich „Twitch“ und Karte „Deine Woche auf Twitch“ im eigenen Profil),
 `.github/workflows/twitch-stats.yml` (Stichprobe alle 15 Min., montags Wochenauswertung),
 Tests in `tests/web/test_twitch_link.py`. Doku: `agents/docs/community.md`.
+Seit dem PR „Streamer der Woche“: `admin.html` (nicht in der Navigation, `noindex`) + `js/admin.js`
+(Vorauswahl, Auswahl speichern), `js/sotw-config.js` (**Gewichte der Punktzahl, hier einstellen**),
+`js/sotw-core.js` (Punktzahl ohne DOM), `js/sotw-profile.js` (Vorschlag auf fremden Profilen,
+Abzeichen „Streamer der Woche (KW xx)“), `js/sotw-home.js` (Bereich `#streamer-der-woche` der
+Startseite, sonst ausgeblendet), `css/sotw.css`, Tests in `tests/web/test_streamer_der_woche.py`.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -206,11 +211,14 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Twitch verknüpfen** (Branch `feature/twitch-verknuepfen`, Community-Paket Teil A):
+- **#46 Twitch verknüpfen** (Branch `feature/twitch-verknuepfen`, Community-Paket Teil A):
   „Mit Twitch verknüpfen“ im Profil, Workflow `twitch-stats.yml`, Modul `community/`, Karte
   „Deine Woche auf Twitch“, Regeln `admins`, `twitchLinks`, `twitchStats` (**Regeln neu
   veröffentlichen**, Redirect-URL bei Twitch, drei Repo-Secrets – Anleitung im PR und in
   `agents/docs/community.md`).
+- **Streamer der Woche** (Branch `feature/streamer-der-woche`, Community-Paket Teil B, baut auf
+  #46 auf): Vorschläge `nominations`, Admin-Seite, Auswahl `streamerOfWeek`, Startseite,
+  Abzeichen (**Regeln neu veröffentlichen**). Erst nach #46 mergen.
 - Offen nach #41: die zwei Checks „Python-Tests fertig“ und „Browser-Tests fertig“ im Ruleset
   „Main schützen“ als Pflicht eintragen (falls noch nicht geschehen).
 
@@ -548,6 +556,12 @@ Prüfliste für Website-Änderungen:
 23. `twitchStats` schreibt nur der Workflow (Dienstkonto, umgeht die Regeln). Nutzer dürfen dort
     nur löschen. Neue Felder dort zuerst in `community/stats.py` (Python) anlegen.
 24. axe: In `<dl>` dürfen in `<div>`-Gruppen nur `<dt>`/`<dd>` stehen – Notizen als zweites `<dd>`.
+25. Streamer der Woche: Die Punktzahl ist nur eine Sortierhilfe; die Gewichte stehen allein in
+    `js/sotw-config.js` (Startseite und Admin-Seite lesen sie von dort). Glücksspiel-Kanäle
+    (`summary.gambling`) kommen nie in die Vorauswahl. `streamerOfWeek` ist öffentlich lesbar –
+    dort nur speichern, was auf die Startseite darf (keine Kennzahlen).
+26. Startseite am Handy: Direkt nach dem Laden ist die Seite wegen der Hero-Animation kurz breiter
+    als 360 px. Breiten-Tests erst nach dem Scrollen messen (wie `test_pages.py`).
 
 ---
 
@@ -557,8 +571,9 @@ Prüfliste für Website-Änderungen:
 Prüfwerkzeugen umsetzen.**
 
 - **Community-Paket:**
-  - „Streamer der Woche“ auf der Startseite: nur mit Zustimmung im Profil, nur vollständige
-    Profile, keine Glücksspiel-Streamer (Fallstrick 15), anfangs von Hand ausgewählt.
+  - (In Arbeit: #46 + PR „Streamer der Woche“) „Streamer der Woche“ auf der Startseite: nur mit
+    Zustimmung im Profil (Twitch-Verknüpfung), keine Glücksspiel-Streamer (Fallstrick 15), von
+    Admins ausgewählt. Vollständigkeit des Profils zeigt die Admin-Seite an, schließt aber nicht aus.
   - Abzeichen „Gründungsmitglied“ für Profile aus der Aufbauphase.
   - Vollständiges Profil → Vorrang auf der Clip-Hunter-Beta-Warteliste.
   - Später (wenn der Clip Hunter online und kostenpflichtig ist): einige kostenlose Analysen
@@ -573,6 +588,11 @@ Prüfwerkzeugen umsetzen.**
   - Start und Ende pro Clip anpassen.
   - Keine Effekte, Musik oder Übergänge – stattdessen ein sauberer Clip plus Untertitel-Datei
     zum Weiterbearbeiten in CapCut.
+
+- **Clip der Woche** (vom Nutzer beschlossen, 30.11.2026; erst **nach der Hosting-Entscheidung**):
+  - Bewertung aus der Clip-Hunter-Wertung plus Stimmen der Community.
+  - Der Clip wird nur als Link gezeigt (TikTok, YouTube oder Twitch), kein eigenes Hosting.
+  - Vorteil für Mitglieder: den Clip Hunter gratis testen.
 
 **Weitere Ideen:**
 

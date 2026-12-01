@@ -17,6 +17,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sotw.css">
   <link rel="stylesheet" href="css/social.css">
 </head>
 <body class="page-home">
@@ -160,6 +161,13 @@
       </div>
     </section>
 
+    <!-- ===== Streamer der Woche: nur sichtbar, wenn Admins jemanden ausgewählt haben (js/sotw-home.js) ===== -->
+    <section id="streamer-der-woche" class="section sotw-section" aria-labelledby="sotw-title" hidden>
+      <h2 class="sr-only" id="sotw-title">Streamer der Woche</h2>
+      <div data-sotw-body translate="no"></div>
+      <p class="sotw-how" data-sotw-how translate="no"></p>
+    </section>
+
     <!-- ===== Erste Schritte: Quests hakt man selbst ab (js/quests.js) ===== -->
     <section id="start" class="quest-section">
       <div class="quest-pin section">
@@ -261,5 +269,6 @@
   <script src="js/motion.js"></script>
   <script type="module" src="js/auth.js"></script>
   <script type="module" src="js/waitlist.js"></script>
+  <script type="module" src="js/sotw-home.js"></script>
 </body>
 </html>
