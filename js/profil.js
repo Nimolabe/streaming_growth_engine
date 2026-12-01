@@ -10,6 +10,8 @@ import {
 import { loadLayout, sanitize } from "./layout-profile.js";
 import { showTwitch } from "./twitch-profile.js";
 import { showBadges, showNominate } from "./sotw-profile.js";
+import { showOptIn } from "./sotw-optin.js";
+import { showAccountDelete, consumeDeletedNotice } from "./account-delete.js";
 
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
 const root = document.getElementById("profile-root");
@@ -41,7 +43,8 @@ async function load() {
     } else if (me) {
       uid = me.uid;
     } else {
-      state(`<h1>${escapeHtml(T("Dein Profil"))}</h1><p>${escapeHtml(T("Melde dich an, um dein Profil zu sehen und zu bearbeiten."))}</p><div class="profile-state-actions"><button type="button" class="btn" data-act="login">${escapeHtml(T("Anmelden"))}</button><button type="button" class="btn btn-ghost" data-act="register">${escapeHtml(T("Registrieren"))}</button></div>`);
+      const deleted = consumeDeletedNotice();
+      state(`${deleted ? `<p class="twitch-message is-success" role="status">${escapeHtml(deleted)}</p>` : ""}<h1>${escapeHtml(T("Dein Profil"))}</h1><p>${escapeHtml(T("Melde dich an, um dein Profil zu sehen und zu bearbeiten."))}</p><div class="profile-state-actions"><button type="button" class="btn" data-act="login">${escapeHtml(T("Anmelden"))}</button><button type="button" class="btn btn-ghost" data-act="register">${escapeHtml(T("Registrieren"))}</button></div>`);
       root.querySelector('[data-act="login"]').addEventListener("click", () => openAuth(false));
       root.querySelector('[data-act="register"]').addEventListener("click", () => openAuth(true));
       return;
@@ -51,6 +54,9 @@ async function load() {
       if (me && uid === me.uid) {
         state(`<h1>${escapeHtml(T("Noch kein Profil"))}</h1><p>${escapeHtml(T("Wähle einen Nutzernamen, damit andere dich finden können."))}</p><button type="button" class="btn" data-act="create">${escapeHtml(T("Profil erstellen"))}</button>`);
         root.querySelector('[data-act="create"]').addEventListener("click", () => askForUsername(app, me));
+        const end = document.createElement("div");
+        root.querySelector(".profile-state").append(end);
+        showAccountDelete(app, me, end);
       } else {
         state(`<h1>${escapeHtml(T("Profil nicht gefunden"))}</h1><a class="btn" href="community.html">${escapeHtml(T("Streamer suchen"))}</a>`);
       }
@@ -102,10 +108,15 @@ function view(info) {
       ${games.length ? `<div class="profile-block"><h2>${escapeHtml(T("Lieblingsspiele"))}</h2><ul class="chips-list">${games.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}</ul></div>` : ""}
       ${p.channel ? `<div class="profile-block"><h2>${escapeHtml(T("Kanal"))}</h2><a class="channel-link" href="${escapeHtml(p.channel)}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(p.channel.replace(/^https:\/\//, ""))}</a></div>` : ""}
       <p class="share-note" role="status"></p>
+      <div class="profile-end" hidden></div>
     </article>`;
 
   showLayout(p.uid, mine, ++viewCount);
-  if (mine) showTwitch(app, me, root.querySelector(".profile .share-note"));
+  if (mine) {
+    showTwitch(app, me, root.querySelector(".profile .share-note"));
+    showOptIn(app, me, root.querySelector(".profile .share-note"));
+    showAccountDelete(app, me, root.querySelector(".profile .profile-end"));
+  }
   else showNominate(app, me, p, root.querySelector(".profile .share-note"));
   showBadges(app, p.uid, root.querySelector(".profile-handle"));
 

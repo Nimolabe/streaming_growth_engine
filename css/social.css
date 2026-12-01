@@ -168,3 +168,15 @@ a.user-name:hover { color: var(--accent); }
 .twitch-stats dt { color: var(--text-dim); font-size: .8rem; }
 .twitch-stats dd { font: 700 1.1rem var(--font-head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .twitch-note, .twitch-stats dd.twitch-note { color: var(--text-dim); font: 400 .8rem var(--font-body); margin: .3rem 0 0; }
+
+/* ===== Profil: Zustimmung „Streamer der Woche“ und „Konto löschen“ ===== */
+.sotw-optin-switch { display: flex; gap: .7rem; align-items: flex-start; cursor: pointer; line-height: 1.5; }
+.sotw-optin-switch input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--accent); }
+.sotw-optin-hint { font-size: .88rem; margin-top: .6rem; }
+.privacy-link { font-size: .88rem; color: var(--text-dim); margin-top: .4rem; }
+.privacy-link a, .profile-block .twitch-consent .privacy-link a { color: var(--accent); text-decoration: underline; }
+.account-delete { padding-bottom: 1.6rem; }
+.account-delete .twitch-message { margin: .6rem 0; }
+.btn-danger { background: #b4232a; border-color: #b4232a; color: #fff; }
+.btn-danger:hover, .btn-danger:focus-visible { background: #9c1c22; border-color: #9c1c22; }
+.profile-state .account-delete { text-align: left; margin-top: 2rem; padding-left: 0; padding-right: 0; }

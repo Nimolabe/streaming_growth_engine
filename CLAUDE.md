@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 30.11.2026 (nach dem Merge von #41) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 01.12.2026 (nach dem Merge von #46/#47, PR „Impressum und Datenschutz“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -109,6 +109,14 @@ Seit dem PR „Streamer der Woche“: `admin.html` (nicht in der Navigation, `no
 `js/sotw-core.js` (Punktzahl ohne DOM), `js/sotw-profile.js` (Vorschlag auf fremden Profilen,
 Abzeichen „Streamer der Woche (KW xx)“), `js/sotw-home.js` (Bereich `#streamer-der-woche` der
 Startseite, sonst ausgeblendet), `css/sotw.css`, Tests in `tests/web/test_streamer_der_woche.py`.
+Seit dem PR „Impressum und Datenschutz“: `impressum.html`, `datenschutz.html` (beide Sprachen als
+Abschnitte mit `data-legal-lang="de"/"en"` und `translate="no"`, umgeschaltet von `js/legal.js`),
+`js/legal-config.js` (**Namen, Anschrift, E-Mail der Betreiber – hier eintragen**; Platzhalter
+beginnen mit `BITTE_EINTRAGEN`, solange einer drin ist, zeigen beide Seiten „Angaben werden noch
+ergänzt“), `css/legal.css`, `js/sotw-optin.js` (Schalter „Streamer der Woche“ im eigenen Profil,
+`sotwOptIn/<uid>`), `js/account-delete.js` („Konto löschen“ im eigenen Profil). Footer aller Seiten
+(außer `overlay.html`, das ist eine OBS-Quelle) mit Links „Impressum“ und „Datenschutz“. Tests in
+`tests/web/test_legal.py`.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -201,6 +209,9 @@ Startseite, sonst ausgeblendet), `css/sotw.css`, Tests in `tests/web/test_stream
 | #35 | Content Strategist für die Website, Teil 1: JSON-Export `data/content-strategist.json`, `js/strategist-core.js`, Paritätstest Python ↔ JavaScript |
 | #36 | Wochenplan-Seite `wochenplan.html` (Content Strategist im Browser, Teil 2): Formular → `buildPlan()`, Karten pro Stream, Kopieren, Kalender (.ics), Drucken, Link teilen; „Wochenplan“ in der Navigation aller Seiten, `translate="no"` in `js/i18n.js` |
 | #41 | Prüfwerkzeuge: axe-core in den Browser-Tests, Lighthouse CI (nur Warnungen), Dependabot, Pflicht-Checks „Python-Tests fertig“ und „Browser-Tests fertig“ |
+| #46 | Community Teil A: Twitch verknüpfen, Workflow `twitch-stats.yml`, Modul `community/`, Karte „Deine Woche auf Twitch“ |
+| #47 | Community Teil B: Streamer der Woche (Vorschläge, Admin-Seite, Startseite, Abzeichen) |
+| #48–#51 | Kleine Fixes: pycache entfernt, Twitch-Workflow-Ordner, „Stream-Layout“ doppelt im Profil, CodeQL-Meldungen |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
@@ -211,14 +222,11 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#46 Twitch verknüpfen** (Branch `feature/twitch-verknuepfen`, Community-Paket Teil A):
-  „Mit Twitch verknüpfen“ im Profil, Workflow `twitch-stats.yml`, Modul `community/`, Karte
-  „Deine Woche auf Twitch“, Regeln `admins`, `twitchLinks`, `twitchStats` (**Regeln neu
-  veröffentlichen**, Redirect-URL bei Twitch, drei Repo-Secrets – Anleitung im PR und in
-  `agents/docs/community.md`).
-- **Streamer der Woche** (Branch `feature/streamer-der-woche`, Community-Paket Teil B, baut auf
-  #46 auf): Vorschläge `nominations`, Admin-Seite, Auswahl `streamerOfWeek`, Startseite,
-  Abzeichen (**Regeln neu veröffentlichen**). Erst nach #46 mergen.
+- **Impressum und Datenschutz** (Branch `feature/impressum-datenschutz`): `impressum.html`,
+  `datenschutz.html`, `js/legal-config.js` (Angaben der Betreiber noch als Platzhalter), Footer-
+  Links, Schalter „Streamer der Woche“ (`sotwOptIn`), Admin-Seite nur mit Zustimmung, „Konto
+  löschen“ im Profil. **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte `streamerOfWeek`).
+  Vor dem Livegang: Angaben eintragen, Texte rechtlich prüfen lassen (Liste im PR).
 - Offen nach #41: die zwei Checks „Python-Tests fertig“ und „Browser-Tests fertig“ im Ruleset
   „Main schützen“ als Pflicht eintragen (falls noch nicht geschehen).
 
@@ -369,7 +377,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   „Einrichten“): Redirect-URL in der Twitch-Entwicklerkonsole, Firebase-Dienstkonto als
   Secret `FIREBASE_SERVICE_ACCOUNT`, `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` als Repo-Secrets,
   Regeln veröffentlichen, sich selbst unter `admins/<uid> = true` eintragen.
-- **Impressum und Datenschutzerklärung** ergänzen (inzwischen auch wegen der Twitch-Zahlen), bevor die Beta öffentlich wird.
+- **Impressum und Datenschutzerklärung:** Seiten sind gebaut (PR „Impressum und Datenschutz“).
+  Offen: echte Angaben in `js/legal-config.js` eintragen (ladungsfähige Anschrift, ggf. c/o oder
+  Impressums-Service), Texte von einer fachkundigen Person prüfen lassen, in der Firebase-Konsole
+  die Datenverarbeitungsbedingungen von Google bestätigen.
 - ✅ **Twitch-Entwickler-App** angelegt; Client-ID und Secret liegen als Umgebungsvariablen
   vor. Der Kategorie-Check wurde am 26.11.2026 echt getestet. Offen: den
   Clip-Hunter-Abgleich (VOD-Startzeit, Zuschauer-Clips) echt testen und `watch` über mehrere
@@ -454,6 +465,10 @@ anzupassen. **Dependabot** (`.github/dependabot.yml`) schlägt wöchentlich Upda
 Actions und die Python-Pakete in `agents/` vor (Beschriftung „abhängigkeiten“, je höchstens 5).
 
 Prüfliste für Website-Änderungen:
+- **Neue Datenverarbeitung → Datenschutzerklärung anpassen** (`datenschutz.html`, Deutsch und
+  Englisch, Datum „Stand“ ändern). Gilt für neue Datenbank-Bereiche, neue `localStorage`-/
+  `sessionStorage`-Schlüssel, neue externe Dienste oder Hosts und neue öffentliche Angaben.
+  `tests/web/test_legal.py` prüft Speicher-Schlüssel und Datenbank-Bereiche gegen die Erklärung.
 - Deutsch und Englisch, auch beim Umschalten; keine deutschen Reste im Englischen.
 - Desktop und Handy (390 und 360 px, Setups auch 320 px, kein seitliches Scrollen); keine
   JS-Fehler in der Konsole.
@@ -562,6 +577,17 @@ Prüfliste für Website-Änderungen:
     dort nur speichern, was auf die Startseite darf (keine Kennzahlen).
 26. Startseite am Handy: Direkt nach dem Laden ist die Seite wegen der Hero-Animation kurz breiter
     als 360 px. Breiten-Tests erst nach dem Scrollen messen (wie `test_pages.py`).
+27. Impressum/Datenschutz: Persönliche Angaben stehen **nur** in `js/legal-config.js`, nie in den
+    HTML-Seiten, und werden per `textContent` eingesetzt. Keine Angaben erfinden oder raten.
+    `datenschutz.html` beschreibt den echten Code – bei jeder neuen Datenverarbeitung mitändern
+    (siehe Prüfliste in Abschnitt 9). Rechtsgrundlagen: § 5 DDG (nicht mehr § 5 TMG), § 18 Abs. 2
+    MStV, § 25 TDDDG (früher TTDSG).
+28. „Streamer der Woche“ nur mit Zustimmung (`sotwOptIn/<uid>/optIn === true`): `shortlist()` in
+    `js/sotw-core.js` filtert, die Regel für `streamerOfWeek` prüft es zusätzlich serverseitig.
+    Wer die Zustimmung abschaltet oder das Konto löscht, löscht auch eigene `streamerOfWeek`-Einträge.
+29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
+    Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
+    wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
 
 ---
 
@@ -571,8 +597,8 @@ Prüfliste für Website-Änderungen:
 Prüfwerkzeugen umsetzen.**
 
 - **Community-Paket:**
-  - (In Arbeit: #46 + PR „Streamer der Woche“) „Streamer der Woche“ auf der Startseite: nur mit
-    Zustimmung im Profil (Twitch-Verknüpfung), keine Glücksspiel-Streamer (Fallstrick 15), von
+  - ✅ (#46, #47; Zustimmungs-Schalter im PR „Impressum und Datenschutz“) „Streamer der Woche“ auf der Startseite: nur mit
+    Zustimmung im Profil (eigener Schalter plus Twitch-Verknüpfung), keine Glücksspiel-Streamer (Fallstrick 15), von
     Admins ausgewählt. Vollständigkeit des Profils zeigt die Admin-Seite an, schließt aber nicht aus.
   - Abzeichen „Gründungsmitglied“ für Profile aus der Aufbauphase.
   - Vollständiges Profil → Vorrang auf der Clip-Hunter-Beta-Warteliste.

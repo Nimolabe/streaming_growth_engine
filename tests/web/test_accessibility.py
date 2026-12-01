@@ -217,3 +217,26 @@ def test_streamer_of_the_week(make_context, base_url, language, width):
     blocking, _ = audit(page, "profil.html")
     assert blocking == [], "\n".join(blocking)
     assert errors == []
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_own_profile_with_consent_and_delete(make_context, base_url, language, width):
+    """Eigenes Profil: Zustimmung „Streamer der Woche“ und Rückfrage „Konto löschen“."""
+    from conftest import login, profile, seed_db
+
+    context = make_context(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                           is_mobile=width < 500, has_touch=width < 500)
+    set_language(context, language)
+    seed_db(context, {"profiles": {"uidA11y": profile("uidA11y", "anna", name="Anna")},
+                      "usernames": {"anna": "uidA11y"}})
+    page = context.new_page()
+    errors = collect_errors(page)
+    page.goto(f"{base_url}/profil.html", wait_until="load")
+    login(page, "uidA11y", "Anna")
+    page.wait_for_selector("[data-sotw=optin]")
+    page.click("[data-account=open]")
+    page.wait_for_selector("[data-account=confirm]")
+    blocking, _ = audit(page, "profil.html")
+    assert blocking == [], "\n".join(blocking)
+    assert errors == []

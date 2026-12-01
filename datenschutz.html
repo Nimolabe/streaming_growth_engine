@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Datenschutz | Streaming Growth Engine</title>
+  <meta name="description" content="Datenschutzerklärung der Streaming Growth Engine.">
+  <meta name="theme-color" content="#0b0a12">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/social.css">
+  <link rel="stylesheet" href="css/legal.css">
+</head>
+<body class="page-social">
+  <!-- ===== Navigation ===== -->
+  <header class="nav">
+    <a href="index.html" class="logo">SGE<span>.</span></a>
+    <button class="nav-toggle" aria-label="Menü öffnen" aria-expanded="false">☰</button>
+    <nav class="nav-links">
+      <a href="index.html#features">Features</a>
+      <a href="setups.html">Setups</a>
+      <a href="guides.html">Guides</a>
+      <a href="wochenplan.html">Wochenplan</a>
+      <a href="index.html#start">Erste Schritte</a>
+      <a href="community.html">Community</a>
+      <!-- Wird von js/auth.js gesteuert -->
+      <button type="button" class="btn btn-small" id="login-btn" data-open-auth="login">Anmelden</button>
+      <div class="user-menu" id="user-menu" hidden>
+        <a class="user-name" id="user-name" href="profil.html"></a>
+        <button type="button" class="btn btn-small btn-ghost" id="logout-btn">Abmelden</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <article class="legal-page" id="legal-root">
+      <div class="legal-missing" id="legal-missing" role="status" translate="no">
+        <p data-legal-lang="de"><strong>Angaben werden noch ergänzt.</strong> Die Betreiber tragen Namen und Anschrift gerade ein.</p>
+        <p data-legal-lang="en" hidden><strong>Details are being added.</strong> The operators are currently filling in names and address.</p>
+      </div>
+
+      <!-- ===== Deutsch ===== -->
+      <div data-legal-lang="de" lang="de" translate="no">
+        <h1>Datenschutzerklärung</h1>
+        <p class="legal-stand">Stand: 1. Dezember 2026</p>
+        <p>Hier erklären wir in einfachen Worten, welche Daten die Streaming Growth Engine verarbeitet, warum, wer sie sehen kann und wie lange wir sie speichern. Grundlage sind die Datenschutz-Grundverordnung (DSGVO), das Bundesdatenschutzgesetz (BDSG) und das Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz (TDDDG).</p>
+
+        <nav class="legal-toc" aria-label="Inhalt">
+          <ol>
+            <li><a href="#de-verantwortlich">Verantwortliche</a></li>
+            <li><a href="#de-kurz">Das Wichtigste in Kürze</a></li>
+            <li><a href="#de-hosting">Aufruf der Website (GitHub Pages)</a></li>
+            <li><a href="#de-browser">Speicher in deinem Browser, keine Cookies</a></li>
+            <li><a href="#de-firebase">Konto und Datenbank (Google Firebase)</a></li>
+            <li><a href="#de-daten">Welche Daten wer sehen kann</a></li>
+            <li><a href="#de-twitch">Twitch-Verknüpfung und Wochenzahlen</a></li>
+            <li><a href="#de-sotw">Streamer der Woche</a></li>
+            <li><a href="#de-werkzeuge">Werkzeuge ohne Konto</a></li>
+            <li><a href="#de-dauer">Speicherdauer und Löschen</a></li>
+            <li><a href="#de-rechte">Deine Rechte</a></li>
+          </ol>
+        </nav>
+
+        <section id="de-verantwortlich">
+          <h2>1. Verantwortliche</h2>
+          <p>Verantwortlich für die Datenverarbeitung auf dieser Website (Art. 4 Nr. 7 DSGVO):</p>
+          <p class="legal-address">
+            <span data-legal="anbieter"></span><br>
+            <span data-legal="strasse"></span><br>
+            <span data-legal="plzOrt"></span><br>
+            <span data-legal="land"></span><br>
+            E-Mail: <a data-legal="email"></a>
+          </p>
+          <p>Für alle Fragen zum Datenschutz und für deine Rechte (Abschnitt 11) reicht eine E-Mail an diese Adresse.</p>
+        </section>
+
+        <section id="de-kurz">
+          <h2>2. Das Wichtigste in Kürze</h2>
+          <ul>
+            <li>Keine Werbung, kein Tracking, keine Analyse-Werkzeuge, keine Cookies von uns.</li>
+            <li>Schriften, Bilder und Animations-Bibliotheken liegen auf unserer eigenen Website. Wir laden nichts von Google Fonts oder ähnlichen Diensten.</li>
+            <li>Für Anmeldung und Datenbank nutzen wir Google Firebase. Ohne Konto kannst du alle Werkzeuge (Setups, Guides, Wochenplan, Layout-Baukasten) nutzen.</li>
+            <li>Die Twitch-Verknüpfung und der „Streamer der Woche“ laufen nur mit deiner ausdrücklichen Zustimmung. Du kannst beide jederzeit im Profil abschalten.</li>
+            <li>Du kannst dein Konto samt deiner Daten im Profil selbst löschen.</li>
+          </ul>
+        </section>
+
+        <section id="de-hosting">
+          <h2>3. Aufruf der Website (GitHub Pages)</h2>
+          <p>Die Website liegt bei GitHub Pages. Anbieter ist GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (ein Unternehmen von Microsoft). Wenn du eine Seite aufrufst, verarbeitet GitHub technisch nötige Daten, vor allem deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse und Angaben deines Browsers. GitHub speichert die IP-Adresse nach eigenen Angaben zu Sicherheitszwecken. Wir selbst haben keinen Zugriff auf diese Protokolle.</p>
+          <p><strong>Zweck und Rechtsgrundlage:</strong> Auslieferung und Sicherheit der Website, berechtigtes Interesse nach Art. 6 Abs. 1 lit. f DSGVO.</p>
+          <p><strong>Drittland:</strong> Die Daten können in den USA verarbeitet werden. GitHub ist nach unserem Kenntnisstand nach dem EU-US Data Privacy Framework zertifiziert; für zertifizierte Unternehmen gilt der Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO).</p>
+          <p>Mehr dazu: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+        </section>
+
+        <section id="de-browser">
+          <h2>4. Speicher in deinem Browser, keine Cookies</h2>
+          <p>Wir setzen keine Cookies. Damit die Website funktioniert und sich deine Einstellungen merkt, speichert sie einige Angaben im Speicher deines Browsers (localStorage, sessionStorage). Diese Angaben bleiben auf deinem Gerät und werden nicht an uns gesendet.</p>
+          <div class="legal-table-wrap" tabindex="0" role="region" aria-label="Speicher im Browser">
+            <table class="legal-table">
+              <thead><tr><th scope="col">Name</th><th scope="col">Inhalt</th><th scope="col">Dauer</th></tr></thead>
+              <tbody>
+                <tr><td><code>sge-language</code></td><td>gewählte Sprache (Deutsch/Englisch)</td><td>bis du sie löschst</td></tr>
+                <tr><td><code>sge-country</code></td><td>gewähltes Land (nur als Vorschlag für die Sprache)</td><td>bis du sie löschst</td></tr>
+                <tr><td><code>sge-quests</code></td><td>abgehakte „Erste Quests“ der Startseite</td><td>bis du sie löschst</td></tr>
+                <tr><td><code>sge-wochenplan</code></td><td>deine letzten Eingaben im Wochenplan</td><td>bis du sie löschst</td></tr>
+                <tr><td><code>sge-layout</code></td><td>deine letzte Gestaltung im Layout-Baukasten</td><td>bis du sie löschst</td></tr>
+                <tr><td><code>sge-username-asked</code> (sessionStorage)</td><td>Merker, dass wir nach dem Nutzernamen gefragt haben</td><td>bis du den Tab schließt</td></tr>
+                <tr><td><code>sge-twitch-state</code> (sessionStorage)</td><td>Zufallswert zum Schutz der Twitch-Verknüpfung, höchstens 15 Minuten gültig</td><td>bis zur Rückkehr von Twitch bzw. bis du den Tab schließt</td></tr>
+                <tr><td><code>firebaseLocalStorageDb</code> (IndexedDB, von Firebase)</td><td>dein Anmeldestand, nur wenn du angemeldet bist</td><td>bis du dich abmeldest</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Rechtsgrundlage:</strong> § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von dir gewünschten Dienst) und Art. 6 Abs. 1 lit. f DSGVO. Du kannst diese Angaben jederzeit in den Einstellungen deines Browsers löschen („Websitedaten löschen“).</p>
+        </section>
+
+        <section id="de-firebase">
+          <h2>5. Konto und Datenbank (Google Firebase)</h2>
+          <p>Für Anmeldung und Datenbank nutzen wir Firebase Authentication und Firebase Realtime Database von Google. Für Nutzer im Europäischen Wirtschaftsraum ist der Anbieter in der Regel Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland; Mutterunternehmen ist Google LLC in den USA. Google verarbeitet die Daten in unserem Auftrag (Art. 28 DSGVO).</p>
+          <ul>
+            <li><strong>Laden der Firebase-Programmteile:</strong> Jede Seite mit Anmelde-Knopf lädt die Firebase-Programmteile von <code>www.gstatic.com</code> (Google). Dabei erhält Google deine IP-Adresse – auch ohne Konto. Seiten mit Daten aus der Community (Startseite, Community, Profile) verbinden sich außerdem mit unserer Datenbank.</li>
+            <li><strong>Konto (Firebase Authentication):</strong> Bei der Registrierung mit E-Mail speichert Google deine E-Mail-Adresse, dein Passwort (nur verschlüsselt, wir sehen es nie), deinen Streamer-Namen, eine interne Nutzer-ID sowie Zeitpunkte der Registrierung und der letzten Anmeldung. Bei „Mit Google fortfahren“ erhalten wir von Google Name, E-Mail-Adresse und gegebenenfalls die Adresse deines Profilbilds. Google verarbeitet zur Sicherheit auch IP-Adressen. Diese Daten können in den USA verarbeitet werden.</li>
+            <li><strong>Datenbank (Realtime Database):</strong> Die Datenbank liegt in der Google-Cloud-Region <code>europe-west1</code> (Belgien). Was dort gespeichert wird, steht in Abschnitt 6.</li>
+          </ul>
+          <p><strong>Zweck und Rechtsgrundlage:</strong> Bereitstellung deines Kontos und der Community-Funktionen, die du nutzt (Art. 6 Abs. 1 lit. b DSGVO – Nutzungsvertrag); Laden der Programmteile und Schutz vor Missbrauch (Art. 6 Abs. 1 lit. f DSGVO).</p>
+          <p><strong>Drittland:</strong> Google LLC ist nach unserem Kenntnisstand nach dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO); zusätzlich gelten die Datenschutzbedingungen von Google Cloud/Firebase mit EU-Standardvertragsklauseln.</p>
+          <p><strong>Zugriff der Betreiber:</strong> Wir können über die Firebase-Konsole alle Daten der Datenbank einsehen. Das tun wir nur, wenn es für Betrieb, Sicherheit oder deine Anfragen nötig ist.</p>
+          <p>Mehr dazu: <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Datenschutz und Sicherheit bei Firebase</a>.</p>
+        </section>
+
+        <section id="de-daten">
+          <h2>6. Welche Daten wer sehen kann</h2>
+          <p>Die Tabelle zeigt alle Bereiche unserer Datenbank. „Öffentlich“ heißt: Jeder kann sie über die Website oder die Datenbank-Schnittstelle abrufen, auch ohne Konto. Die Betreiber haben zusätzlich Zugriff über die Firebase-Konsole (Abschnitt 5).</p>
+          <div class="legal-table-wrap" tabindex="0" role="region" aria-label="Daten in der Datenbank">
+            <table class="legal-table">
+              <thead><tr><th scope="col">Bereich</th><th scope="col">Inhalt</th><th scope="col">Wer sieht es</th><th scope="col">Rechtsgrundlage</th></tr></thead>
+              <tbody>
+                <tr><td>Profil</td><td>Nutzername, Anzeigename, Beschreibung, Hauptplattform, Kanal-Link, Lieblingsspiele, Datum der Erstellung, interne Nutzer-ID</td><td>öffentlich</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Folgen</td><td>wem du folgst und wer dir folgt</td><td>öffentlich</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Setup-Favoriten</td><td>gemerkte Setups auf der Setups-Seite</td><td>nur du</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Stream-Layout im Profil</td><td>deine Layout-Gestaltung (Farben, Texte, Socials), nur wenn du sie im Profil zeigst</td><td>öffentlich</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Eigene Logos</td><td>hochgeladene Logos für das Overlay (als weiße Bildmaske)</td><td>öffentlich (das Overlay lädt sie)</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Beta-Warteliste Clip Hunter</td><td>Zeitpunkt der Anmeldung, Hauptplattform aus deinem Profil</td><td>nur du</td><td>Art. 6 Abs. 1 lit. b</td></tr>
+                <tr><td>Twitch-Verknüpfung</td><td>Twitch-ID, Twitch-Name, Anzeigename, Zeitpunkt (Abschnitt 7)</td><td>du und die Admins</td><td>Art. 6 Abs. 1 lit. a</td></tr>
+                <tr><td>Twitch-Wochenzahlen</td><td>Zahlen aus öffentlichen Twitch-Daten (Abschnitt 7)</td><td>du und die Admins</td><td>Art. 6 Abs. 1 lit. a</td></tr>
+                <tr><td>Zustimmung „Streamer der Woche“</td><td>ob du zugestimmt hast, Zeitpunkt (Abschnitt 8)</td><td>du und die Admins</td><td>Art. 6 Abs. 1 lit. a, Art. 7 Abs. 1</td></tr>
+                <tr><td>Vorschläge „Streamer der Woche“</td><td>wen du für welche Woche vorschlägst, deine Begründung, Zeitpunkt</td><td>du und die Admins (die vorgeschlagene Person nicht)</td><td>Art. 6 Abs. 1 lit. f</td></tr>
+                <tr><td>Streamer der Woche (Auswahl)</td><td>Woche, Profil, Twitch-Name, Kategorie, Begründung der Admins</td><td>öffentlich (Startseite, Abzeichen im Profil)</td><td>Art. 6 Abs. 1 lit. a</td></tr>
+                <tr><td>Admins</td><td>wer Admin ist (nur von den Betreibern in der Konsole gesetzt)</td><td>nur die jeweilige Person</td><td>Art. 6 Abs. 1 lit. f</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Die Admins sind die Betreiber der Website bzw. von ihnen ausdrücklich benannte Personen.</p>
+        </section>
+
+        <section id="de-twitch">
+          <h2>7. Twitch-Verknüpfung und Wochenzahlen</h2>
+          <p>Im eigenen Profil kannst du deinen Twitch-Kanal verknüpfen. Das passiert nur, wenn du vorher ausdrücklich zustimmst.</p>
+          <ul>
+            <li><strong>Verknüpfen:</strong> Du meldest dich direkt bei Twitch an (Twitch Interactive, Inc., San Francisco, USA). Wir fragen keine besonderen Berechtigungen an. Twitch schickt dich mit einem kurzlebigen Zugangsschlüssel (Token) zurück. Unsere Seite nimmt ihn sofort aus der Adresszeile, fragt damit einmal deine Twitch-ID, deinen Twitch-Namen und deinen Anzeigenamen ab und macht den Schlüssel danach bei Twitch ungültig. Der Schlüssel wird nie gespeichert.</li>
+            <li><strong>Gespeichert</strong> werden: Twitch-ID, Twitch-Name, Anzeigename und der Zeitpunkt der Verknüpfung.</li>
+            <li><strong>Wochenzahlen:</strong> Ein automatischer Ablauf bei GitHub Actions (GitHub, Inc., USA) fragt etwa alle 15 Minuten bei Twitch öffentliche Angaben zu verknüpften Kanälen ab: ob du live bist, wie viele Zuschauer gerade zusehen und in welcher Kategorie du streamst. Einmal pro Woche (montags) kommen Anzahl, Tage und Dauer deiner öffentlichen vergangenen Übertragungen (VODs) dazu. Daraus berechnen wir Wochenzahlen: Tage mit Stream, Streams, Stunden, durchschnittliche und höchste Zuschauerzahl, Wachstum, Regelmäßigkeit, meistgestreamte Kategorie und ob überwiegend Glücksspiel-Kategorien gestreamt wurden.</li>
+            <li><strong>Nicht gespeichert</strong> werden: Chats, Videos, Stream-Titel, Follower-Zahlen, Passwörter und Twitch-Tokens.</li>
+            <li><strong>Protokolle:</strong> Die Läufe bei GitHub Actions protokollieren nur Anzahlen und bei Fehlern die interne Nutzer-ID. Weil das Projekt öffentlich ist, sind diese Protokolle öffentlich einsehbar; GitHub löscht sie standardmäßig nach 90 Tagen.</li>
+          </ul>
+          <p><strong>Zweck:</strong> dir deine Entwicklung zu zeigen und – nur wenn du dem eigens zustimmst – die Vorauswahl für den „Streamer der Woche“ (Abschnitt 8).</p>
+          <p><strong>Rechtsgrundlage:</strong> deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit mit „Verknüpfung lösen“ im Profil widerrufen. Dann löschen wir die Verknüpfung und alle Zahlen sofort; Reste eines gerade laufenden Ablaufs entfernt der nächste Lauf automatisch.</p>
+          <p><strong>Speicherdauer:</strong> Wochenzahlen älter als 8 Wochen löschen wir automatisch.</p>
+          <p><strong>Drittland:</strong> Twitch und GitHub verarbeiten Daten in den USA. Für Twitch gilt bei der Anmeldung dort die <a href="https://www.twitch.tv/p/legal/privacy-notice/" target="_blank" rel="noopener">Datenschutzerklärung von Twitch</a>.</p>
+          <p class="legal-honest">Ehrlicher Hinweis: Ohne eigenen Server können wir nicht ganz sicher prüfen, dass ein verknüpfter Kanal wirklich dem Mitglied gehört. Die Admins prüfen das vor jeder Auswahl selbst.</p>
+        </section>
+
+        <section id="de-sotw">
+          <h2>8. Streamer der Woche</h2>
+          <ul>
+            <li><strong>Zustimmung:</strong> Nur wer im eigenen Profil den Schalter „Streamer der Woche“ einschaltet, kommt in die Vorauswahl. Der Schalter ist zu Beginn aus. Mit dem Einschalten bist du einverstanden, dass im Fall einer Auswahl dein Name, dein Nutzername, ein Link zu deinem Twitch-Kanal, deine Kategorie und eine Begründung öffentlich auf der Startseite stehen und dein Profil ein Abzeichen bekommt. Zusätzlich brauchst du eine Twitch-Verknüpfung (Abschnitt 7).</li>
+            <li><strong>Vorauswahl:</strong> Die Admin-Seite sortiert Kandidaten mit einer Punktzahl aus Regelmäßigkeit, Wachstum, Vorschlägen der Community und Zuschauerzahl. Die Punktzahl ist nur eine Sortierhilfe; die Entscheidung treffen Menschen. Eine automatisierte Entscheidung im Sinne von Art. 22 DSGVO findet nicht statt. Glücksspiel-Kanäle sind ausgeschlossen.</li>
+            <li><strong>Vorschläge:</strong> Angemeldete Mitglieder können pro Woche einen anderen Streamer vorschlagen und kurz begründen. Den Vorschlag sehen nur die vorschlagende Person und die Admins (berechtigtes Interesse an einer fairen Auswahl, Art. 6 Abs. 1 lit. f DSGVO).</li>
+            <li><strong>Widerruf:</strong> Schaltest du den Schalter aus, wirst du nicht mehr berücksichtigt und wir entfernen deine bisherigen Auswahlen von der Startseite und aus deinem Profil. Die Rechtmäßigkeit der Veröffentlichung bis dahin bleibt unberührt (Art. 7 Abs. 3 DSGVO).</li>
+          </ul>
+        </section>
+
+        <section id="de-werkzeuge">
+          <h2>9. Werkzeuge ohne Konto</h2>
+          <ul>
+            <li><strong>Wochenplan:</strong> Der Plan wird vollständig in deinem Browser berechnet. Ein geteilter Link enthält deine Eingaben im Teil nach dem „#“; dieser Teil wird beim Aufruf nicht an einen Server gesendet. Kalender-Dateien entstehen ebenfalls in deinem Browser.</li>
+            <li><strong>Layout-Baukasten und Overlay:</strong> Die Gestaltung steckt in der Adresse des Overlays. Hast du eigene Logos hochgeladen und im Overlay eingeschaltet, lädt das Overlay sie direkt aus unserer Datenbank (Google, Abschnitt 5) – also dort, wo du das Overlay öffnest, zum Beispiel in OBS.</li>
+            <li><strong>Setups und Guides:</strong> Ohne Konto werden keine Daten gespeichert. Links zu anderen Websites (z. B. Twitch, OBS) öffnen erst, wenn du sie anklickst; dort gilt der Datenschutz des jeweiligen Anbieters.</li>
+          </ul>
+        </section>
+
+        <section id="de-dauer">
+          <h2>10. Speicherdauer und Löschen</h2>
+          <ul>
+            <li>Konto, Profil, Folgen, Layout, Logos, Favoriten und Warteliste speichern wir, bis du sie entfernst oder dein Konto löschst.</li>
+            <li>Twitch-Wochenzahlen: höchstens 8 Wochen; Verknüpfung und Zahlen: bis du die Verknüpfung löst.</li>
+            <li>Vorschläge: bis du sie zurückziehst oder dein Konto löschst. Eine automatische Löschung nach Ablauf der Woche gibt es derzeit nicht.</li>
+            <li>Auswahl „Streamer der Woche“: bis du deine Zustimmung abschaltest oder dein Konto löschst.</li>
+          </ul>
+          <p><strong>Konto löschen:</strong> Im eigenen Profil unter „Konto löschen“ entfernst du nach einer Rückfrage dein Konto und deine Daten aus allen oben genannten Bereichen. Zwei Dinge können wir technisch nicht selbst löschen lassen: Einträge anderer Mitglieder, die dir folgen, und Vorschläge anderer Mitglieder, die dich nennen. Sie verweisen danach nur noch auf eine interne Nutzer-ID ohne Profil. Schreib uns, wenn du möchtest, dass wir auch diese Einträge löschen.</p>
+        </section>
+
+        <section id="de-rechte">
+          <h2>11. Deine Rechte</h2>
+          <p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3), am einfachsten direkt im Profil. Schreib uns dafür formlos an die E-Mail-Adresse in Abschnitt 1.</p>
+          <p>Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der Behörde deines Wohnorts. Eine Liste der Aufsichtsbehörden in Deutschland findest du bei der <a href="https://www.bfdi.bund.de/DE/Service/Anschriften/Laender/Laender-node.html" target="_blank" rel="noopener">Bundesbeauftragten für den Datenschutz und die Informationsfreiheit</a>.</p>
+          <p>Du bist nicht verpflichtet, uns Daten zu geben. Ohne E-Mail-Adresse (oder Google-Konto) können wir dir aber kein Konto anlegen.</p>
+          <p>Ändern sich die Funktionen der Website, passen wir diese Datenschutzerklärung an. Es gilt die jeweils hier veröffentlichte Fassung.</p>
+        </section>
+      </div>
+
+      <!-- ===== English ===== -->
+      <div data-legal-lang="en" lang="en" translate="no" hidden>
+        <h1>Privacy policy</h1>
+        <p class="legal-stand">Last updated: 1 December 2026</p>
+        <p class="legal-note">This is a translation for convenience. The German version is legally binding.</p>
+        <p>Here we explain in plain words which data the Streaming Growth Engine processes, why, who can see it and how long we keep it. It is based on the General Data Protection Regulation (GDPR), the German Federal Data Protection Act (BDSG) and the German Telecommunications Digital Services Data Protection Act (TDDDG).</p>
+
+        <nav class="legal-toc" aria-label="Contents">
+          <ol>
+            <li><a href="#en-verantwortlich">Controller</a></li>
+            <li><a href="#en-kurz">The key points</a></li>
+            <li><a href="#en-hosting">Visiting the website (GitHub Pages)</a></li>
+            <li><a href="#en-browser">Storage in your browser, no cookies</a></li>
+            <li><a href="#en-firebase">Account and database (Google Firebase)</a></li>
+            <li><a href="#en-daten">Which data who can see</a></li>
+            <li><a href="#en-twitch">Twitch link and weekly numbers</a></li>
+            <li><a href="#en-sotw">Streamer of the Week</a></li>
+            <li><a href="#en-werkzeuge">Tools without an account</a></li>
+            <li><a href="#en-dauer">Retention and deletion</a></li>
+            <li><a href="#en-rechte">Your rights</a></li>
+          </ol>
+        </nav>
+
+        <section id="en-verantwortlich">
+          <h2>1. Controller</h2>
+          <p>Responsible for data processing on this website (Art. 4(7) GDPR):</p>
+          <p class="legal-address">
+            <span data-legal="anbieter"></span><br>
+            <span data-legal="strasse"></span><br>
+            <span data-legal="plzOrt"></span><br>
+            <span data-legal="land"></span><br>
+            Email: <a data-legal="email"></a>
+          </p>
+          <p>For all privacy questions and for your rights (section 11), an email to this address is enough.</p>
+        </section>
+
+        <section id="en-kurz">
+          <h2>2. The key points</h2>
+          <ul>
+            <li>No ads, no tracking, no analytics tools, no cookies set by us.</li>
+            <li>Fonts, images and animation libraries are hosted on our own website. We load nothing from Google Fonts or similar services.</li>
+            <li>We use Google Firebase for login and the database. You can use all tools (setups, guides, weekly plan, layout builder) without an account.</li>
+            <li>The Twitch link and “Streamer of the Week” only work with your explicit consent. You can switch both off in your profile at any time.</li>
+            <li>You can delete your account and your data yourself in your profile.</li>
+          </ul>
+        </section>
+
+        <section id="en-hosting">
+          <h2>3. Visiting the website (GitHub Pages)</h2>
+          <p>The website is hosted on GitHub Pages, provided by GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA (a Microsoft company). When you open a page, GitHub processes technically necessary data, mainly your IP address, date and time, the requested address and information about your browser. According to GitHub, the IP address is stored for security purposes. We have no access to these logs.</p>
+          <p><strong>Purpose and legal basis:</strong> delivering and securing the website, legitimate interest under Art. 6(1)(f) GDPR.</p>
+          <p><strong>Third country:</strong> the data may be processed in the USA. To our knowledge, GitHub is certified under the EU-US Data Privacy Framework; the European Commission’s adequacy decision applies to certified companies (Art. 45 GDPR).</p>
+          <p>More: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub privacy statement</a>.</p>
+        </section>
+
+        <section id="en-browser">
+          <h2>4. Storage in your browser, no cookies</h2>
+          <p>We do not set cookies. So that the website works and remembers your settings, it stores some information in your browser’s storage (localStorage, sessionStorage). This information stays on your device and is not sent to us.</p>
+          <div class="legal-table-wrap" tabindex="0" role="region" aria-label="Storage in the browser">
+            <table class="legal-table">
+              <thead><tr><th scope="col">Name</th><th scope="col">Content</th><th scope="col">Duration</th></tr></thead>
+              <tbody>
+                <tr><td><code>sge-language</code></td><td>chosen language (German/English)</td><td>until you delete it</td></tr>
+                <tr><td><code>sge-country</code></td><td>chosen country (only to suggest a language)</td><td>until you delete it</td></tr>
+                <tr><td><code>sge-quests</code></td><td>ticked “First quests” on the home page</td><td>until you delete it</td></tr>
+                <tr><td><code>sge-wochenplan</code></td><td>your last inputs in the weekly plan</td><td>until you delete it</td></tr>
+                <tr><td><code>sge-layout</code></td><td>your last design in the layout builder</td><td>until you delete it</td></tr>
+                <tr><td><code>sge-username-asked</code> (sessionStorage)</td><td>note that we asked you for a username</td><td>until you close the tab</td></tr>
+                <tr><td><code>sge-twitch-state</code> (sessionStorage)</td><td>random value protecting the Twitch link, valid for at most 15 minutes</td><td>until you return from Twitch or close the tab</td></tr>
+                <tr><td><code>firebaseLocalStorageDb</code> (IndexedDB, by Firebase)</td><td>your login state, only while logged in</td><td>until you log out</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Legal basis:</strong> § 25(2) no. 2 TDDDG (strictly necessary for the service you request) and Art. 6(1)(f) GDPR. You can delete this information at any time in your browser settings (“clear site data”).</p>
+        </section>
+
+        <section id="en-firebase">
+          <h2>5. Account and database (Google Firebase)</h2>
+          <p>For login and the database we use Firebase Authentication and Firebase Realtime Database by Google. For users in the European Economic Area the provider is usually Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland; its parent company is Google LLC in the USA. Google processes the data on our behalf (Art. 28 GDPR).</p>
+          <ul>
+            <li><strong>Loading Firebase code:</strong> every page with a login button loads the Firebase code from <code>www.gstatic.com</code> (Google). Google receives your IP address – even without an account. Pages with community data (home page, community, profiles) also connect to our database.</li>
+            <li><strong>Account (Firebase Authentication):</strong> when you sign up with email, Google stores your email address, your password (only encrypted, we never see it), your streamer name, an internal user ID and the times of sign-up and last login. With “Continue with Google” we receive your name, email address and, if available, the address of your profile picture from Google. Google also processes IP addresses for security. This data may be processed in the USA.</li>
+            <li><strong>Database (Realtime Database):</strong> the database is located in the Google Cloud region <code>europe-west1</code> (Belgium). What is stored there is listed in section 6.</li>
+          </ul>
+          <p><strong>Purpose and legal basis:</strong> providing your account and the community features you use (Art. 6(1)(b) GDPR – terms of use); loading the code and preventing abuse (Art. 6(1)(f) GDPR).</p>
+          <p><strong>Third country:</strong> to our knowledge, Google LLC is certified under the EU-US Data Privacy Framework (Art. 45 GDPR); in addition, Google Cloud/Firebase data processing terms with EU standard contractual clauses apply.</p>
+          <p><strong>Operator access:</strong> we can see all data in the database via the Firebase console. We only do so when needed for operation, security or your requests.</p>
+          <p>More: <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Privacy and security in Firebase</a>.</p>
+        </section>
+
+        <section id="en-daten">
+          <h2>6. Which data who can see</h2>
+          <p>The table lists all areas of our database. “Public” means anyone can retrieve it via the website or the database interface, even without an account. The operators also have access via the Firebase console (section 5).</p>
+          <div class="legal-table-wrap" tabindex="0" role="region" aria-label="Data in the database">
+            <table class="legal-table">
+              <thead><tr><th scope="col">Area</th><th scope="col">Content</th><th scope="col">Who can see it</th><th scope="col">Legal basis</th></tr></thead>
+              <tbody>
+                <tr><td>Profile</td><td>username, display name, description, main platform, channel link, favourite games, creation date, internal user ID</td><td>public</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Following</td><td>whom you follow and who follows you</td><td>public</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Setup favourites</td><td>saved setups on the setups page</td><td>only you</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Stream layout in profile</td><td>your layout design (colours, texts, socials), only if you show it in your profile</td><td>public</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Own logos</td><td>uploaded logos for the overlay (as a white image mask)</td><td>public (the overlay loads them)</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Clip Hunter beta waitlist</td><td>time of sign-up, main platform from your profile</td><td>only you</td><td>Art. 6(1)(b)</td></tr>
+                <tr><td>Twitch link</td><td>Twitch ID, Twitch name, display name, time (section 7)</td><td>you and the admins</td><td>Art. 6(1)(a)</td></tr>
+                <tr><td>Twitch weekly numbers</td><td>numbers from public Twitch data (section 7)</td><td>you and the admins</td><td>Art. 6(1)(a)</td></tr>
+                <tr><td>“Streamer of the Week” consent</td><td>whether you agreed, time (section 8)</td><td>you and the admins</td><td>Art. 6(1)(a), Art. 7(1)</td></tr>
+                <tr><td>“Streamer of the Week” nominations</td><td>whom you nominate for which week, your reason, time</td><td>you and the admins (not the nominated person)</td><td>Art. 6(1)(f)</td></tr>
+                <tr><td>Streamer of the Week (selection)</td><td>week, profile, Twitch name, category, the admins’ reason</td><td>public (home page, badge in profile)</td><td>Art. 6(1)(a)</td></tr>
+                <tr><td>Admins</td><td>who is an admin (set only by the operators in the console)</td><td>only the person concerned</td><td>Art. 6(1)(f)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The admins are the operators of the website or people explicitly named by them.</p>
+        </section>
+
+        <section id="en-twitch">
+          <h2>7. Twitch link and weekly numbers</h2>
+          <p>In your own profile you can link your Twitch channel. This only happens if you explicitly agree first.</p>
+          <ul>
+            <li><strong>Linking:</strong> you log in directly at Twitch (Twitch Interactive, Inc., San Francisco, USA). We do not request any special permissions. Twitch sends you back with a short-lived access key (token). Our page removes it from the address bar immediately, uses it once to look up your Twitch ID, Twitch name and display name and then invalidates it at Twitch. The key is never stored.</li>
+            <li><strong>Stored:</strong> Twitch ID, Twitch name, display name and the time of linking.</li>
+            <li><strong>Weekly numbers:</strong> an automated job on GitHub Actions (GitHub, Inc., USA) asks Twitch about every 15 minutes for public information on linked channels: whether you are live, how many viewers are watching and which category you stream. Once a week (Mondays) the number, days and length of your public past broadcasts (VODs) are added. From this we calculate weekly numbers: days streamed, streams, hours, average and peak viewers, growth, consistency, most streamed category and whether mostly gambling categories were streamed.</li>
+            <li><strong>Not stored:</strong> chats, videos, stream titles, follower numbers, passwords and Twitch tokens.</li>
+            <li><strong>Logs:</strong> the GitHub Actions runs only log counts and, in case of errors, the internal user ID. As the project is public, these logs are publicly visible; by default GitHub deletes them after 90 days.</li>
+          </ul>
+          <p><strong>Purpose:</strong> showing you how you are doing and – only if you agree separately – the shortlist for “Streamer of the Week” (section 8).</p>
+          <p><strong>Legal basis:</strong> your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time with “Unlink” in your profile. We then delete the link and all numbers immediately; leftovers of a job running at that moment are removed automatically by the next run.</p>
+          <p><strong>Retention:</strong> weekly numbers older than 8 weeks are deleted automatically.</p>
+          <p><strong>Third country:</strong> Twitch and GitHub process data in the USA. When you log in at Twitch, the <a href="https://www.twitch.tv/p/legal/privacy-notice/" target="_blank" rel="noopener">Twitch privacy notice</a> applies.</p>
+          <p class="legal-honest">Honest note: without our own server we cannot fully verify that a linked channel really belongs to the member. The admins check this themselves before every selection.</p>
+        </section>
+
+        <section id="en-sotw">
+          <h2>8. Streamer of the Week</h2>
+          <ul>
+            <li><strong>Consent:</strong> only members who switch on “Streamer of the Week” in their own profile enter the shortlist. The switch is off by default. By switching it on you agree that, if you are selected, your name, your username, a link to your Twitch channel, your category and a reason are shown publicly on the home page and your profile gets a badge. You also need a Twitch link (section 7).</li>
+            <li><strong>Shortlist:</strong> the admin page sorts candidates with a score made of consistency, growth, community nominations and viewer numbers. The score is only a sorting aid; people make the decision. There is no automated decision within the meaning of Art. 22 GDPR. Gambling channels are excluded.</li>
+            <li><strong>Nominations:</strong> logged-in members can nominate one other streamer per week with a short reason. Only the nominating person and the admins see the nomination (legitimate interest in a fair selection, Art. 6(1)(f) GDPR).</li>
+            <li><strong>Withdrawal:</strong> if you switch it off, you are no longer considered and we remove your previous selections from the home page and your profile. This does not affect the lawfulness of the publication before that (Art. 7(3) GDPR).</li>
+          </ul>
+        </section>
+
+        <section id="en-werkzeuge">
+          <h2>9. Tools without an account</h2>
+          <ul>
+            <li><strong>Weekly plan:</strong> the plan is calculated entirely in your browser. A shared link contains your inputs in the part after the “#”; this part is not sent to a server when the link is opened. Calendar files are also created in your browser.</li>
+            <li><strong>Layout builder and overlay:</strong> the design is part of the overlay address. If you uploaded your own logos and switched them on in the overlay, the overlay loads them directly from our database (Google, section 5) – wherever you open the overlay, for example in OBS.</li>
+            <li><strong>Setups and guides:</strong> without an account no data is stored. Links to other websites (e.g. Twitch, OBS) only open when you click them; the privacy policy of that provider applies there.</li>
+          </ul>
+        </section>
+
+        <section id="en-dauer">
+          <h2>10. Retention and deletion</h2>
+          <ul>
+            <li>Account, profile, following, layout, logos, favourites and waitlist are kept until you remove them or delete your account.</li>
+            <li>Twitch weekly numbers: at most 8 weeks; link and numbers: until you unlink.</li>
+            <li>Nominations: until you withdraw them or delete your account. There is currently no automatic deletion after the week ends.</li>
+            <li>“Streamer of the Week” selection: until you switch off your consent or delete your account.</li>
+          </ul>
+          <p><strong>Delete account:</strong> in your own profile under “Delete account” you remove, after confirming, your account and your data from all areas listed above. Two things we cannot let you delete yourself for technical reasons: entries of other members who follow you, and nominations by other members that name you. Afterwards they only point to an internal user ID without a profile. Write to us if you want us to delete these entries as well.</p>
+        </section>
+
+        <section id="en-rechte">
+          <h2>11. Your rights</h2>
+          <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and to object to processing based on legitimate interests (Art. 21). You can withdraw consent at any time with effect for the future (Art. 7(3)), most easily directly in your profile. Just write to the email address in section 1.</p>
+          <p>You can also lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), for example the authority where you live. A list of the supervisory authorities in Germany is available from the <a href="https://www.bfdi.bund.de/DE/Service/Anschriften/Laender/Laender-node.html" target="_blank" rel="noopener">Federal Commissioner for Data Protection and Freedom of Information</a> (in German).</p>
+          <p>You are not obliged to give us any data. Without an email address (or Google account), however, we cannot create an account for you.</p>
+          <p>If the website’s features change, we will update this privacy policy. The version published here applies.</p>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year"></span> Streaming Growth Engine. Made for new streamers.</p>
+    <nav class="footer-links" aria-label="Rechtliches"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
+  </footer>
+
+  <!-- ===== Anmelde-Fenster ===== -->
+  <div class="modal" id="auth-modal" hidden>
+    <div class="modal-backdrop" data-close-auth></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="auth-title" data-lenis-prevent>
+      <button type="button" class="modal-close" data-close-auth aria-label="Schließen">✕</button>
+      <h2 id="auth-title">Anmelden</h2>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-tab="login">Anmelden</button>
+        <button type="button" class="auth-tab" data-tab="register">Registrieren</button>
+      </div>
+
+      <p class="auth-message" id="auth-message" hidden></p>
+
+      <form id="auth-form" novalidate>
+        <label class="field" id="username-field" hidden>
+          <span>Nutzername</span>
+          <span class="handle-input"><span aria-hidden="true">@</span><input type="text" id="auth-username" autocomplete="username" maxlength="20" placeholder="z. B. nightowl_tv"></span>
+          <small class="sge-field-hint">3–20 Zeichen: Buchstaben, Zahlen und _. Darüber finden dich andere.</small>
+        </label>
+        <label class="field" id="name-field" hidden>
+          <span>Streamer-Name</span>
+          <input type="text" id="auth-name" autocomplete="nickname" placeholder="z. B. NightOwlTV">
+        </label>
+        <label class="field">
+          <span>E-Mail</span>
+          <input type="email" id="auth-email" autocomplete="email" required placeholder="du@beispiel.de">
+        </label>
+        <label class="field">
+          <span>Passwort</span>
+          <input type="password" id="auth-password" autocomplete="current-password" required minlength="6" placeholder="Mindestens 6 Zeichen">
+        </label>
+        <button type="button" class="link-btn" id="forgot-btn">Passwort vergessen?</button>
+        <button type="submit" class="btn btn-block" id="auth-submit">Anmelden</button>
+      </form>
+
+      <div class="divider"><span>oder</span></div>
+
+      <button type="button" class="btn btn-ghost btn-block google-btn" id="google-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Mit Google fortfahren
+      </button>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script src="js/i18n.js"></script>
+  <script type="module" src="js/auth.js"></script>
+  <script src="js/legal-config.js"></script>
+  <script src="js/legal.js"></script>
+</body>
+</html>

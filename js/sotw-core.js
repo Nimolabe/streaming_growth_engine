@@ -1,6 +1,8 @@
 // ============================================================
 //  Streamer der Woche – Vorauswahl berechnen (ohne DOM, ohne Netzwerk)
-//  Eingabe: Daten aus profiles, twitchLinks, twitchStats, nominations einer Woche.
+//  Eingabe: Daten aus profiles, twitchLinks, twitchStats, nominations einer Woche und sotwOptIn.
+//  Nur wer im Profil zugestimmt hat (sotwOptIn/<uid>/optIn === true), kommt in die Vorauswahl;
+//  alle anderen zählen nur als Zahl „ohne Zustimmung“.
 //  Gewichte und Normierung: js/sotw-config.js
 // ============================================================
 import { SOTW_CONFIG } from "./sotw-config.js";
@@ -27,14 +29,18 @@ export function score(p, config = SOTW_CONFIG) {
 
 /**
  * Vorauswahl einer Woche.
- *   data = { profiles, links, stats, nominations }  (rohe Datenbank-Knoten)
- * Ergebnis: { candidates: [...] sortiert nach Punktzahl, excludedGambling, noStats, unlinkedNominees }
+ *   data = { profiles, links, stats, nominations, optIns }  (rohe Datenbank-Knoten)
+ * Ergebnis: { candidates: [...] sortiert nach Punktzahl, excludedGambling, noStats, unlinkedNominees,
+ *             withoutConsent (Anzahl Profile, die ohne Zustimmung infrage kämen) }
  */
 export function shortlist(week, data, config = SOTW_CONFIG) {
   const profiles = obj(data.profiles);
   const links = obj(data.links);
   const stats = obj(data.stats);
   const noms = obj(data.nominations);
+  const optIns = obj(data.optIns);
+  const consented = (uid) => obj(optIns[uid]).optIn === true;
+  const withoutConsent = new Set();
 
   // Vorschläge zählen (eigene Vorschläge zählen nie)
   const byTarget = new Map();
@@ -51,6 +57,7 @@ export function shortlist(week, data, config = SOTW_CONFIG) {
   for (const [uid, link] of Object.entries(links)) {
     const profile = profiles[uid];
     if (!profile || !profile.username || !link || typeof link.login !== "string") continue;
+    if (!consented(uid)) { withoutConsent.add(uid); continue; }
     const summary = obj(obj(stats[uid])[week]).summary;
     if (!summary || typeof summary !== "object") { noStats.push(uid); continue; }
     if (summary.gambling === true) { excludedGambling += 1; continue; }
@@ -65,11 +72,12 @@ export function shortlist(week, data, config = SOTW_CONFIG) {
     return { ...c, parts: p, score: score(p, config), complete: isComplete(c.profile) };
   }).sort((a, b) => b.score - a.score || b.nominations.length - a.nominations.length || a.profile.username.localeCompare(b.profile.username));
 
-  const unlinkedNominees = [...byTarget.entries()]
-    .filter(([uid]) => !links[uid] && profiles[uid] && profiles[uid].username)
+  const nominees = [...byTarget.entries()].filter(([uid]) => !links[uid] && profiles[uid] && profiles[uid].username);
+  nominees.filter(([uid]) => !consented(uid)).forEach(([uid]) => withoutConsent.add(uid));
+  const unlinkedNominees = nominees.filter(([uid]) => consented(uid))
     .map(([uid, list]) => ({ uid, profile: profiles[uid], nominations: list }));
 
-  return { candidates, excludedGambling, noStats, unlinkedNominees };
+  return { candidates, excludedGambling, noStats, unlinkedNominees, withoutConsent: withoutConsent.size };
 }
 
 /** Vollständiges Profil: Beschreibung, Plattform und Lieblingsspiele ausgefüllt. */

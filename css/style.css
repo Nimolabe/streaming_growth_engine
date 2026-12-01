@@ -500,3 +500,8 @@ html.lenis, html.lenis body { height: auto; scroll-behavior: auto; }
   .quests li { padding-right: 1.6rem; }
   .quest-check { top: 1.2rem; margin-top: 0; }
 }
+
+/* ===== Footer: Impressum und Datenschutz ===== */
+.footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .6rem; }
+.footer-links a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+.footer-links a:hover, .footer-links a:focus-visible { color: var(--text); }

@@ -1,7 +1,9 @@
 // ============================================================
 //  Admin-Seite (admin.html): Vorauswahl „Streamer der Woche“
 //  Nur für admins/<uid> = true (per Firebase-Konsole gesetzt). Für alle anderen nur ein Hinweis.
-//  Liest: profiles, twitchLinks, twitchStats, nominations/<woche>, streamerOfWeek/<woche>
+//  Liest: profiles, twitchLinks, sotwOptIn, nominations/<woche>, streamerOfWeek/<woche> und
+//         twitchStats/<uid> NUR für Mitglieder mit Zustimmung (Datensparsamkeit).
+//  Nur Kandidaten mit Zustimmung erscheinen; alle anderen höchstens als Zahl „Ohne Zustimmung“.
 //  Schreibt: streamerOfWeek/<woche> = { profilUid, twitchLogin, grund, kategorie, chosenAt }
 //  Alle Texte aus Daten per textContent (Bereich mit translate="no").
 // ============================================================
@@ -21,7 +23,7 @@ window.SGE_I18N?.add({
   "Kandidaten": "Candidates",
   "Glücksspiel ausgeschlossen": "Excluded for gambling",
   "Ohne Zahlen für diese Woche": "Without numbers for this week",
-  "Noch keine Kandidaten für diese Woche. Kandidaten brauchen eine Twitch-Verknüpfung, ein Profil und mindestens einen Tag mit Stream in der Wochenauswertung.": "No candidates for this week yet. Candidates need a Twitch link, a profile and at least one day streamed in the weekly summary.",
+  "Noch keine Kandidaten für diese Woche. Kandidaten brauchen eine Zustimmung im Profil, eine Twitch-Verknüpfung, ein Profil und mindestens einen Tag mit Stream in der Wochenauswertung.": "No candidates for this week yet. Candidates need consent in their profile, a Twitch link, a profile and at least one day streamed in the weekly summary.",
   "Punkte": "points",
   "Tage mit Stream": "Days streamed",
   "Streams": "Streams",
@@ -57,6 +59,9 @@ window.SGE_I18N?.add({
   "Punktzahl": "Score",
   "Regelmäßigkeit {r} %, Wachstum {g} %, Vorschläge {n} %, Ø Zuschauer {v} %": "Consistency {r} %, growth {g} %, nominations {n} %, avg. viewers {v} %",
   "Ersetzt die bisherige Auswahl dieser Woche.": "Replaces this week's current selection.",
+  "Ohne Zustimmung": "Without consent",
+  "Ohne Zustimmung im Profil ist keine Auswahl möglich.": "Selection is not possible without consent in the profile.",
+  "Es erscheinen nur Mitglieder, die im Profil zugestimmt haben, als Streamer der Woche infrage zu kommen.": "Only members who agreed in their profile to be considered as Streamer of the Week are shown.",
 });
 
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
@@ -98,10 +103,13 @@ async function checkAdmin() {
 async function loadWeek() {
   const { db, database } = await getDb(app);
   const read = async (path) => { const s = await db.get(db.ref(database, path)); return s.exists() ? s.val() : null; };
-  const [profiles, links, stats, nominations, chosen] = await Promise.all([
-    read("profiles"), read("twitchLinks"), read("twitchStats"), read(`nominations/${week}`), read(`streamerOfWeek/${week}`),
+  const [profiles, links, optIns, nominations, chosen] = await Promise.all([
+    read("profiles"), read("twitchLinks"), read("sotwOptIn"), read(`nominations/${week}`), read(`streamerOfWeek/${week}`),
   ]);
-  return { profiles: profiles || {}, links: links || {}, stats: stats || {}, nominations: nominations || {}, chosen };
+  const withConsent = Object.keys(links || {}).filter((uid) => optIns && optIns[uid] && optIns[uid].optIn === true);
+  const statList = await Promise.all(withConsent.map((uid) => read(`twitchStats/${uid}`)));
+  const stats = Object.fromEntries(withConsent.map((uid, i) => [uid, statList[i] || {}]));
+  return { profiles: profiles || {}, links: links || {}, optIns: optIns || {}, stats, nominations: nominations || {}, chosen };
 }
 
 async function refresh() {
@@ -147,6 +155,7 @@ function render() {
   label.append(select);
   root.append(label);
 
+  root.append(el("p", "admin-note", T("Es erscheinen nur Mitglieder, die im Profil zugestimmt haben, als Streamer der Woche infrage zu kommen.")));
   root.append(el("p", "admin-note", T("Die Twitch-Verknüpfung ist ohne eigenen Server nicht fälschungssicher. Entscheide selbst und prüfe Kanal und Profil vor der Auswahl.")));
   const w = SOTW_CONFIG.weights;
   const pct = (x) => String(Math.round(x * 100));
@@ -162,12 +171,12 @@ function render() {
   root.append(chosenBox(result));
 
   const facts = el("dl", "admin-facts");
-  [[T("Kandidaten"), result.candidates.length], [T("Glücksspiel ausgeschlossen"), result.excludedGambling], [T("Ohne Zahlen für diese Woche"), result.noStats.length]]
+  [[T("Kandidaten"), result.candidates.length], [T("Glücksspiel ausgeschlossen"), result.excludedGambling], [T("Ohne Zahlen für diese Woche"), result.noStats.length], [T("Ohne Zustimmung"), result.withoutConsent]]
     .forEach(([k, v]) => { const d = el("div"); d.append(el("dt", "", k), el("dd", "", fmt(v))); facts.append(d); });
   root.append(facts);
 
   if (!result.candidates.length) {
-    root.append(el("p", "muted", T("Noch keine Kandidaten für diese Woche. Kandidaten brauchen eine Twitch-Verknüpfung, ein Profil und mindestens einen Tag mit Stream in der Wochenauswertung.")));
+    root.append(el("p", "muted", T("Noch keine Kandidaten für diese Woche. Kandidaten brauchen eine Zustimmung im Profil, eine Twitch-Verknüpfung, ein Profil und mindestens einen Tag mit Stream in der Wochenauswertung.")));
   }
   const list = el("ol", "admin-list");
   result.candidates.forEach((c, i) => list.append(candidateCard(c, i + 1)));
@@ -318,6 +327,7 @@ function selectForm(c) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = grund.value.trim().slice(0, 200);
+    if (!(data.optIns && data.optIns[c.uid] && data.optIns[c.uid].optIn === true)) { err.textContent = T("Ohne Zustimmung im Profil ist keine Auswahl möglich."); err.hidden = false; return; }
     if (!text) { err.textContent = T("Bitte gib eine Begründung ein."); err.hidden = false; return; }
     save.disabled = true;
     try {

@@ -8,6 +8,7 @@ import {
   isConfigured, startLink, finishLink, loadLink, loadStats, unlink, errorCode,
   hasPendingRedirect, weekKey, shiftWeek, weekNumber,
 } from "./twitch-link.js";
+import { privacyLink } from "./sotw-optin.js";
 
 window.SGE_I18N?.add({
   "Twitch": "Twitch",
@@ -16,7 +17,7 @@ window.SGE_I18N?.add({
   "Wenn du deinen Twitch-Kanal verknüpfst, erfassen wir automatisch öffentliche Zahlen deines Kanals:": "If you link your Twitch channel, we automatically record public numbers of your channel:",
   "alle 15 Minuten: ob du live bist, wie viele Zuschauer gerade zusehen und in welcher Kategorie du streamst": "every 15 minutes: whether you are live, how many viewers are watching and which category you stream",
   "einmal pro Woche: Anzahl, Tage und Stunden deiner Streams aus deinen öffentlichen VODs": "once a week: number, days and hours of your streams from your public VODs",
-  "Daraus berechnen wir deine Wochenzahlen. Sie sind nur für dich und die Admins sichtbar. Wir nutzen sie, um dir deine Entwicklung zu zeigen und Kandidaten für den „Streamer der Woche“ vorzuschlagen.": "From this we calculate your weekly numbers. Only you and the admins can see them. We use them to show you how you are doing and to suggest candidates for “Streamer of the Week”.",
+  "Daraus berechnen wir deine Wochenzahlen. Sie sind nur für dich und die Admins sichtbar. Wir nutzen sie, um dir deine Entwicklung zu zeigen und – nur wenn du dem unten eigens zustimmst – für die Vorauswahl zum „Streamer der Woche“.": "From this we calculate your weekly numbers. Only you and the admins can see them. We use them to show you how you are doing and – only if you agree separately below – for the “Streamer of the Week” shortlist.",
   "Wir speichern keine Chats, keine Videos, kein Passwort und kein Twitch-Token. Zahlen älter als 8 Wochen löschen wir.": "We store no chats, no videos, no password and no Twitch token. Numbers older than 8 weeks are deleted.",
   "Du kannst die Verknüpfung jederzeit lösen. Dann löschen wir sie und alle gesammelten Zahlen.": "You can unlink at any time. We then delete the link and all collected numbers.",
   "Ohne eigenen Server können wir nicht ganz sicher prüfen, dass der Kanal wirklich dir gehört. Admins prüfen das vor jeder Auswahl selbst.": "Without our own server we cannot fully verify that the channel really belongs to you. Admins check this themselves before every selection.",
@@ -159,10 +160,11 @@ function renderUnlinked() {
   );
   box.append(list);
   [
-    "Daraus berechnen wir deine Wochenzahlen. Sie sind nur für dich und die Admins sichtbar. Wir nutzen sie, um dir deine Entwicklung zu zeigen und Kandidaten für den „Streamer der Woche“ vorzuschlagen.",
+    "Daraus berechnen wir deine Wochenzahlen. Sie sind nur für dich und die Admins sichtbar. Wir nutzen sie, um dir deine Entwicklung zu zeigen und – nur wenn du dem unten eigens zustimmst – für die Vorauswahl zum „Streamer der Woche“.",
     "Wir speichern keine Chats, keine Videos, kein Passwort und kein Twitch-Token. Zahlen älter als 8 Wochen löschen wir.",
     "Du kannst die Verknüpfung jederzeit lösen. Dann löschen wir sie und alle gesammelten Zahlen.",
   ].forEach((t) => box.append(el("p", "", T(t))));
+  box.append(privacyLink("twitch"));
   box.append(el("p", "twitch-honest", T("Ohne eigenen Server können wir nicht ganz sicher prüfen, dass der Kanal wirklich dir gehört. Admins prüfen das vor jeder Auswahl selbst.")));
 
   const label = el("label", "twitch-agree");

@@ -124,7 +124,14 @@ Umgebungsvariablen: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `FIREBASE_SERVIC
 | Pfad | Inhalt | Lesen | Schreiben |
 | --- | --- | --- | --- |
 | `nominations/<woche>/<uid>` | `{profilUid, grund ≤ 200, createdAt}` | Nutzer selbst, Admins | Nutzer selbst; nicht sich selbst; Profil muss existieren |
-| `streamerOfWeek/<woche>` | `{profilUid, twitchLogin, grund, kategorie?, chosenAt}` | alle | nur Admins |
+| `sotwOptIn/<uid>` | `{optIn: true, updatedAt}` (Zustimmung; Ausschalten löscht den Eintrag) | Nutzer selbst, Admins | Nutzer selbst |
+| `streamerOfWeek/<woche>` | `{profilUid, twitchLogin, grund, kategorie?, chosenAt}` | alle | nur Admins, nur mit Zustimmung von `profilUid`; die ausgewählte Person darf ihren Eintrag löschen |
+
+- **Zustimmung (seit dem PR „Impressum und Datenschutz“):** Im eigenen Profil gibt es den
+  Schalter „Ich möchte als Streamer der Woche infrage kommen …“, standardmäßig aus. Nur wer ihn
+  einschaltet, erscheint auf der Admin-Seite; alle anderen nur als Zahl „Ohne Zustimmung“.
+  Die Admin-Seite liest `twitchStats` nur für Mitglieder mit Zustimmung. Ausschalten entfernt
+  auch die eigenen Einträge aus `streamerOfWeek` (Startseite, Abzeichen).
 
 - **Vorschlagen:** Auf fremden Profilen (angemeldet) „Als Streamer der Woche vorschlagen“ mit
   Grund. Pro Woche zählt genau ein Vorschlag (Schlüssel = eigene uid), ändern und zurückziehen
