@@ -168,7 +168,9 @@ class Connection:
 
 def tls_connect(host: str = IRC_HOST, port: int = IRC_PORT, timeout: float = 15) -> Connection:
     raw = socket.create_connection((host, port), timeout=timeout)
-    return ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2  # keine alten, unsicheren TLS-Versionen
+    return context.wrap_socket(raw, server_hostname=host)
 
 
 @dataclass
