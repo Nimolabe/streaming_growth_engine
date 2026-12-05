@@ -30,6 +30,8 @@ MAIN_PAGES = [
     "layouts.html",
     "community.html",
     "profil.html",
+    "impressum.html",
+    "datenschutz.html",
 ]
 OVERLAY_PAGE = "overlay.html?s=live&n=Test"
 

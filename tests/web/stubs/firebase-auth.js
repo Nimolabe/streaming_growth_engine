@@ -55,3 +55,14 @@ export const sendPasswordResetEmail = notAvailable;
 export async function updateProfile(user, data) {
   Object.assign(user, data);
 }
+// Konto löschen: window.__deleteUserError = "auth/requires-recent-login" lässt es scheitern.
+// Nach Erfolg steht die gelöschte uid in window.__deletedUser.
+export async function deleteUser(user) {
+  if (window.__deleteUserError) {
+    const err = new Error(window.__deleteUserError);
+    err.code = window.__deleteUserError;
+    throw err;
+  }
+  window.__deletedUser = user && user.uid;
+  window.__setUser(null);
+}

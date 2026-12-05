@@ -65,6 +65,8 @@ def community(**extra) -> dict:
             BEN: summary(2, 6, -10.0, 40.0),
             CARA: summary(5, 20, 50.0, 8.0, gambling=True, category="Slots"),
         },
+        # Zustimmung im Profil (sonst erscheint niemand auf der Admin-Seite)
+        "sotwOptIn": {uid: {"optIn": True, "updatedAt": 1} for uid in (ANNA, BEN, CARA, DANI)},
         "nominations": {week(-1): {
             BEN: {"profilUid": ANNA, "grund": f"Hilft allen {XSS}", "createdAt": 1},
             CARA: {"profilUid": ANNA, "grund": "Immer pünktlich", "createdAt": 2},

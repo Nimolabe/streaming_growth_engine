@@ -15,8 +15,8 @@ window.SGE_I18N?.add({
   "Auf Twitch ansehen": "Watch on Twitch",
   "Zum Profil": "View profile",
   "Warum?": "Why?",
-  "So wählen wir aus: Mitglieder mit verknüpftem Twitch-Kanal kommen in eine Vorauswahl, gewichtet nach Regelmäßigkeit ({r} %), Wachstum der Ø Zuschauer in Prozent ({g} %), Vorschlägen aus der Community ({n} %) und Ø Zuschauern ({v} %, abgeschwächt, damit kleine Streamer faire Chancen haben). Glücksspiel-Kanäle sind ausgeschlossen, die Entscheidung treffen die Admins.":
-    "How we choose: members with a linked Twitch channel enter a shortlist weighted by consistency ({r} %), growth of average viewers in percent ({g} %), community nominations ({n} %) and average viewers ({v} %, dampened so small streamers get a fair chance). Gambling channels are excluded, the admins make the final decision.",
+  "So wählen wir aus: Mitglieder mit verknüpftem Twitch-Kanal, die im Profil zugestimmt haben, kommen in eine Vorauswahl, gewichtet nach Regelmäßigkeit ({r} %), Wachstum der Ø Zuschauer in Prozent ({g} %), Vorschlägen aus der Community ({n} %) und Ø Zuschauern ({v} %, abgeschwächt, damit kleine Streamer faire Chancen haben). Glücksspiel-Kanäle sind ausgeschlossen, die Entscheidung treffen die Admins.":
+    "How we choose: members with a linked Twitch channel who agreed in their profile enter a shortlist weighted by consistency ({r} %), growth of average viewers in percent ({g} %), community nominations ({n} %) and average viewers ({v} %, dampened so small streamers get a fair chance). Gambling channels are excluded, the admins make the final decision.",
 });
 
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
@@ -32,7 +32,7 @@ function el(tag, cls, text) {
 
 export function explanation() {
   const p = weightPercents();
-  return T("So wählen wir aus: Mitglieder mit verknüpftem Twitch-Kanal kommen in eine Vorauswahl, gewichtet nach Regelmäßigkeit ({r} %), Wachstum der Ø Zuschauer in Prozent ({g} %), Vorschlägen aus der Community ({n} %) und Ø Zuschauern ({v} %, abgeschwächt, damit kleine Streamer faire Chancen haben). Glücksspiel-Kanäle sind ausgeschlossen, die Entscheidung treffen die Admins.")
+  return T("So wählen wir aus: Mitglieder mit verknüpftem Twitch-Kanal, die im Profil zugestimmt haben, kommen in eine Vorauswahl, gewichtet nach Regelmäßigkeit ({r} %), Wachstum der Ø Zuschauer in Prozent ({g} %), Vorschlägen aus der Community ({n} %) und Ø Zuschauern ({v} %, abgeschwächt, damit kleine Streamer faire Chancen haben). Glücksspiel-Kanäle sind ausgeschlossen, die Entscheidung treffen die Admins.")
     .replace("{r}", p.regularity).replace("{g}", p.growth).replace("{n}", p.nominations).replace("{v}", p.viewers);
 }
 
