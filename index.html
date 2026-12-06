@@ -205,9 +205,13 @@
     <!-- ===== Community / CTA ===== -->
     <section id="community" class="section cta">
       <p class="cta-level" aria-hidden="true">Level 2</p>
-      <h2>Bereit für <span class="glow">Level 2</span>?</h2>
-      <p>Erstelle deinen Account und starte deine Streamer-Reise.</p>
-      <button type="button" class="btn btn-large" data-open-auth="register">Kostenlos registrieren</button>
+      <!-- Abgemeldet: Registrieren. Angemeldet (js/cta-home.js): Weg zum eigenen Profil. -->
+      <h2 data-cta="guest">Bereit für <span class="glow">Level 2</span>?</h2>
+      <p data-cta="guest">Erstelle deinen Account und starte deine Streamer-Reise.</p>
+      <button type="button" class="btn btn-large" data-cta="guest" data-open-auth="register">Kostenlos registrieren</button>
+      <h2 data-cta="member" hidden>Willkommen in <span class="glow">Level 2</span></h2>
+      <p data-cta="member" hidden>Dein Account ist bereit. Vervollständige dein Profil, damit andere Streamer dich finden.</p>
+      <a href="profil.html" class="btn btn-large" data-cta="member" hidden>Zu meinem Profil →</a>
     </section>
   </main>
 
@@ -271,5 +275,6 @@
   <script type="module" src="js/auth.js"></script>
   <script type="module" src="js/waitlist.js"></script>
   <script type="module" src="js/sotw-home.js"></script>
+  <script type="module" src="js/cta-home.js"></script>
 </body>
 </html>
