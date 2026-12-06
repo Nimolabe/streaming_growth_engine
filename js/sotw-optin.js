@@ -3,14 +3,28 @@
 //  sotwOptIn/<uid> = { optIn: true, updatedAt (Serverzeit) }  – schreibt nur der Nutzer selbst,
 //  lesen dürfen er selbst und die Admins. Ausschalten löscht den Eintrag und entfernt eigene
 //  Auswahlen aus streamerOfWeek (Startseite, Abzeichen). Standard: AUS.
+//  Als auffällige Karte direkt unter der Profil-Kopfzeile, mit dem Stand der 3 Schritte
+//  (Konto, Twitch verknüpft, Teilnahme bestätigt) – wie die Event-Karte auf der Startseite.
 //  Alle Texte per textContent, Bereich mit translate="no" (Fallstrick 17).
 // ============================================================
 import { getDb } from "./social.js";
+import { loadLink } from "./twitch-link.js";
 
 window.SGE_I18N?.add({
   "Streamer der Woche": "Streamer of the Week",
-  "Ich möchte als Streamer der Woche infrage kommen und bin einverstanden, dass dann Name, Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen.":
-    "I would like to be considered as Streamer of the Week and agree that my name, Twitch link, category and the reason are then shown publicly on the home page.",
+  "Ich möchte als Streamer der Woche infrage kommen und bin einverstanden, dass dann Name, Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen – erst als aktueller Streamer der Woche, danach in der Liste „Bisherige Streamer der Woche“.":
+    "I would like to be considered as Streamer of the Week and agree that my name, Twitch link, category and the reason are then shown publicly on the home page – first as the current Streamer of the Week, afterwards in the list of previous Streamers of the Week.",
+  "Werde Streamer der Woche – dein Stand:": "Become Streamer of the Week – your progress:",
+  "Konto anlegen": "Create an account",
+  "Twitch verknüpfen": "Link Twitch",
+  "Teilnahme bestätigen": "Confirm participation",
+  "erledigt": "done",
+  "offen": "to do",
+  "Zum Twitch-Bereich": "Go to the Twitch section",
+  "Mit dem Schalter unten.": "With the switch below.",
+  "Du bist dabei ✓": "You're in ✓",
+  "Du kommst bei der nächsten Auswahl infrage.": "You can be chosen in the next selection.",
+  "Mehr zum Event auf der Startseite": "More about the event on the home page",
   "Voraussetzung ist zusätzlich ein verknüpfter Twitch-Kanal. Du kannst die Zustimmung jederzeit hier abschalten; dann entfernen wir dich auch von der Startseite.":
     "You also need a linked Twitch channel. You can switch your consent off here at any time; we then also remove you from the home page.",
   "Mehr dazu in der {link}.": "More in the {link}.",
@@ -65,17 +79,21 @@ export async function saveOptIn(app, uid, on) {
   return { ok: true };
 }
 
-let ctx = null; // { app, user, block, on, loading, problem, message, type, busy }
+let ctx = null; // { app, user, block, on, linked, loading, problem, message, type, busy }
 
 /** Bereich „Streamer der Woche“ mit Zustimmungs-Schalter vor `before` einfügen. */
 export async function showOptIn(app, user, before) {
-  const block = el("section", "profile-block sotw-optin");
+  const block = el("section", "profile-block sotw-optin sotw-optin-card");
   block.id = "sotw-optin";
+  block.tabIndex = -1; // Sprungmarke profil.html#sotw-optin setzt den Fokus hierher
   block.setAttribute("translate", "no");
   block.setAttribute("aria-labelledby", "sotw-optin-title");
   before.before(block);
-  ctx = { app, user, block, on: false, loading: true, problem: null, message: null, type: "info", busy: false };
+  ctx = { app, user, block, on: false, linked: null, loading: true, problem: null, message: null, type: "info", busy: false };
   render();
+  // Stand „Twitch verknüpft“ (der Twitch-Bereich meldet Änderungen per sge:twitch-link)
+  loadLink(app, user.uid).then((link) => { if (ctx && ctx.linked === null) { ctx.linked = Boolean(link); render(); } })
+    .catch(() => {});
   try {
     ctx.on = await loadOptIn(app, user.uid);
   } catch (err) {
@@ -90,9 +108,18 @@ function render() {
   if (!ctx || !ctx.block.isConnected) return;
   const { block } = ctx;
   block.replaceChildren();
-  const h = el("h2", "", T("Streamer der Woche"));
+  const h = el("h2", "sotw-optin-heading");
   h.id = "sotw-optin-title";
+  h.append(el("span", "", "🏆 "), el("span", "", T("Streamer der Woche")));
+  h.firstChild.setAttribute("aria-hidden", "true");
   block.append(h);
+  block.append(el("p", "sotw-optin-lead", T("Werde Streamer der Woche – dein Stand:")));
+  block.append(stepList());
+  if (ctx.on && ctx.linked) {
+    const done = el("p", "sotw-optin-done", `${T("Du bist dabei ✓")} ${T("Du kommst bei der nächsten Auswahl infrage.")}`);
+    done.dataset.sotwDone = "";
+    block.append(done);
+  }
   if (ctx.message) {
     const m = el("p", `twitch-message is-${ctx.type}`, T(ctx.message));
     m.setAttribute("role", "status");
@@ -110,10 +137,13 @@ function render() {
   box.checked = ctx.on;
   box.disabled = ctx.busy;
   box.setAttribute("aria-checked", String(ctx.on));
-  label.append(box, el("span", "", T("Ich möchte als Streamer der Woche infrage kommen und bin einverstanden, dass dann Name, Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen.")));
+  label.append(box, el("span", "", T("Ich möchte als Streamer der Woche infrage kommen und bin einverstanden, dass dann Name, Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen – erst als aktueller Streamer der Woche, danach in der Liste „Bisherige Streamer der Woche“.")));
   block.append(label);
   block.append(el("p", "muted sotw-optin-hint", T("Voraussetzung ist zusätzlich ein verknüpfter Twitch-Kanal. Du kannst die Zustimmung jederzeit hier abschalten; dann entfernen wir dich auch von der Startseite.")));
   block.append(privacyLink("sotw"));
+  const event = el("a", "sotw-optin-event", T("Mehr zum Event auf der Startseite"));
+  event.href = "index.html#streamer-der-woche";
+  block.append(event);
 
   box.addEventListener("change", async () => {
     const want = box.checked;
@@ -141,6 +171,36 @@ function render() {
   });
 }
 
+/** Stand der 3 Schritte (Konto ist im eigenen Profil immer erledigt). */
+function stepList() {
+  const ol = el("ol", "sotw-steps sotw-steps-compact");
+  const steps = [
+    { key: "account", done: true, title: "Konto anlegen" },
+    { key: "twitch", done: ctx.linked === true, title: "Twitch verknüpfen" },
+    { key: "optin", done: ctx.on === true, title: "Teilnahme bestätigen" },
+  ];
+  steps.forEach((step, i) => {
+    const li = el("li", `sotw-step${step.done ? " is-done" : ""}`);
+    li.dataset.sotwStep = step.key;
+    li.dataset.done = String(step.done);
+    const mark = el("span", "sotw-step-mark", step.done ? "✓" : String(i + 1));
+    mark.setAttribute("aria-hidden", "true");
+    const body = el("div", "sotw-step-body");
+    const title = el("p", "sotw-step-title");
+    title.append(el("span", "", T(step.title)), el("span", "sr-only", ` (${T(step.done ? "erledigt" : "offen")})`));
+    body.append(title);
+    if (!step.done && step.key === "twitch" && ctx.linked === false) {
+      const a = el("a", "sotw-step-link", T("Zum Twitch-Bereich"));
+      a.href = "#twitch-block";
+      body.append(a);
+    }
+    if (!step.done && step.key === "optin" && !ctx.loading && !ctx.problem) body.append(el("p", "sotw-step-text", T("Mit dem Schalter unten.")));
+    li.append(mark, body);
+    ol.append(li);
+  });
+  return ol;
+}
+
 /** Absatz „Mehr dazu in der Datenschutzerklärung.“ (auch für den Twitch-Bereich). */
 export function privacyLink(section) {
   const p = el("p", "privacy-link");
@@ -153,3 +213,8 @@ export function privacyLink(section) {
 }
 
 document.addEventListener("sge:language", render);
+document.addEventListener("sge:twitch-link", (e) => {
+  if (!ctx) return;
+  ctx.linked = Boolean(e.detail && e.detail.linked);
+  render();
+});

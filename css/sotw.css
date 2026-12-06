@@ -22,6 +22,92 @@
   .sotw-card { flex-direction: column; padding: 1.2rem; }
 }
 
+/* ---------- Startseite: Event „Werde Streamer der Woche“ (immer sichtbar) ----------
+   Gold (#f3c969) wie Abzeichen und Gewinner-Karte; keine transition auf transform (GSAP). */
+.sotw-title { margin-bottom: 1.4rem; }
+[data-sotw-body] { margin-bottom: 1.6rem; }
+.sotw-event-card {
+  position: relative; padding: 1.8rem; min-width: 0; border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(243, 201, 105, .10), rgba(139, 124, 246, .08) 60%), var(--bg-card);
+  border: 1px solid rgba(243, 201, 105, .35);
+}
+.sotw-event-kicker { font: 700 .8rem var(--font-head); letter-spacing: .06em; text-transform: uppercase; color: #f3c969; margin-bottom: .4rem; }
+.sotw-event-title { font: 700 clamp(1.4rem, 4vw, 1.9rem) var(--font-head); line-height: 1.15; margin-bottom: .6rem; }
+.sotw-event-lead { color: var(--text); max-width: 760px; margin-bottom: .6rem; }
+.sotw-prizes { margin: 0 0 1.2rem 1.2rem; display: grid; gap: .3rem; }
+.sotw-prizes li::marker { color: #f3c969; }
+.sotw-countdown {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .7rem 1rem;
+  border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid var(--border);
+}
+.sotw-countdown-label { color: var(--text-dim); font-weight: 600; }
+.sotw-countdown-left { font: 700 1.15rem var(--font-head); color: #f3c969; font-variant-numeric: tabular-nums; }
+.sotw-countdown-when { color: var(--text-dim); font-size: .9rem; overflow-wrap: anywhere; }
+.sotw-countdown-note { color: var(--text-dim); font-size: .85rem; margin: .4rem 0 1.4rem; }
+.sotw-steps-title { font: 700 1.05rem var(--font-head); margin-bottom: .7rem; }
+.sotw-steps { list-style: none; padding: 0; display: grid; gap: .7rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sotw-step {
+  display: flex; gap: .8rem; align-items: flex-start; min-width: 0; padding: 1rem;
+  border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+}
+.sotw-step.is-done { border-color: rgba(70, 167, 88, .5); }
+.sotw-step-mark {
+  flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  font: 700 .95rem var(--font-head); color: var(--text); border: 2px solid var(--border);
+}
+.sotw-step.is-done .sotw-step-mark { color: #0e0f13; background: #7ee08f; border-color: #7ee08f; }
+.sotw-step-body { min-width: 0; }
+.sotw-step-title { font-weight: 700; }
+.sotw-step-text { color: var(--text-dim); font-size: .88rem; margin: .2rem 0 .7rem; }
+.sotw-step.is-done .sotw-step-text { margin-bottom: 0; }
+.sotw-step-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sotw-step-problem { color: var(--text-dim); font-size: .88rem; margin-top: .8rem; }
+.sotw-done {
+  margin: 0 0 1.2rem; padding: .9rem 1.1rem; border-radius: 10px;
+  background: rgba(70, 167, 88, .12); border: 1px solid rgba(70, 167, 88, .4);
+}
+.sotw-done-title { font: 700 1.2rem var(--font-head); color: #7ee08f; }
+.sotw-past { margin-top: 1.8rem; }
+.sotw-past-title { font: 700 1.05rem var(--font-head); margin-bottom: .7rem; }
+.sotw-past-list { list-style: none; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sotw-past-link {
+  display: flex; gap: .7rem; align-items: center; min-width: 0; padding: .7rem .8rem; border-radius: 10px;
+  background: var(--bg-card); border: 1px solid var(--border); color: var(--text); transition: border-color .2s;
+}
+.sotw-past-link:hover, .sotw-past-link:focus-visible { border-color: rgba(243, 201, 105, .6); }
+.avatar-sm { width: 2.4rem; height: 2.4rem; font-size: .85rem !important; }
+.sotw-past-text { display: grid; min-width: 0; }
+.sotw-past-name { font-weight: 700; overflow-wrap: anywhere; }
+.sotw-past-meta { color: var(--text-dim); font-size: .82rem; overflow-wrap: anywhere; }
+/* Hinweis im Hero der Startseite */
+.sotw-hero-link {
+  display: inline-flex; align-items: center; gap: .45rem; margin: 0 0 1.6rem; padding: .45rem .9rem;
+  border-radius: 999px; font-size: .9rem; font-weight: 600; color: #f3c969;
+  background: rgba(243, 201, 105, .08); border: 1px solid rgba(243, 201, 105, .4); transition: border-color .2s, background .2s;
+}
+.sotw-hero-link:hover, .sotw-hero-link:focus-visible { background: rgba(243, 201, 105, .16); border-color: #f3c969; }
+/* Banner auf der Community-Seite */
+.sotw-banner {
+  display: flex; align-items: center; gap: 1rem; max-width: 720px; margin-top: 1.4rem; padding: 1rem 1.2rem;
+  border-radius: var(--radius); color: var(--text); background: rgba(243, 201, 105, .07);
+  border: 1px solid rgba(243, 201, 105, .4); transition: border-color .2s, background .2s;
+}
+.sotw-banner:hover, .sotw-banner:focus-visible { background: rgba(243, 201, 105, .13); border-color: #f3c969; }
+.sotw-banner-icon { font-size: 1.6rem; flex: none; }
+.sotw-banner-text { display: grid; gap: .15rem; min-width: 0; }
+.sotw-banner-text strong { color: #f3c969; font-family: var(--font-head); }
+.sotw-banner-text span { color: var(--text-dim); font-size: .9rem; }
+.sotw-banner-arrow { margin-left: auto; color: #f3c969; font-size: 1.2rem; flex: none; }
+#streamer-der-woche { scroll-margin-top: 80px; }
+@media (max-width: 900px) {
+  .sotw-steps { grid-template-columns: minmax(0, 1fr); }
+  .sotw-past-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .sotw-event-card { padding: 1.2rem; }
+  .sotw-past-list { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- Profil: Abzeichen und Vorschlag ---------- */
 .sotw-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .sotw-badge {

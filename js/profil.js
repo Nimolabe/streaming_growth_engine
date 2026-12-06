@@ -16,6 +16,10 @@ import { showAccountDelete, consumeDeletedNotice } from "./account-delete.js";
 const T = (s) => (window.SGE_I18N ? window.SGE_I18N.t(s) : s);
 const root = document.getElementById("profile-root");
 const wanted = new URLSearchParams(location.search).get("u");
+// Sprungmarken aus der Startseite (Event „Streamer der Woche“): erst nach dem Laden der Bereiche
+// scrollen, denn die Abschnitte entstehen per JavaScript. Die Marke beim Umschreiben der Adresse behalten.
+const JUMP_TARGETS = ["twitch-block", "sotw-optin"];
+const jump = JUMP_TARGETS.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
 
 let app = null;
 let me = null;          // angemeldeter Nutzer (Firebase-User) oder null
@@ -63,7 +67,7 @@ async function load() {
       return;
     }
     // Eigene Adresse in der Leiste mit Nutzernamen versehen (teilbarer Link)
-    if (!wanted && me && profile.uid === me.uid) history.replaceState(null, "", profileUrl(profile.username));
+    if (!wanted && me && profile.uid === me.uid) history.replaceState(null, "", profileUrl(profile.username) + (jump ? `#${jump}` : ""));
     document.title = `${profile.name} (@${profile.username}) | Streaming Growth Engine`;
     const info = await followInfo(app, profile.uid, me && me.uid);
     view(info);
@@ -113,9 +117,11 @@ function view(info) {
 
   showLayout(p.uid, mine, ++viewCount);
   if (mine) {
-    showTwitch(app, me, root.querySelector(".profile .share-note"));
-    showOptIn(app, me, root.querySelector(".profile .share-note"));
+    // „Streamer der Woche“ als auffällige Karte direkt unter der Profil-Kopfzeile
+    const optIn = showOptIn(app, me, root.querySelector(".profile .profile-bio"));
+    const twitch = showTwitch(app, me, root.querySelector(".profile .share-note"));
     showAccountDelete(app, me, root.querySelector(".profile .profile-end"));
+    if (jump) Promise.allSettled([optIn, twitch]).then(() => jumpTo(jump));
   }
   else showNominate(app, me, p, root.querySelector(".profile .share-note"));
   showBadges(app, p.uid, root.querySelector(".profile-handle"));
@@ -147,6 +153,14 @@ function view(info) {
       btn.disabled = false;
     }
   });
+}
+
+function jumpTo(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+  target.scrollIntoView({ block: "start" });
+  target.focus({ preventScroll: true });
 }
 
 // ---------- Geteiltes Stream-Layout (aus dem Layout-Baukasten) ----------

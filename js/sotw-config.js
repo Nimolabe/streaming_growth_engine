@@ -26,3 +26,17 @@ export const SOTW_CONFIG = {
   growthMin: -50,
   growthMax: 100,
 };
+
+// ============================================================
+//  Nächste Auswahl (Countdown auf der Startseite)
+//  Die automatische Wochenauswertung läuft montags um 03:17 UTC (04:17 bzw. 05:17 deutscher
+//  Zeit, siehe .github/workflows/twitch-stats.yml); danach wählen die Admins aus. Der Countdown
+//  zählt bis Montag 06:00 Uhr deutscher Zeit (Europe/Berlin, Sommer- und Winterzeit).
+//  weekday: 1 = Montag … 7 = Sonntag (ISO).
+// ============================================================
+export const SOTW_SELECTION = {
+  weekday: 1,
+  hour: 6,
+  minute: 0,
+  timeZone: "Europe/Berlin",
+};

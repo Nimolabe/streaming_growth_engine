@@ -240,3 +240,28 @@ def test_own_profile_with_consent_and_delete(make_context, base_url, language, w
     blocking, _ = audit(page, "profil.html")
     assert blocking == [], "\n".join(blocking)
     assert errors == []
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_streamer_of_the_week_event(make_context, base_url, language, width):
+    """Startseite: Event-Karte abgemeldet (mit früheren Gewinnern) und „Du bist dabei ✓“."""
+    from conftest import login, seed_db
+    from test_streamer_der_woche import ANNA, community, past_winners
+
+    for uid in (None, ANNA):
+        context = make_context(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                               is_mobile=width < 500, has_touch=width < 500)
+        set_language(context, language)
+        seed_db(context, community(**past_winners(5)))
+        page = context.new_page()
+        errors = collect_errors(page)
+        page.goto(f"{base_url}/index.html", wait_until="load")
+        wait_for_auth(page)
+        if uid:
+            login(page, uid)
+            page.wait_for_selector("#streamer-der-woche [data-sotw-done]")
+        page.wait_for_selector("#streamer-der-woche .sotw-past-link")
+        blocking, _ = audit(page, "index.html")
+        assert blocking == [], "\n".join(blocking)
+        assert errors == []
