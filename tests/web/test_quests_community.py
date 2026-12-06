@@ -300,3 +300,40 @@ def test_quests_work_with_reduced_motion(make_context, base_url):
     page.locator(CHECK.format("golive")).click()
     assert xp(page) == 500 and checked(page)[3] == "true"
     assert errors == []
+
+
+# ------------------------------------------------------------------ Abschluss-Bereich „Level 2“
+
+GUEST = '#community [data-cta="guest"]'
+MEMBER = '#community [data-cta="member"]'
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_cta_offers_signup_only_when_logged_out(context, base_url, language):
+    """Angemeldete sahen ganz unten weiter „Kostenlos registrieren“. Jetzt: Weg zum Profil."""
+    page, errors = open_index(context, base_url, language)
+    assert page.locator(GUEST).count() == 3
+    assert page.locator(f"{GUEST}[data-open-auth]").get_attribute("hidden") is None
+    assert page.locator(f"{MEMBER}").first.get_attribute("hidden") is not None
+
+    login(page, "u-cta")
+    page.wait_for_function(
+        "() => document.querySelector('#community [data-open-auth]').hidden === true"
+    )
+    for i in range(page.locator(GUEST).count()):
+        assert page.locator(GUEST).nth(i).get_attribute("hidden") is not None
+    for i in range(page.locator(MEMBER).count()):
+        assert page.locator(MEMBER).nth(i).get_attribute("hidden") is None
+    link = page.locator(f"{MEMBER}.btn")
+    assert link.get_attribute("href") == "profil.html"
+    expected = "Zu meinem Profil →" if language == "de" else "Go to my profile →"
+    assert link.text_content().strip() == expected
+    text = page.locator("#community").text_content()
+    assert ("Welcome to" in text) == (language == "en")
+
+    page.evaluate("window.__setUser(null)")
+    page.wait_for_function(
+        "() => document.querySelector('#community [data-open-auth]').hidden === false"
+    )
+    assert page.locator(f"{MEMBER}.btn").get_attribute("hidden") is not None
+    assert errors == []
