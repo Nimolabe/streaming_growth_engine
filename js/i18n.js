@@ -92,7 +92,9 @@
     // Impressum und Datenschutz (Footer aller Seiten, impressum.html, datenschutz.html)
     "Impressum":"Legal notice", "Datenschutz":"Privacy policy", "Rechtliches":"Legal",
     // Startseite: Abschluss-Bereich für angemeldete Nutzer (index.html, js/cta-home.js)
-    "Willkommen in":"Welcome to", "Dein Account ist bereit. Vervollständige dein Profil, damit andere Streamer dich finden.":"Your account is ready. Complete your profile so other streamers can find you.", "Zu meinem Profil →":"Go to my profile →"
+    "Willkommen in":"Welcome to", "Dein Account ist bereit. Vervollständige dein Profil, damit andere Streamer dich finden.":"Your account is ready. Complete your profile so other streamers can find you.", "Zu meinem Profil →":"Go to my profile →",
+    // Streamer der Woche als Event (index.html Hero, community.html Banner)
+    "Neu: Werde Streamer der Woche":"New: become Streamer of the Week", "Streamer der Woche – mach mit":"Streamer of the Week – join in", "Jede Woche stellen wir einen Streamer aus der Community auf der Startseite vor. So kommst du dafür infrage.":"Every week we feature one streamer from the community on the home page. Here is how you can be chosen."
   }));
   // Remember original text nodes so switching back is lossless.
   const originals = new WeakMap();

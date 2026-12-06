@@ -5,7 +5,7 @@
 //  alle anderen zählen nur als Zahl „ohne Zustimmung“.
 //  Gewichte und Normierung: js/sotw-config.js
 // ============================================================
-import { SOTW_CONFIG } from "./sotw-config.js";
+import { SOTW_CONFIG, SOTW_SELECTION } from "./sotw-config.js";
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -93,3 +93,44 @@ export function weightPercents(config = SOTW_CONFIG) {
 }
 
 function obj(v) { return v && typeof v === "object" ? v : {}; }
+
+// ---------- Nächste Auswahl (Countdown) ----------
+
+function zoned(date, timeZone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(date).map((p) => [p.type, p.value]));
+  return { year: +parts.year, month: +parts.month, day: +parts.day, hour: +parts.hour, minute: +parts.minute, second: +parts.second };
+}
+
+/** Wandelt eine Uhrzeit in `timeZone` in einen echten Zeitpunkt um (auch über Sommer-/Winterzeit). */
+function zonedToDate(year, month, day, hour, minute, timeZone) {
+  const wanted = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = wanted;
+  for (let i = 0; i < 3; i += 1) {
+    const p = zoned(new Date(guess), timeZone);
+    const offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(guess / 1000) * 1000;
+    guess = wanted - offset;
+  }
+  return new Date(guess);
+}
+
+/** Nächster Auswahl-Zeitpunkt nach `now` (Standard: Montag 06:00 Europe/Berlin, js/sotw-config.js). */
+export function nextSelection(now = new Date(), selection = SOTW_SELECTION) {
+  const today = zoned(now, selection.timeZone);
+  for (let add = 0; add <= 7; add += 1) {
+    const day = new Date(Date.UTC(today.year, today.month - 1, today.day + add));
+    const iso = day.getUTCDay() || 7;
+    if (iso !== selection.weekday) continue;
+    const at = zonedToDate(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), selection.hour, selection.minute, selection.timeZone);
+    if (at > now) return at;
+  }
+  return null;
+}
+
+/** Restzeit in ganzen Tagen, Stunden und Minuten (aufgerundet auf die Minute). */
+export function remaining(target, now = new Date()) {
+  const minutes = Math.max(0, Math.ceil((target - now) / 60000));
+  return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
+}

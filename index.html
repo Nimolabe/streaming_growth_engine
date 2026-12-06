@@ -64,6 +64,7 @@
           <a href="#start" class="btn">Quest starten</a>
           <a href="#features" class="btn btn-ghost">Mehr erfahren</a>
         </div>
+        <a class="sotw-hero-link" href="#streamer-der-woche" data-hero><span aria-hidden="true">🏆</span> <span>Neu: Werde Streamer der Woche</span> <span aria-hidden="true">→</span></a>
         <div class="stats" data-hero>
           <div><strong>Free</strong><span>Kostenlos</span></div>
           <div><strong>DE</strong><span>Auf Deutsch</span></div>
@@ -162,9 +163,14 @@
     </section>
 
     <!-- ===== Streamer der Woche: nur sichtbar, wenn Admins jemanden ausgewählt haben (js/sotw-home.js) ===== -->
-    <section id="streamer-der-woche" class="section sotw-section" aria-labelledby="sotw-title" hidden>
-      <h2 class="sr-only" id="sotw-title">Streamer der Woche</h2>
-      <div data-sotw-body translate="no"></div>
+    <!-- ===== Streamer der Woche: immer sichtbar (js/sotw-home.js) =====
+         Gewinner der Woche (falls ausgewählt), Event-Karte mit Countdown und Teilnahme-Schritten,
+         bisherige Streamer der Woche. Inhalte aus Daten mit translate="no" (Fallstrick 17). -->
+    <section id="streamer-der-woche" class="section sotw-section" aria-labelledby="sotw-title">
+      <h2 class="section-title sotw-title" id="sotw-title"><span aria-hidden="true">🏆 </span><span>Streamer der Woche</span></h2>
+      <div data-sotw-body translate="no" hidden></div>
+      <div data-sotw-event translate="no"></div>
+      <div class="sotw-past" data-sotw-past translate="no" hidden></div>
       <p class="sotw-how" data-sotw-how translate="no"></p>
     </section>
 

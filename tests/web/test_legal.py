@@ -244,7 +244,8 @@ def test_optin_is_off_by_default_and_can_be_switched(context, base_url):
     assert not box.is_checked()
     text = page.locator("#sotw-optin").inner_text()
     assert ("Ich möchte als Streamer der Woche infrage kommen und bin einverstanden, dass dann Name, "
-            "Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen.") in text
+            "Twitch-Link, Kategorie und Begründung öffentlich auf der Startseite stehen – erst als "
+            "aktueller Streamer der Woche, danach in der Liste „Bisherige Streamer der Woche“.") in text
     assert page.locator('#sotw-optin a[href="datenschutz.html#de-sotw"]').count() == 1
 
     box.check()

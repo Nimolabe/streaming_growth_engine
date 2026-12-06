@@ -111,6 +111,12 @@ export async function showTwitch(app, user, before) {
   }
   ctx.loading = false;
   render();
+  announce();
+}
+
+/** Teilt anderen Bereichen (Karte „Streamer der Woche“) den Stand der Verknüpfung mit. */
+function announce() {
+  if (ctx && !ctx.problem) document.dispatchEvent(new CustomEvent("sge:twitch-link", { detail: { linked: Boolean(ctx.link) } }));
 }
 
 function render() {
@@ -223,6 +229,7 @@ function renderLinked() {
       try {
         await unlink(ctx.app, ctx.user.uid);
         ctx.link = null;
+        announce();
         ctx.stats = null;
         ctx.message = "Die Verknüpfung ist gelöst, alle Zahlen sind gelöscht.";
         ctx.messageType = "success";

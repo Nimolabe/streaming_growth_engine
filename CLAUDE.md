@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 01.12.2026 (nach dem Merge von #46/#47, PR „Impressum und Datenschutz“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 06.12.2026 (nach dem Merge von #52–#54, PR „Streamer der Woche als Event“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -109,7 +109,7 @@ Seit dem PR „Streamer der Woche“: `admin.html` (nicht in der Navigation, `no
 `js/sotw-core.js` (Punktzahl ohne DOM), `js/sotw-profile.js` (Vorschlag auf fremden Profilen,
 Abzeichen „Streamer der Woche (KW xx)“), `js/sotw-home.js` (Bereich `#streamer-der-woche` der
 Startseite, sonst ausgeblendet), `css/sotw.css`, Tests in `tests/web/test_streamer_der_woche.py`.
-Seit dem PR „Impressum und Datenschutz“: `impressum.html`, `datenschutz.html` (beide Sprachen als
+Seit #52 („Impressum und Datenschutz“): `impressum.html`, `datenschutz.html` (beide Sprachen als
 Abschnitte mit `data-legal-lang="de"/"en"` und `translate="no"`, umgeschaltet von `js/legal.js`),
 `js/legal-config.js` (**Namen, Anschrift, E-Mail der Betreiber – hier eintragen**; Platzhalter
 beginnen mit `BITTE_EINTRAGEN`, solange einer drin ist, zeigen beide Seiten „Angaben werden noch
@@ -117,6 +117,16 @@ ergänzt“), `css/legal.css`, `js/sotw-optin.js` (Schalter „Streamer der Woch
 `sotwOptIn/<uid>`), `js/account-delete.js` („Konto löschen“ im eigenen Profil). Footer aller Seiten
 (außer `overlay.html`, das ist eine OBS-Quelle) mit Links „Impressum“ und „Datenschutz“. Tests in
 `tests/web/test_legal.py`.
+Seit dem PR „Streamer der Woche als Event“: Der Bereich `#streamer-der-woche` der Startseite ist
+**immer sichtbar** (`js/sotw-home.js`): Gewinner groß (wenn vorhanden), darunter die Event-Karte
+„Werde Streamer der Woche“ (Preise, Countdown, 3 Schritte mit eigenem Stand: Konto/Profil, Twitch
+verknüpft, Zustimmung) und „Bisherige Streamer der Woche“ (bis zu 4, nur Name, Nutzername, KW).
+Der Auswahl-Zeitpunkt steht in `SOTW_SELECTION` in `js/sotw-config.js` (Montag 06:00
+Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Link im Hero
+(`.sotw-hero-link`), Banner auf `community.html` (`.sotw-banner`), im eigenen Profil die Karte
+`#sotw-optin` direkt unter der Kopfzeile. Sprungmarken `profil.html#twitch-block` und
+`profil.html#sotw-optin` (`js/profil.js`, scrollt erst nach dem Laden der Bereiche). Tests in
+`tests/web/test_streamer_der_woche.py`.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -212,6 +222,9 @@ ergänzt“), `css/legal.css`, `js/sotw-optin.js` (Schalter „Streamer der Woch
 | #46 | Community Teil A: Twitch verknüpfen, Workflow `twitch-stats.yml`, Modul `community/`, Karte „Deine Woche auf Twitch“ |
 | #47 | Community Teil B: Streamer der Woche (Vorschläge, Admin-Seite, Startseite, Abzeichen) |
 | #48–#51 | Kleine Fixes: pycache entfernt, Twitch-Workflow-Ordner, „Stream-Layout“ doppelt im Profil, CodeQL-Meldungen |
+| #52 | Impressum und Datenschutz: `impressum.html`, `datenschutz.html`, `js/legal-config.js` (Angaben noch Platzhalter), Footer-Links, Schalter „Streamer der Woche“ (`sotwOptIn`), Admin-Seite nur mit Zustimmung, „Konto löschen“ |
+| #53 | Dependabot: `actions/checkout` 4 → 7 |
+| #54 | Startseite: „Kostenlos registrieren“ nur für Abgemeldete |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
@@ -222,11 +235,13 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Impressum und Datenschutz** (Branch `feature/impressum-datenschutz`): `impressum.html`,
-  `datenschutz.html`, `js/legal-config.js` (Angaben der Betreiber noch als Platzhalter), Footer-
-  Links, Schalter „Streamer der Woche“ (`sotwOptIn`), Admin-Seite nur mit Zustimmung, „Konto
-  löschen“ im Profil. **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte `streamerOfWeek`).
-  Vor dem Livegang: Angaben eintragen, Texte rechtlich prüfen lassen (Liste im PR).
+- **Streamer der Woche als Event** (Branch `feature/streamer-der-woche-event`): Bereich auf der
+  Startseite immer sichtbar mit Event-Karte, Countdown (Montag 06:00 deutscher Zeit), 3 Schritten
+  mit eigenem Stand und früheren Gewinnern; Hero-Link, Community-Banner, Profil-Karte,
+  Sprungmarken, Datenschutzerklärung ergänzt. Kein neuer Datenbank-Bereich, keine Regeländerung.
+- Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
+  `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
+  rechtlich prüfen lassen.
 - Offen nach #41: die zwei Checks „Python-Tests fertig“ und „Browser-Tests fertig“ im Ruleset
   „Main schützen“ als Pflicht eintragen (falls noch nicht geschehen).
 
@@ -377,7 +392,7 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   „Einrichten“): Redirect-URL in der Twitch-Entwicklerkonsole, Firebase-Dienstkonto als
   Secret `FIREBASE_SERVICE_ACCOUNT`, `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` als Repo-Secrets,
   Regeln veröffentlichen, sich selbst unter `admins/<uid> = true` eintragen.
-- **Impressum und Datenschutzerklärung:** Seiten sind gebaut (PR „Impressum und Datenschutz“).
+- **Impressum und Datenschutzerklärung:** Seiten sind gebaut (#52).
   Offen: echte Angaben in `js/legal-config.js` eintragen (ladungsfähige Anschrift, ggf. c/o oder
   Impressums-Service), Texte von einer fachkundigen Person prüfen lassen, in der Firebase-Konsole
   die Datenverarbeitungsbedingungen von Google bestätigen.
@@ -585,6 +600,20 @@ Prüfliste für Website-Änderungen:
 28. „Streamer der Woche“ nur mit Zustimmung (`sotwOptIn/<uid>/optIn === true`): `shortlist()` in
     `js/sotw-core.js` filtert, die Regel für `streamerOfWeek` prüft es zusätzlich serverseitig.
     Wer die Zustimmung abschaltet oder das Konto löscht, löscht auch eigene `streamerOfWeek`-Einträge.
+30. Streamer-der-Woche-Event: Zeitpunkt der Auswahl nur in `SOTW_SELECTION` (`js/sotw-config.js`)
+    ändern, nie im Text hart codieren; er muss nach der Wochenauswertung in
+    `.github/workflows/twitch-stats.yml` liegen (montags 03:17 UTC). Zeitzonen per `Intl`, nicht
+    per fester Verschiebung (Sommer-/Winterzeit). Der eigene Stand auf der Startseite liest nur
+    eigene Daten (`profiles`, `twitchLinks`, `sotwOptIn` der eigenen uid) und meldet Fehler per
+    `console.warn` (Tests verlangen null `console.error`).
+31. Event `sge:twitch-link` (detail `{linked}`) feuert `js/twitch-profile.js` nach dem Laden und
+    nach dem Trennen; die Profil-Karte `#sotw-optin` hört darauf. Sprungmarken auf `profil.html`
+    stehen in `JUMP_TARGETS` in `js/profil.js` – neue Bereiche dort eintragen und
+    `scroll-margin-top` setzen.
+32. CSS-Reihenfolge: Eine Handy-Regel in `@media` muss **nach** der Grundregel gleicher
+    Spezifität stehen, sonst gewinnt die Grundregel (passiert bei den Schritten der Profil-Karte).
+    Daten-Attribute nicht doppelt belegen: `data-sotw-past` ist der Container der früheren
+    Gewinner, die Links tragen `data-sotw-week`.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
@@ -597,7 +626,7 @@ Prüfliste für Website-Änderungen:
 Prüfwerkzeugen umsetzen.**
 
 - **Community-Paket:**
-  - ✅ (#46, #47; Zustimmungs-Schalter im PR „Impressum und Datenschutz“) „Streamer der Woche“ auf der Startseite: nur mit
+  - ✅ (#46, #47; Zustimmungs-Schalter in #52; Event-Karte im PR „Streamer der Woche als Event“) „Streamer der Woche“ auf der Startseite: nur mit
     Zustimmung im Profil (eigener Schalter plus Twitch-Verknüpfung), keine Glücksspiel-Streamer (Fallstrick 15), von
     Admins ausgewählt. Vollständigkeit des Profils zeigt die Admin-Seite an, schließt aber nicht aus.
   - Abzeichen „Gründungsmitglied“ für Profile aus der Aufbauphase.

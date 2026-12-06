@@ -129,6 +129,7 @@ a.user-name:hover { color: var(--accent); }
 @media (max-width: 640px) {
   .profile-main { padding: 0 1.2rem; }
   .profile-bio, .profile-block { padding-left: 1.2rem; padding-right: 1.2rem; }
+  .profile-block.sotw-optin-card { margin-left: 1.2rem; margin-right: 1.2rem; padding: 1.1rem 1rem; }
   .profile-stats { grid-template-columns: 1fr 1fr; margin: 1.4rem 1.2rem 0; }
   .profile-stats div:nth-child(3) { border-left: 0; }
   .profile-stats div:nth-child(n + 3) { border-top: 1px solid var(--border); }
@@ -173,6 +174,32 @@ a.user-name:hover { color: var(--accent); }
 .sotw-optin-switch { display: flex; gap: .7rem; align-items: flex-start; cursor: pointer; line-height: 1.5; }
 .sotw-optin-switch input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--accent); }
 .sotw-optin-hint { font-size: .88rem; margin-top: .6rem; }
+/* „Streamer der Woche“ als auffällige Karte direkt unter der Profil-Kopfzeile */
+.profile-block.sotw-optin-card {
+  margin: 1.2rem 1.8rem 0; padding: 1.3rem 1.4rem; border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(243, 201, 105, .10), rgba(139, 124, 246, .06) 60%), var(--bg);
+  border: 1px solid rgba(243, 201, 105, .45);
+}
+.sotw-optin-card .sotw-optin-heading { font: 700 1.15rem var(--font-head); color: #f3c969; margin-bottom: .3rem; }
+.sotw-optin-lead { margin-bottom: .7rem; }
+.sotw-optin-card .sotw-steps { list-style: none; padding: 0; display: grid; gap: .5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
+.sotw-optin-card .sotw-step { display: flex; gap: .6rem; align-items: flex-start; min-width: 0; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); }
+.sotw-optin-card .sotw-step.is-done { border-color: rgba(70, 167, 88, .5); }
+.sotw-optin-card .sotw-step-mark { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: 700 .8rem var(--font-head); border: 2px solid var(--border); }
+.sotw-optin-card .sotw-step.is-done .sotw-step-mark { color: #0e0f13; background: #7ee08f; border-color: #7ee08f; }
+.sotw-optin-card .sotw-step-body { min-width: 0; }
+.sotw-optin-card .sotw-step-title { font-weight: 600; font-size: .92rem; }
+.sotw-optin-card .sotw-step-text { color: var(--text-dim); font-size: .82rem; }
+.sotw-step-link { font-size: .85rem; color: var(--accent); text-decoration: underline; }
+.sotw-optin-done { margin-bottom: .8rem; padding: .6rem .8rem; border-radius: 10px; color: #7ee08f; font-weight: 600; background: rgba(70, 167, 88, .12); border: 1px solid rgba(70, 167, 88, .4); }
+.sotw-optin-event { display: inline-block; margin-top: .2rem; font-size: .88rem; color: var(--accent); text-decoration: underline; }
+#sotw-optin, #twitch-block { scroll-margin-top: 90px; }
+#sotw-optin:focus { outline: none; }
+#sotw-optin:focus-visible { outline: 2px solid #f3c969; outline-offset: 3px; }
+/* Handy: die 3 Schritte untereinander (nach der Grundregel, sonst gewinnt diese) */
+@media (max-width: 640px) {
+  .sotw-optin-card .sotw-steps { grid-template-columns: minmax(0, 1fr); }
+}
 .privacy-link { font-size: .88rem; color: var(--text-dim); margin-top: .4rem; }
 .privacy-link a, .profile-block .twitch-consent .privacy-link a { color: var(--accent); text-decoration: underline; }
 .account-delete { padding-bottom: 1.6rem; }
