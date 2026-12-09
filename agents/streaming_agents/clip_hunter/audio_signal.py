@@ -11,7 +11,7 @@ from bisect import bisect_left, insort
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
-from math import isnan, log10
+from math import ceil, isnan, log10
 from pathlib import Path
 from statistics import median
 from subprocess import CalledProcessError, TimeoutExpired, run
@@ -178,6 +178,13 @@ def detect_spikes(levels: list[tuple[float, float]], settings: HuntSettings) -> 
         if all(abs(times[index] - times[other]) >= settings.audio_min_gap_seconds
                for other in chosen):
             chosen.append(index)
+
+    # Schwelle pro VOD: In Shootern gibt es Hunderte Anstiege um 9 dB und mehr. Dann zählen
+    # nur die stärksten (höchstens audio_max_spikes_per_hour pro Stunde) – das entspricht
+    # einer höheren Schwelle für genau dieses VOD.
+    hours = max(1.0, (times[-1] - times[0]) / 3600)
+    keep = ceil(hours * settings.audio_max_spikes_per_hour)
+    chosen = chosen[:keep]
 
     spikes = []
     max_back = max(1, round(10 / step))

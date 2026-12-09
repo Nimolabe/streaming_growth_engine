@@ -54,7 +54,8 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
     if chat_log is not None:
         if vod_start is None:
             vod_start = chat_log.header.started_at
-            used_recording_start = True
+            # TwitchDownloader-Dateien enthalten die echte VOD-Startzeit.
+            used_recording_start = chat_log.header.source != "twitchdownloader"
         moments, chat_stats = analyze_chat(chat_log, settings, vod_start, duration)
         if duration is None and chat_log.messages:
             duration = max(0.0, chat_log.messages[-1].ts - vod_start

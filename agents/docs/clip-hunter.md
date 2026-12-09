@@ -9,16 +9,26 @@ fest und schreibt Titel und Hook – standardmäßig ebenfalls lokal und kostenl
 
 | Signal | Was gemessen wird | Wofür es gut ist |
 | --- | --- | --- |
-| **Chat** | Wie viele *verschiedene* Chatter in wenigen Sekunden schreiben, verglichen mit dem normalen Tempo der letzten 2 Minuten. Dazu kommt die Art der Reaktion: lustig (KEKW, LUL, „hahaha“), Hype (Pog, W, „LETS GO“), Schock (WHAT, „??“), Fail (L, Sadge, F) oder Spannung (monkaS) | *Dass* etwas passiert ist und *was* |
-| **Audio** | Plötzlicher Anstieg der Lautstärke gegenüber den Sekunden davor, also nicht einfach die lautesten Stellen | Den *genauen Zeitpunkt* |
+| **Chat (aktiv, ab 10 Chattern/Min.)** | Wie viele *verschiedene* Chatter in wenigen Sekunden schreiben, verglichen mit dem normalen Tempo der letzten 2 Minuten. Dazu kommt die Art der Reaktion: lustig (KEKW, LUL, „hahaha“), Hype (Pog, W, „LETS GO“), Schock (WHAT, „??“), Fail (L, Sadge, F) oder Spannung (monkaS) | *Dass* etwas passiert ist und *was* |
+| **Chat (klein, unter 10 Chattern/Min.)** | *Wie* deutlich reagiert wird statt wie viele: Jeder Chatter zählt pro 20 s einmal mit seiner stärksten Nachricht (Reaktion 1, heftige Reaktion wie „LMFAOOOO“, „LUL LUL LUL“ bis 2, „clip it“ 3), jeder weitere reagierende Chatter gibt einen Bonus. Abgezogen wird der Normalwert des Streams. Kanal-Emotes wie `kanalHAHA` oder `kanalLUL` zählen wie die bekannten Emotes | Echte Reaktionen in Chats mit 1–5 Chattern pro Minute |
+| **Clip-Signale** | „clip it“, „clip that“, `!clip`, und Clip-Links *dieses* Kanals im Chat (z. B. „Clip Created: …/clip/…“ vom Clip-Bot). Ein Link liegt 15 s (Bot) bzw. etwa 45 s (Zuschauer kopiert den Link) hinter dem Moment | Starkes Zeichen in jeder Chat-Größe: Jemand hält die Stelle selbst für clipwürdig |
+| **Audio** | Plötzlicher Anstieg der Lautstärke gegenüber den Sekunden davor, also nicht einfach die lautesten Stellen. Pro VOD höchstens 12 Spitzen pro Stunde (die stärksten) | Den *genauen Zeitpunkt* |
 
 Aussortiert oder abgewertet werden:
 
 - Nachrichten von Bots und Befehle mit `!`, etwa Gewinnspiele
 - Nachrichten des Streamers selbst
 - ein einzelner Nutzer, der spammt (er zählt nur einmal)
-- Chat-Wellen, die nur auf Subs, Geschenk-Subs, Bits oder Raids reagieren
+- Chat-Wellen, die nur auf Subs, Geschenk-Subs, Bits oder Raids reagieren. Momente kurz nach
+  einem solchen Alarm (Raid 120 s, Geschenk-Abos 60 s, Abo/Bits 30 s) zählen nur noch ein
+  Drittel, auch Emote-Spam danach
 - Wiederholungen beim Raid („KANAL RAID 💜“)
+- typische Fehlalarme: Begrüßungen und Abschiede („hi“, „yoooo“, „moin“, „@name“),
+  Niesen („bless“, „Gesundheit“), Technik („we can hear you now“, „you're muted“, „lagging“),
+  Dank für Abos/Raids („thanks for the gift sub“, „W raid“) und Bot-Antworten
+  („… followed kanal on …“)
+- die ersten 5 Minuten eines ganzen Streams (Begrüßungsrunde, Technik). Clip-Signale zählen
+  dort trotzdem; bei kurzen Aufnahmen (unter 20 Minuten) bleibt der Anfang drin
 
 So werden Chat und Audio zusammengeführt:
 
@@ -26,8 +36,16 @@ So werden Chat und Audio zusammengeführt:
 | --- | --- |
 | Chat-Ausschlag **und** Audio-Spitze kurz davor | hoch. Der Zeitpunkt kommt vom Audio, die Art der Reaktion vom Chat |
 | Nur Chat-Ausschlag | mittel bis hoch, je nach Stärke. Die Chat-Verzögerung (gemessen etwa 8 s) wird herausgerechnet |
-| Nur Audio-Spitze bei aktivem Chat | niedrig: vermutlich Alert-Ton, Musik oder Lärm |
-| Nur Audio-Spitze ohne oder mit wenig Chat | Hauptsignal, aber mit mehr Fehlalarmen |
+| Clip-Signal dabei | deutlich höher (+0,25 für „clip it“/`!clip`, +0,3 für einen Clip-Link) |
+| Nur Audio-Spitze bei aktivem Chat | niedrig (30 %): vermutlich Alert-Ton, Musik oder Lärm |
+| Nur Audio-Spitze bei kleinem Chat | gedämpft (40 %): Deutliche Chat-Reaktionen werden nicht pauschal verdrängt |
+| Nur Audio-Spitze ganz ohne Chat | Hauptsignal, aber mit mehr Fehlalarmen |
+
+Die Lautstärke wird **stetig** bewertet: zur Hälfte nach dem Anstieg in dB (ohne Obergrenze),
+zur Hälfte danach, wie selten so ein Anstieg in *diesem* VOD ist. Früher war bei 24 dB
+Schluss; in Shootern bekamen dadurch Hunderte Spitzen genau 60 Punkte, und die Reihenfolge
+ergab sich nur aus der Uhrzeit. Gleich starke Kandidaten werden jetzt nach Anstieg bzw.
+Chat-Stärke sortiert.
 
 Jeder Kandidat ist standardmäßig ein Fenster von 20 s vor bis 10 s nach dem Höhepunkt,
 damit der Aufbau eines Witzes oder Spielzugs mit drin ist.
@@ -103,6 +121,76 @@ ist also eher zu streng.
 Ohne Video geht es auch: `--chat` allein findet die Momente nur aus dem Chat.
 `--video` allein nutzt nur das Audio.
 
+## Chat eines alten VODs: TwitchDownloader
+
+Wer den Chat nicht live mitgeschnitten hat, kann ihn nachträglich mit **TwitchDownloader**
+(kostenlos, quelloffen, <https://github.com/lay295/TwitchDownloader>) holen. Das Programm nutzt
+eine inoffizielle Schnittstelle von Twitch; es funktioniert für öffentliche VODs, solange sie
+noch auf Twitch liegen. Nur eigene VODs oder VODs von Streamern auswerten, die einverstanden sind.
+
+**Windows-App (TwitchDownloaderWPF):**
+
+1. Reiter **VOD Download** (deutsch: *VOD-Download*): Link oder ID des VODs einfügen,
+   **Get Info** (*Informationen abrufen*) klicken, bei **Quality** (*Qualität*) **Audio**
+   (bzw. *Audio Only*) wählen und herunterladen. Das ergibt eine `.m4a`-Datei – viel kleiner
+   als das Video und für den Clip Hunter genau richtig.
+2. Reiter **Chat Download** (*Chat-Download*): denselben Link einfügen, *Get Info*, als Format
+   **JSON** wählen (Kompression „None“ oder „GZip“, beides geht) und herunterladen.
+3. Auswerten – die JSON-Datei geht direkt, ohne Umwandeln:
+
+```powershell
+python -m streaming_agents.clip_hunter analyze `
+  --video streams\vod.m4a --chat streams\vod_chat.json `
+  --twitch-video 2345678901 --report streams\bericht.html --out streams\ergebnis.json
+```
+
+Die Datei enthält die echte VOD-Startzeit (`video.created_at`); `--vod-start` ist nicht nötig.
+Jede Nachricht liegt bei *VOD-Start + `content_offset_seconds`*.
+
+Wer lieber einen Mitschnitt im eigenen Format aufheben will (ohne Klarnamen):
+
+```powershell
+python -m streaming_agents.clip_hunter import-twitchdownloader streams\vod_chat.json --out streams\vod_chat.jsonl
+```
+
+Was beim Import passiert:
+
+- **Nutzernamen werden pseudonymisiert** (wie beim Live-Mitschnitt). Die Original-Datei von
+  TwitchDownloader enthält Namen und Profilangaben – nach dem Import löschen und nie ins Repo legen.
+- **Bots** werden am Namen (Nightbot, StreamElements, …) und am Abzeichen `bot-badge` erkannt;
+  weitere mit `--bots name1,name2`. Der Streamer am Abzeichen `broadcaster`.
+- **Alarme:** In aktuellen Dateien (Format 1.4, geprüft am 09.12.2026 mit TwitchDownloaderCLI
+  1.56.6 an echten VODs) stehen Abos, Geschenk-Abos und Raids **nicht** als eigenes Feld drin,
+  sondern als Text der Systemmeldung: „name subscribed with Prime/at Tier 1 …“,
+  „name is gifting 5 Tier 1 Subs to …“, „name gifted a Tier 1 sub to …“,
+  „22 raiders from name have joined!“, „name watched 10 consecutive streams …“ (Watch-Streak).
+  Der Import erkennt diese Texte nur, wenn der Absender selbst in den ersten Wörtern steht
+  („lol gifted a sub to me“ eines Zuschauers bleibt eine normale Nachricht). Bits stehen in
+  `bits_spent`. Ältere Dateien mit `user_notice_params`/`msg-id` werden ebenfalls verstanden.
+  Die Systemtexte sind englisch; ob Twitch sie je nach Sprache anders liefert, ist nicht geprüft.
+
+## Messung mit Zuschauer-Clips
+
+`evaluate` holt über die Twitch-API alle Clips, die Zuschauer aus einem VOD erstellt haben
+(Get Clips mit `broadcaster_id`, Zeitraum und `vod_offset`), und misst, wie viele der besten
+10 bzw. 15 Kandidaten höchstens **30 s** neben einem solchen Clip liegen. Dazu die Erwartung
+für **zufällig** gewählte Zeitpunkte (ohne Zufallszahlen berechnet, also immer gleich):
+
+```powershell
+python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 `
+  --chat streams\vod_chat.json --video streams\vod.m4a
+python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 `
+  --chat streams\vod_chat.json --video streams\vod.m4a --without-clip-signals
+```
+
+- **Treffer/Quote:** Anteil der besten N Kandidaten, die neben einem Zuschauer-Clip liegen.
+- **Momente gefunden:** Anteil der Community-Momente (überlappende Clips zusammengefasst),
+  die einer der besten N Kandidaten trifft.
+- `--without-clip-signals` misst ohne Clip-Links, `!clip` und „clip it“. Das ist der ehrliche
+  Vergleich: Gepostete Clip-Links *sind* oft genau die Zuschauer-Clips, an denen gemessen wird.
+- Statt `--twitch-video` geht auch `--viewer-clips clips.json` (von `viewer-clips`), statt
+  `--chat/--video` ein gespeichertes Ergebnis mit `--result`.
+
 ## Messung an echten Streams
 
 Die Chat-Erkennung ist an **111 echten Twitch-Streams** gemessen und eingestellt. Grundlage
@@ -144,6 +232,46 @@ python -m streaming_agents.clip_hunter benchmark --lightor Lightor_Exp --game al
 
 Jede Änderung an Schwellen oder Emote-Listen sollte so geprüft werden, bevor sie übernommen wird.
 
+## Messung an kleinen Streams (Dezember 2026)
+
+Der erste echte Test am 09.12.2026 mit zwei eigenen Test-VODs (Valorant und Deadlock, je etwa
+**2 aktive Chatter pro Minute**) war schlecht: Von 16 vorgeschlagenen und von Hand
+angesehenen Stellen war **keine gut**. Gründe:
+
+- **Lautstärke** ist in Shootern ständig hoch: 456 Spitzen in 4 Stunden, viele mit genau
+  60 Punkten (Kappung bei 24 dB) und damit nach Uhrzeit sortiert. Die Chat-Momente landeten
+  nicht einmal in den Top 50.
+- In kleinen Chats reagiert der Chat vor allem auf **Abos und Geschenke, den Stream-Start,
+  Begrüßungen, Niesen („bless“) und Befehle** – nicht auf den Stream-Inhalt.
+
+Danach wurde nachgemessen: an 9 öffentlichen VODs kleiner Kanäle (5–50 Zuschauer, kein
+Glücksspiel) mit insgesamt **76 Community-Momenten** (Zuschauer-Clips), Chat per
+TwitchDownloader, **nur Chat, ohne Ton** (der Ton der VODs ließ sich in der Testumgebung nicht
+laden). Treffer = Kandidat höchstens 30 s neben einem Zuschauer-Clip. 6 VODs dienten zum
+Einstellen, 3 weitere wurden erst danach angesehen (Kontrollgruppe; VOD-IDs im PR).
+
+| Top 15, alle 9 VODs | Momente gefunden |
+| --- | --- |
+| Zufall | 5,5 von 76 (7 %) |
+| vorher (alte Bewertung) | 5 von 76 (7 %) |
+| nachher, nur Reaktionen (`--without-clip-signals`) | 10 von 76 (13 %) |
+| nachher, mit Clip-Signalen | **41 von 76 (54 %)** |
+
+So sind die Zahlen zu lesen:
+
+- **Ohne Clip-Signale ist der Chat kleiner Kanäle nur ein schwaches Signal** – etwa doppelt so
+  gut wie Zufall. Viele Zuschauer-Clips entstehen an Stellen, an denen kaum jemand schreibt.
+  Hier soll die Stimme des Streamers helfen (Schritt B: Whisper, siehe Ideenliste in `CLAUDE.md`).
+- **Mit Clip-Signalen** ist die Quote hoch, aber zum Teil zirkulär: Ein gepostetes
+  „Clip Created: …“ *ist* ein Zuschauer-Clip. Nützlich ist es trotzdem, weil der Streamer so
+  geclippte Momente gesammelt und sortiert bekommt.
+- Von den 11 von Hand als schlecht/mittel bewerteten **Chat**-Stellen der beiden Test-VODs
+  lagen vorher 10 in den Top 15 (nur Chat), nachher 4 (2:29:13 „mittel“, 2:47:29, 1:03:41
+  „KEKW/LUL“, 0:16:49). Abo-Jubel, Stream-Start, Niesen, Emote-Spam nach Abo und die
+  Abo-Meldung mit `!rank` fallen heraus. Die 5 **Audio**-Stellen konnten ohne Ton nicht
+  nachgemessen werden.
+- Bei großen Chats (LIGHTOR, oben) ändert sich nichts: 58 % / 67 % / 52 % wie vorher.
+
 ## Kalibrieren für den eigenen Kanal
 
 Die Standardwerte sind an echten Streams eingestellt (siehe oben). Für einen bestimmten Kanal
@@ -159,11 +287,15 @@ lassen sie sich mit 2–3 eigenen Streams weiter verfeinern:
 Weitere Schwellen stehen in `HuntSettings`
 ([`clip_hunter/models.py`](../streaming_agents/clip_hunter/models.py)), zum Beispiel
 `chat_min_z` (Stärke eines Chat-Ausschlags), `audio_min_rise_db` (Mindestanstieg in dB) und
-`chat_reaction_lag_seconds`. Am meisten hilft es, mir `ergebnis.json` mit dem Abgleich zu
+`chat_reaction_lag_seconds`; für kleine Chats `chat_content_min_score` (ab welcher
+Reaktionsstärke ein Moment zählt), `chat_ignore_start_seconds` (Stream-Start, Standard 300),
+`chat_clip_link_lag_seconds` und `audio_max_spikes_per_hour` (Standard 12). Am meisten hilft es, mir `ergebnis.json` mit dem Abgleich zu
 schicken. Daran lässt sich sehen, welche Schwelle verschoben werden muss.
 
 Die Emote-Listen in [`reactions.py`](../streaming_agents/clip_hunter/reactions.py) sind ein
-Startpunkt. Kanal-eigene Emotes, etwa `kanalLOL`, kann man dort ergänzen.
+Startpunkt. Kanal-eigene Emotes wie `kanalLOL`, `kanalHAHA` oder `kanalPog` werden an der
+Endung erkannt; andere (z. B. `kanalBonk`) kann man dort ergänzen. Die Fehlalarm-Listen
+(Begrüßungen, Technik, „bless“) stehen in `noise_kind()`.
 
 ## Datenschutz
 
@@ -193,11 +325,15 @@ Ein abgebrochener Mitschnitt bleibt lesbar, denn eine halbe letzte Zeile wird ü
 - Ohne KI-Stufe versteht er keine Inhalte. Leise Komik ohne Chat-Reaktion und rein
   visuelle Momente können fehlen – auch die KI-Stufe findet keine *neuen* Momente, sie
   prüft nur die gefundenen.
-- Bei kleinem oder fehlendem Chat beruht die Auswahl fast nur auf Lautstärke. Dann gibt
-  es mehr Fehlalarme, etwa durch Alert-Töne oder Musik.
+- Bei kleinem Chat (1–5 Chatter pro Minute) ist der Chat nur ein schwaches Signal, solange
+  niemand „clip it“ schreibt oder Clips postet (siehe Messung oben). Ohne Chat beruht die
+  Auswahl fast nur auf Lautstärke; dann gibt es mehr Fehlalarme, etwa durch Alert-Töne,
+  Schüsse oder Musik.
+- Lachen wie „KEKW/LUL“ über einen Witz im Chat (nicht über den Stream) lässt sich am Text
+  nicht unterscheiden.
 - Das Hochformat ist ein einfacher Mittenausschnitt. Facecam-Layouts und Untertitel fehlen noch.
-- Den Chat vergangener VODs gibt Twitch nicht offiziell heraus. Deshalb muss er **live**
-  mitgeschnitten werden.
+- Den Chat vergangener VODs gibt Twitch nicht offiziell heraus. Entweder **live**
+  mitschneiden oder nachträglich mit TwitchDownloader holen (inoffiziell, siehe oben).
 
 ## KI-Stufe (optional)
 

@@ -97,3 +97,84 @@ def evaluate_against_viewer_clips(candidates: list[ClipCandidate], clips: list[V
         moments=moments,
         note=note,
     )
+
+
+class TopHits(BaseModel):
+    """Treffer der besten N Kandidaten gegen Community-Momente (Zeitabstand ±Toleranz)."""
+
+    top_n: int = Field(ge=1)
+    candidates: int = Field(ge=0, description="Tatsächlich vorhandene Kandidaten (≤ N)")
+    hits: int = Field(ge=0, description="Kandidaten nahe an einem Community-Moment")
+    precision: float | None
+    covered_moments: int = Field(ge=0)
+    coverage: float | None
+    random_precision: float | None = Field(description="Erwartung bei zufälligen Zeitpunkten")
+    random_coverage: float | None
+
+
+class TimeHitReport(BaseModel):
+    tolerance_seconds: float
+    duration_seconds: float
+    viewer_clips: int
+    community_moments: int
+    tops: list[TopHits]
+    note: str
+
+
+def _merge(intervals: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    merged: list[tuple[float, float]] = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def evaluate_time_hits(candidates: list[ClipCandidate], clips: list[ViewerClip],
+                       duration_seconds: float, *, tops: tuple[int, ...] = (10, 15),
+                       tolerance: float = 30.0, language: str = "de") -> TimeHitReport:
+    """Wie viele der besten Kandidaten liegen höchstens ``tolerance`` Sekunden neben einem
+    Zuschauer-Clip? Dazu die Erwartung für zufällig gewählte Zeitpunkte (ohne Zufallszahlen
+    berechnet, damit das Ergebnis immer gleich ist)."""
+    duration = max(1.0, float(duration_seconds))
+    moments = community_moments(clips)
+    zones = [(max(0.0, m.start_seconds - tolerance), min(duration, m.end_seconds + tolerance))
+             for m in moments]
+    zones = [(start, end) for start, end in zones if end > start]
+    union = sum(end - start for start, end in _merge(zones))
+    share = union / duration
+    ranked = sorted(candidates, key=lambda item: item.rank)
+    results = []
+    for top_n in tops:
+        chosen = ranked[:top_n]
+        hits = sum(any(start <= c.anchor_seconds <= end for start, end in zones)
+                   for c in chosen)
+        covered = sum(any(start <= c.anchor_seconds <= end for c in chosen)
+                      for start, end in zones)
+        count = len(chosen)
+        results.append(TopHits(
+            top_n=top_n, candidates=count, hits=hits,
+            precision=round(hits / count, 3) if count and zones else None,
+            covered_moments=covered,
+            coverage=round(covered / len(zones), 3) if zones else None,
+            random_precision=round(share, 3) if zones else None,
+            random_coverage=(round(sum(1 - (1 - (end - start) / duration) ** top_n
+                                       for start, end in zones) / len(zones), 3)
+                             if zones else None),
+        ))
+    de = language == "de"
+    if not zones:
+        note = ("Keine Zuschauer-Clips mit VOD-Position – keine Messung möglich." if de else
+                "No viewer clips with a VOD position – nothing to measure.")
+    elif len(zones) < 3:
+        note = ("Weniger als 3 Community-Momente: Das Ergebnis ist nur ein grober Hinweis." if de
+                else "Fewer than 3 community moments: treat the result as a rough hint only.")
+    else:
+        note = ("Zuschauer-Clips decken nicht alle guten Momente ab; ein Kandidat ohne Treffer "
+                "kann trotzdem gut sein." if de else
+                "Viewer clips do not cover every good moment; a candidate without a hit can "
+                "still be good.")
+    return TimeHitReport(tolerance_seconds=tolerance, duration_seconds=round(duration, 1),
+                         viewer_clips=len(clips), community_moments=len(zones),
+                         tops=results, note=note)

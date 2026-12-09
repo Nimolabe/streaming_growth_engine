@@ -66,12 +66,29 @@ class HuntSettings(BaseModel):
     chat_reaction_lag_seconds: float = Field(default=8, ge=0, le=20)
     chat_offset_seconds: float = Field(default=0, ge=-600, le=600)
     chat_min_gap_seconds: int = Field(default=25, ge=5, le=300)
+    # Kleine Chats (unter 10 Chattern pro Minute): Inhalt statt Menge, siehe docs/clip-hunter.md
+    chat_ignore_start_seconds: float = Field(
+        default=300, ge=0, le=1800,
+        description="Chat-Momente in den ersten Sekunden des VODs ignorieren (Begrüßungen, "
+                    "Technik); Clip-Signale zählen trotzdem")
+    chat_content_window_seconds: int = Field(default=20, ge=5, le=60)
+    chat_content_min_score: float = Field(default=1.5, ge=0.5, le=20)
+    chat_clip_signals: bool = Field(
+        default=True, description="Clip-Links des Kanals, !clip und „clip it“ als Signal nutzen")
+    chat_clip_link_lag_seconds: float = Field(
+        default=45, ge=0, le=180,
+        description="So viele Sekunden vor einem von Zuschauern geposteten Clip-Link liegt "
+                    "der Moment etwa (Clip erstellen, schneiden, Link kopieren)")
     # Audio
     audio_frame_seconds: float = Field(default=0.5, ge=0.1, le=2)
     audio_baseline_seconds: float = Field(default=30, ge=5, le=300)
     audio_min_rise_db: float = Field(default=9, ge=3, le=40)
     audio_min_level_db: float = Field(default=-35, ge=-80, le=0)
     audio_min_gap_seconds: float = Field(default=20, ge=2, le=300)
+    audio_max_spikes_per_hour: float = Field(
+        default=12, ge=1, le=120,
+        description="Bei sehr vielen Spitzen (z. B. Shooter) nur die stärksten behalten; die "
+                    "Schwelle passt sich so an jedes VOD an")
     # Zusammenführung
     match_tolerance_seconds: float = Field(default=12, ge=1, le=60)
 
@@ -82,8 +99,15 @@ class HuntSettings(BaseModel):
         return self
 
 
+ChatDetector = Literal["burst", "content", "clip"]
+
+
 class ChatMoment(BaseModel):
-    """Ein Ausschlag im Chat. Zeiten in Sekunden ab VOD-Beginn."""
+    """Ein Ausschlag im Chat. Zeiten in Sekunden ab VOD-Beginn.
+
+    ``detector``: ``burst`` = viele verschiedene Chatter (aktive Chats), ``content`` =
+    deutliche Reaktionen weniger Chatter (kleine Chats), ``clip`` = nur ein Clip-Signal.
+    """
 
     event_seconds: float = Field(description="Geschätzter Zeitpunkt des Ereignisses")
     onset_seconds: float = Field(description="Beginn des Chat-Ausschlags")
@@ -97,6 +121,11 @@ class ChatMoment(BaseModel):
     alert_nearby: str | None = None
     alert_share: float = Field(default=0, ge=0, le=1)
     sample_messages: list[str] = Field(default_factory=list, max_length=5)
+    detector: ChatDetector = "burst"
+    content_score: float = Field(default=0, ge=0,
+                                 description="Reaktionsstärke über dem Normalwert (kleine Chats)")
+    clip_calls: int = Field(default=0, ge=0, description="„clip it“, „clip that“, !clip …")
+    clip_links: int = Field(default=0, ge=0, description="Gepostete Clip-Links dieses Kanals")
 
 
 class AudioSpike(BaseModel):
@@ -112,6 +141,9 @@ class ChatStats(BaseModel):
     messages_ignored: int = Field(ge=0)
     events: dict[str, int] = Field(default_factory=dict)
     median_chatters_per_minute: float = Field(ge=0)
+    noise: dict[str, int] = Field(default_factory=dict,
+                                  description="Als Fehlalarm aussortierte Nachrichten nach Art")
+    clip_signals: int = Field(default=0, ge=0)
 
 
 class ChatEvidence(BaseModel):
@@ -122,6 +154,10 @@ class ChatEvidence(BaseModel):
     categories: dict[str, int]
     alert_nearby: str | None = None
     sample_messages: list[str] = Field(default_factory=list)
+    detector: ChatDetector = "burst"
+    content_score: float = 0
+    clip_calls: int = 0
+    clip_links: int = 0
 
 
 class AudioEvidence(BaseModel):
