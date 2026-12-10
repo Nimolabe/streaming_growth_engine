@@ -303,6 +303,34 @@ def test_cli_evaluate_voice_variants(tmp_path, monkeypatch, capsys):
                      "--voice-variants"]) == 2
 
 
+def test_cli_evaluate_voice_focus_transcribes_only_around_found_places(tmp_path, monkeypatch):
+    # Früher wurde --voice-scope focus bei evaluate ignoriert und immer das ganze VOD
+    # transkribiert (gefunden bei der Messung am 10.12.2026).
+    monkeypatch.setattr(HelixClient, "from_env",
+                        classmethod(lambda cls: cls("cid", "geheim", opener=FakeHelixClips())))
+    monkeypatch.setattr(cli, "probe_media", lambda path: MediaInfo(3600, True, False))
+    import streaming_agents.clip_hunter.hunter as hunter_module
+    monkeypatch.setattr(hunter_module, "probe_media",
+                        lambda path: MediaInfo(3600, False, False))
+    seen = {}
+
+    class FakeWords:
+        def __init__(self, model, language):
+            pass
+
+        def transcribe(self, video, sections, progress=None):
+            seen["sections"] = sections
+            return Transcript(segments=[])
+
+    monkeypatch.setattr(cli, "WhisperWords", FakeWords)
+    video = tmp_path / "vod.m4a"
+    video.write_bytes(b"")
+    assert cli.main(["evaluate", "--twitch-video", "1234567890", "--chat", EXAMPLE,
+                     "--video", str(video), "--voice", "--voice-scope", "focus"]) == 0
+    total = sum(end - start for start, end in seen["sections"])
+    assert 0 < total < 3600
+
+
 def test_cli_transcribe_command(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "probe_media", lambda path: MediaInfo(1500, True, False))
     seen = {}
