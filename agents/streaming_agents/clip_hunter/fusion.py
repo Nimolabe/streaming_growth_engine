@@ -16,6 +16,7 @@ from .models import (
     ClipCandidate,
     HuntSettings,
     Language,
+    MarkSummary,
 )
 
 CATEGORY_LABELS = {
@@ -259,6 +260,7 @@ def build_candidates(moments: list[ChatMoment], chat: ChatStats | None,
             confidence=confidence,
             category=moment.dominant_category if moment else "loud",
             signals=item["signals"],
+            origin="chat" if moment else "audio",
             chat=ChatEvidence(
                 z_score=moment.z_score, chatters=moment.chatters,
                 baseline_chatters=moment.baseline_chatters,
@@ -274,7 +276,8 @@ def build_candidates(moments: list[ChatMoment], chat: ChatStats | None,
     return candidates
 
 
-def limitations(language: Language, mode: str, chat: ChatStats | None) -> list[str]:
+def limitations(language: Language, mode: str, chat: ChatStats | None,
+                marks: MarkSummary | None = None) -> list[str]:
     de = language == "de"
     items = [
         "Kandidaten sind Stellen zum Ansehen, keine Vorhersage, ob ein Clip gut ankommt."
@@ -286,6 +289,12 @@ def limitations(language: Language, mode: str, chat: ChatStats | None) -> list[s
         if de else "Thresholds are tuned on real Twitch streams and can be refined for your "
         "own channel.",
     ]
+    if marks is not None and not marks.counts:
+        items.append(
+            "Keine Markierungen gefunden. Am zuverlässigsten: Während des Streams einen "
+            "Stream-Marker setzen, wenn etwas passiert (siehe Anleitung)."
+            if de else "No marks found. Most reliable: add a stream marker during the stream "
+            "whenever something happens (see guide).")
     if mode == "audio" or (chat and chat.level != "active"):
         items.append(
             "Ohne aktiven Chat beruht die Auswahl fast nur auf Lautstärke – mehr Fehlalarme."

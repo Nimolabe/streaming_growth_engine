@@ -1,9 +1,125 @@
-# Clip Hunter v4 – Chat + Audio
+# Clip Hunter v4 – Hybrid: Markierungen, Chat und Audio
 
 Der Clip Hunter findet in einem Stream die Stellen, die sich als Clip für TikTok,
 YouTube Shorts oder Reels lohnen könnten. Er arbeitet **komplett lokal und kostenlos**.
 Optional prüft eine [KI-Stufe](#ki-stufe-optional) die besten Kandidaten, legt den Schnitt
 fest und schreibt Titel und Hook – standardmäßig ebenfalls lokal und kostenlos.
+
+## Strategie „Hybrid“: Menschen markieren, der Clip Hunter erledigt den Rest
+
+Die Messung an kleinen Streams (Dezember 2026, siehe unten) war eindeutig: Bei 1–5 Chattern
+pro Minute findet weder die Chat-Menge noch die Lautstärke verlässlich gute Stellen. Von 21
+vorgeschlagenen Stellen war keine gut. Verlässlich waren nur Stellen, die **Menschen markiert**
+haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
+
+| Rang | Quelle | Woher | Anmeldung nötig? | Schnitt |
+| --- | --- | --- | --- | --- |
+| 1 | **Stream-Marker** („von dir markiert“) | Twitch: Get Stream Markers | ja, als Streamer (einmal `twitch-login --save`) | 45 s davor bis 10 s danach |
+| 2 | **Zuschauer-Clips** („von Zuschauern geclippt“) | Twitch: Get Clips mit `vod_offset` | nein (App-Zugang `TWITCH_CLIENT_ID`/`-SECRET`) | Zeitraum der Clips |
+| 3 | **Markierungen im Chat** („im Chat markiert“) | Chat-Mitschnitt oder TwitchDownloader-Datei: `!mark`, `!marker`, `!highlight`, `!clip`, „clip it/clip that“, Clip-Links *dieses* Kanals | nein | 45 s davor bis 10 s danach |
+| 4 | Stimme des Streamers | folgt in Teil 2 | – | – |
+| 5 | Chat-Reaktionen und Lautstärke | wie bisher, siehe [Wie er entscheidet](#wie-er-entscheidet) | – | wie bisher |
+
+- **Rangfolge:** Markierte Stellen kommen immer zuerst – ein Stream-Marker hat mindestens 90
+  Punkte, ein Zuschauer-Clip 80–89, eine Markierung im Chat 45–79. Danach folgen die
+  automatisch gefundenen Stellen; sobald es Markierungen gibt, zählen sie nur noch halb.
+- **Markier-Befehle im Chat:** Vom Streamer oder von Mods zählen sie stark. Ein einzelner
+  Zuschauer zählt schwach, ab 2 verschiedenen Zuschauern stärker. Bot-Befehle zählen nicht,
+  Clip-Links des Clip-Bots schon (sie zeigen, dass gerade jemand geclippt hat).
+- **Zusammenfassen:** Markierungen, die höchstens 20 s auseinanderliegen oder deren Fenster
+  sich zur Hälfte überdecken, sind ein Moment. Der Schnitt folgt der stärksten Quelle; andere
+  Quellen dürfen ihn verlängern, solange der Clip höchstens 90 s lang wird. Mehrere Quellen
+  am selben Moment heben die Wertung.
+- **Schnittfenster:** Ein Marker wird meist *nach* dem Moment gesetzt. Darum reicht das
+  Fenster 45 s zurück und 10 s nach vorn (`--mark-before`, `--mark-after`). Mit Ton werden
+  Start und Ende um bis zu 3 s in die leiseste Stelle verschoben (Sprechpause), damit ein Clip
+  nicht mitten im Satz beginnt.
+- **Chat und Lautstärke** bestätigen eine Markierung („Chat-Reaktion“, „Audio-Spitze“) oder
+  ergänzen die Liste, wenn niemand markiert hat.
+- **Ohne Anmeldung** werden die Stream-Marker freundlich übersprungen; Ausgabe und Bericht
+  nennen jede übersprungene Quelle mit Grund.
+
+### Anleitung für Streamer: Marker während des Streams setzen
+
+Laut offizieller Twitch-Hilfe („Creating Highlights and Stream Markers“, geprüft am
+10.12.2026) gibt es zwei Wege. Beide funktionieren für dich und deine **Editoren**
+(Moderatoren nur, wenn sie zusätzlich Editor sind):
+
+1. **Stream Manager:** Im Dashboard unter *Stream Manager* die Schnellaktion
+   **„Add Stream Marker“** klicken. Fehlt sie, im Bereich *Quick Actions* auf **+** klicken
+   und unter *Manage Your Stream* „Add Stream Marker“ hinzufügen.
+2. **Chat-Befehl:** `/marker` in den Chat schreiben, optional mit Beschreibung, z. B.
+   `/marker ace in runde 12`.
+
+Voraussetzungen laut Twitch-API-Doku (Create Stream Marker): Der Stream muss **live** sein,
+**VODs („Vergangene Übertragungen speichern“) müssen eingeschaltet** sein, keine Wiederholung
+und keine Premiere; in den ersten Sekunden eines Streams geht es noch nicht. Die Beschreibung
+hat höchstens 140 Zeichen. Danach stehen die Marker in der Zeitleiste des Highlighters.
+
+**Empfehlung:** Mach es dir so einfach wie möglich – *Taste drücken, wenn was passiert*.
+Lege die Schnellaktion „Add Stream Marker“ gut sichtbar in den Stream Manager oder halte den
+Chat mit `/marker` offen, und markiere sofort nach einem guten Moment. Eine Beschreibung ist
+nicht nötig; der Clip Hunter schneidet ohnehin 45 s zurück. Lieber einmal zu viel markieren:
+Schlechte Stellen sortierst du beim Ansehen in Sekunden aus, eine nicht markierte gute Stelle
+findet niemand mehr. Ob ein Stream Deck oder ein anderes Werkzeug Marker per Taste setzen
+kann, hängt vom Werkzeug ab (nicht von Twitch dokumentiert, nicht geprüft).
+
+Hinweis: `/marker` ist ein Befehl an Twitch, keine Chat-Nachricht – er steht nicht im
+Chat-Mitschnitt. Diese Marker liest der Clip Hunter nur über die Anmeldung (unten). `!mark`
+oder `!highlight` von einem Chat-Bot dagegen stehen im Mitschnitt und zählen ohne Anmeldung.
+
+### Eigene Stream-Marker abrufen (Anmeldung)
+
+Twitch gibt Stream-Marker nur mit einem **Nutzer-Token** des Streamers heraus (Scope
+`user:read:broadcast`; nur der Streamer selbst oder seine Editoren). Der Clip Hunter meldet
+sich dafür mit dem **Device Code Flow** an – wie beim Fernseher: Code im Browser bestätigen,
+kein Passwort im Programm, kein Client-Secret.
+
+Einmalig: In der [Twitch-Entwicklerkonsole](https://dev.twitch.tv/console) eine App vom Typ
+**„Öffentlich“ (Public)** anlegen (Pflicht für den Device Code Flow ohne Secret) und ihre
+Client-ID als `SGE_TWITCH_DEVICE_CLIENT_ID` setzen. Ohne diese Variable wird
+`TWITCH_CLIENT_ID` versucht – das klappt nur, wenn diese App ebenfalls öffentlich ist.
+
+```bash
+python -m streaming_agents.clip_hunter twitch-login --save   # Code im Browser bestätigen
+python -m streaming_agents.clip_hunter markers --twitch-video 2345678901
+python -m streaming_agents.clip_hunter analyze --video vod.mp4 --chat chat.json \
+    --twitch-video 2345678901 --report bericht.html
+python -m streaming_agents.clip_hunter twitch-logout
+```
+
+- Ohne `--save` gilt die Anmeldung nur für diesen Aufruf (`--login` bei `analyze`, `evaluate`,
+  `markers`, `cut-marks`); danach wird das Token widerrufen.
+- Mit `--save` wird **nur das Erneuerungs-Token** gespeichert, in
+  `~/.config/streaming-growth-engine/twitch-login.json` (Windows: `%APPDATA%\…`), nur für dich
+  lesbar, nie im Projektordner (anderer Ort: `SGE_TWITCH_LOGIN_FILE`). Twitch erlaubt jedes
+  Erneuerungs-Token nur einmal; der Clip Hunter speichert das neue sofort. Nach 30 Tagen ohne
+  Nutzung läuft es ab.
+- Tokens werden nie ausgegeben oder geloggt. Ganz trennen: `twitch-logout` und auf twitch.tv
+  unter *Einstellungen → Verbindungen* die App entfernen.
+
+### Alle Markierungen direkt schneiden
+
+```bash
+python -m streaming_agents.clip_hunter cut-marks --video vod.mp4 --chat chat.json \
+    --twitch-video 2345678901 --out-dir clips --vertical --report clips/bericht.html
+```
+
+Schneidet nur die markierten Stellen (alle Quellen, höchstens 100) als MP4, mit `--vertical`
+im Hochformat 9:16. Der Dateiname nennt die Herkunft (`clip_01_marker_…`,
+`clip_02_zuschauerclip_…`, `clip_03_chatmarke_…`). Vorhandene Dateien werden nie überschrieben.
+
+### Messung: Zuschauer-Clips sind Quelle *und* Messlatte
+
+`evaluate` zeigt die Treffer jetzt auch **nach Herkunft**. Vorsicht beim Lesen:
+
+- Zuschauer-Clips sind die Messlatte. Als Quelle treffen sie sich selbst – das ist keine
+  Leistung. Darum nutzt `evaluate` sie **nicht** als Markierung (nur mit
+  `--marks-from-viewer-clips`, dann mit Warnung „zirkulär“). Auch `analyze --compare` nutzt
+  sie dann nicht als Markierung.
+- Gepostete Clip-Links im Chat sind oft genau diese Zuschauer-Clips (teilweise zirkulär).
+  Ehrlicher Vergleich: `--without-clip-signals` (dann zählen nur `!mark`/`!highlight`).
+- Stream-Marker fremder Kanäle lassen sich nicht abrufen (nur mit Token des Streamers).
 
 ## Wie er entscheidet
 
@@ -11,7 +127,7 @@ fest und schreibt Titel und Hook – standardmäßig ebenfalls lokal und kostenl
 | --- | --- | --- |
 | **Chat (aktiv, ab 10 Chattern/Min.)** | Wie viele *verschiedene* Chatter in wenigen Sekunden schreiben, verglichen mit dem normalen Tempo der letzten 2 Minuten. Dazu kommt die Art der Reaktion: lustig (KEKW, LUL, „hahaha“), Hype (Pog, W, „LETS GO“), Schock (WHAT, „??“), Fail (L, Sadge, F) oder Spannung (monkaS) | *Dass* etwas passiert ist und *was* |
 | **Chat (klein, unter 10 Chattern/Min.)** | *Wie* deutlich reagiert wird statt wie viele: Jeder Chatter zählt pro 20 s einmal mit seiner stärksten Nachricht (Reaktion 1, heftige Reaktion wie „LMFAOOOO“, „LUL LUL LUL“ bis 2, „clip it“ 3), jeder weitere reagierende Chatter gibt einen Bonus. Abgezogen wird der Normalwert des Streams. Kanal-Emotes wie `kanalHAHA` oder `kanalLUL` zählen wie die bekannten Emotes | Echte Reaktionen in Chats mit 1–5 Chattern pro Minute |
-| **Clip-Signale** | „clip it“, „clip that“, `!clip`, und Clip-Links *dieses* Kanals im Chat (z. B. „Clip Created: …/clip/…“ vom Clip-Bot). Ein Link liegt 15 s (Bot) bzw. etwa 45 s (Zuschauer kopiert den Link) hinter dem Moment | Starkes Zeichen in jeder Chat-Größe: Jemand hält die Stelle selbst für clipwürdig |
+| **Clip-Signale** (seit „Hybrid“ als [Markierung im Chat](#strategie-hybrid-menschen-markieren-der-clip-hunter-erledigt-den-rest), mit `--no-marks` wie früher als Bonus) | „clip it“, „clip that“, `!clip`, und Clip-Links *dieses* Kanals im Chat (z. B. „Clip Created: …/clip/…“ vom Clip-Bot). Ein Link liegt 15 s (Bot) bzw. etwa 45 s (Zuschauer kopiert den Link) hinter dem Moment | Starkes Zeichen in jeder Chat-Größe: Jemand hält die Stelle selbst für clipwürdig |
 | **Audio** | Plötzlicher Anstieg der Lautstärke gegenüber den Sekunden davor, also nicht einfach die lautesten Stellen. Pro VOD höchstens 12 Spitzen pro Stunde (die stärksten) | Den *genauen Zeitpunkt* |
 
 Aussortiert oder abgewertet werden:
@@ -271,6 +387,40 @@ So sind die Zahlen zu lesen:
   Abo-Meldung mit `!rank` fallen heraus. Die 5 **Audio**-Stellen konnten ohne Ton nicht
   nachgemessen werden.
 - Bei großen Chats (LIGHTOR, oben) ändert sich nichts: 58 % / 67 % / 52 % wie vorher.
+
+### Nachmessung mit der Strategie „Hybrid“ (10.12.2026)
+
+Dieselben 9 VODs, dieselben 76 Community-Momente, wieder **nur Chat** (kein Ton; eigene
+Stream-Marker dieser fremden Kanäle sind ohne deren Anmeldung nicht abrufbar). Zuschauer-Clips
+sind hier **nicht** als Markierung benutzt, weil sie die Messlatte sind.
+
+| Top 15, alle 9 VODs | Treffer | Momente gefunden |
+| --- | --- | --- |
+| Zufall | – | 5,5 von 76 |
+| alt, ohne Clip-Signale | 10 / 107 | 10 von 76 |
+| alt, mit Clip-Signalen (Stand #56) | 42 / 127 | 41 von 76 |
+| **Hybrid** (Markierungen im Chat zuerst) | 42 / 127 | **40 von 76** (Top 10: 32 statt 30) |
+| Hybrid ohne Clip-Signale (nur `!mark`/`!highlight`) | 10 / 107 | 10 von 76 |
+| Hybrid + Zuschauer-Clips als Quelle (**zirkulär**, nur zur Kontrolle) | 71 / 135 | 66 von 76 |
+
+Nach Herkunft (Hybrid, Top 15): **Markierungen im Chat 39 von 58 Treffern (67 %)**,
+Chat-Reaktionen **3 von 69 (4 %)** – Zufall wäre etwa 4 %. Alle 62 Chat-Markierungen
+einzeln: Streamer/Mod mit `!clip` und Clip-Link 17 von 21, Clip-Link eines Zuschauers 15 von 21,
+nur Clip-Link von Streamer/Mod 9 von 17, „clip it“ eines Zuschauers 0 von 3.
+
+So sind die Zahlen zu lesen:
+
+- Die Hybrid-Rangfolge ändert an diesen VODs wenig gegenüber #56, weil die Clip-Signale dort
+  schon stark gewichtet waren. Sie macht es aber **ehrlich sichtbar**: Fast alle Treffer
+  kommen von Menschen, die markiert haben; Chat-Reaktionen kleiner Kanäle sind so gut wie
+  Zufall.
+- `!mark` oder `!highlight` kamen in keinem der 9 Streams vor – kleine Kanäle nutzen das
+  bisher nicht. Der größte Hebel ist deshalb, dass Streamer selbst **Stream-Marker setzen**
+  (Anleitung oben). Das ließ sich hier nicht messen (nur mit eigenem Token).
+- Clip-Links im Chat sind teilweise zirkulär (oft genau die Zuschauer-Clips). Ohne sie bleibt
+  es bei 10 von 76.
+- Große Chats (LIGHTOR, 100 Streams) bleiben praktisch gleich: 57,7 % / 66,8 % / 51,4 %
+  (ohne Hybrid 57,9 % / 66,9 % / 51,5 %).
 
 ## Kalibrieren für den eigenen Kanal
 

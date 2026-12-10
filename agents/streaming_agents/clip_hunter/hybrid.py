@@ -1,0 +1,140 @@
+"""Strategie „Hybrid“: Menschen markieren, der Clip Hunter erledigt den Rest.
+
+Markierte Stellen (Stream-Marker, Zuschauer-Clips, Markier-Befehle im Chat) kommen zuerst,
+in der Rangfolge ihrer Quelle. Danach folgen die automatisch gefundenen Stellen (Stimme,
+Chat, Lautstärke) als schwache Zusatzsignale. Findet die Automatik eine markierte Stelle
+ebenfalls, wird sie nicht doppelt gezeigt, sondern stützt die Markierung.
+"""
+from .fusion import twitch_vod_link
+from .markers import ORIGIN_LABELS, SOURCE_RANK, MarkGroup, snap_to_pauses
+from .models import ClipCandidate, HuntSettings, Language, MarkEvidence
+
+# Ohne Markierung zählen Chat und Lautstärke nur noch halb (Messung Dezember 2026).
+AUTO_WEIGHT_WITH_MARKS = 0.5
+MAX_MARKED_CANDIDATES = 100
+
+
+def _role_text(roles: list[str], language: Language) -> str:
+    names = {"de": {"streamer": "Streamer", "mod": "Mod", "viewer": "Zuschauer"},
+             "en": {"streamer": "streamer", "mod": "mod", "viewer": "viewer"}}[language]
+    return "/".join(names[role] for role in roles if role in names)
+
+
+def mark_reason(evidence: MarkEvidence, language: Language) -> str:
+    de = language == "de"
+    if evidence.source == "streamer_marker":
+        text = ((f"Von dir markiert ({evidence.count} Stream-Marker)" if evidence.count > 1
+                 else "Von dir markiert (Stream-Marker)") if de
+                else (f"Marked by you ({evidence.count} stream markers)" if evidence.count > 1
+                      else "Marked by you (stream marker)"))
+        if evidence.description:
+            text += f": „{evidence.description}“" if de else f": “{evidence.description}”"
+        return text + "."
+    if evidence.source == "viewer_clip":
+        if de:
+            return (f"Von Zuschauern geclippt: {evidence.count} "
+                    f"{'Clip' if evidence.count == 1 else 'Clips'}, {evidence.views} Aufrufe.")
+        return (f"Clipped by viewers: {evidence.count} "
+                f"{'clip' if evidence.count == 1 else 'clips'}, {evidence.views} views.")
+    if evidence.source == "chat_command":
+        parts = []
+        if "command" in evidence.kinds or "clip_command" in evidence.kinds:
+            parts.append("Markier-Befehl (!mark, !highlight, !clip)" if de
+                         else "mark command (!mark, !highlight, !clip)")
+        if "call" in evidence.kinds:
+            parts.append("„clip it“" if de else "“clip it”")
+        if "link" in evidence.kinds:
+            parts.append("Clip-Link dieses Kanals" if de else "clip link of this channel")
+        who = _role_text(evidence.roles, language)
+        people = evidence.people or evidence.count
+        if de:
+            return (f"Im Chat markiert: {', '.join(parts)} – {people} "
+                    f"{'Person' if people == 1 else 'Personen'} ({who}).")
+        return (f"Marked in chat: {', '.join(parts)} – {people} "
+                f"{'person' if people == 1 else 'people'} ({who}).")
+    return ("Reaktion in deiner Stimme." if de else "Reaction in your voice.")
+
+
+def _cut_reason(group: MarkGroup, settings: HuntSettings, snapped: bool,
+                language: Language) -> str | None:
+    if group.source == "viewer_clip":
+        text = ("Schnitt nach dem Zeitraum der Zuschauer-Clips" if language == "de"
+                else "Cut follows the viewer clips")
+    elif group.source in {"streamer_marker", "chat_command"}:
+        before, after = round(settings.mark_before_seconds), round(settings.mark_after_seconds)
+        text = (f"Schnitt: {before} s vor bis {after} s nach der Markierung (Marker werden "
+                "meist nach dem Moment gesetzt)" if language == "de"
+                else f"Cut: {before} s before to {after} s after the mark (marks are usually "
+                "set after the moment)")
+    else:
+        return None
+    if snapped:
+        text += (", an Sprechpausen ausgerichtet" if language == "de"
+                 else ", aligned to pauses in speech")
+    return text + "."
+
+
+def _overlaps(start: float, end: float, other: ClipCandidate) -> bool:
+    shared = min(end, other.end_seconds) - max(start, other.start_seconds)
+    shorter = min(end - start, other.end_seconds - other.start_seconds)
+    return shared > 0.5 * shorter or start <= other.anchor_seconds <= end
+
+
+def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSettings, *,
+            levels: list[tuple[float, float]] | None = None,
+            twitch_video_id: str | None = None) -> list[ClipCandidate]:
+    """Markierte Stellen zuerst (nach Rangfolge), dann die übrigen automatischen Kandidaten."""
+    if not groups:
+        return auto
+    language = settings.language
+    remaining = list(auto)
+    marked: list[ClipCandidate] = []
+    for group in groups[:MAX_MARKED_CANDIDATES]:
+        start, end = group.start, group.end
+        snapped = False
+        if levels and settings.mark_snap_seconds > 0:
+            new_start, new_end = snap_to_pauses(start, end, levels, settings.mark_snap_seconds)
+            snapped = (new_start, new_end) != (start, end)
+            start, end = new_start, new_end
+        support = [item for item in remaining if _overlaps(start, end, item)]
+        best = max(support, key=lambda item: item.score, default=None)
+        remaining = [item for item in remaining if item not in support]
+        reasons = [mark_reason(evidence, language) for evidence in group.evidence]
+        cut = _cut_reason(group, settings, snapped, language)
+        if cut:
+            reasons.append(cut)
+        signals: list[str] = ["mark"]
+        if best is not None:
+            reasons.extend(best.reasons)
+            signals.extend(signal for signal in best.signals if signal not in signals)
+        score = round(group.score * 100)
+        if group.source in {"streamer_marker", "viewer_clip"} or score >= 60:
+            confidence = "high"
+        else:
+            confidence = "medium"
+        marked.append(ClipCandidate(
+            rank=1, start_seconds=start, end_seconds=end,
+            anchor_seconds=min(max(group.anchor, start), end), score=score,
+            confidence=confidence, category=best.category if best else "reaction",
+            signals=signals, origin=group.source, marks=group.evidence,
+            chat=best.chat if best else None, audio=best.audio if best else None,
+            reasons=reasons,
+            vod_link=twitch_vod_link(twitch_video_id, start) if twitch_video_id else None,
+        ))
+
+    weak = []
+    for item in sorted(remaining, key=lambda entry: (
+            SOURCE_RANK.get(entry.origin or "chat", 9), entry.rank)):
+        weak.append(item.model_copy(update={
+            "score": round(item.score * AUTO_WEIGHT_WITH_MARKS),
+            "confidence": "low" if item.confidence != "high" else "medium",
+        }))
+    limit = max(settings.max_candidates, len(marked))
+    combined = (marked + weak)[:limit]
+    return [item.model_copy(update={"rank": rank}) for rank, item in enumerate(combined, 1)]
+
+
+def origin_label(candidate: ClipCandidate, language: Language) -> str:
+    origin = candidate.origin or ("chat" if "chat" in candidate.signals else "audio")
+    return ORIGIN_LABELS[language][origin]
+

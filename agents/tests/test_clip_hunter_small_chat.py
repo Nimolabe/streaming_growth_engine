@@ -112,10 +112,14 @@ def test_analyze_accepts_twitchdownloader_json_directly(tmp_path, capsys):
     assert result["chat"]["events"] == {"sub": 2, "gift": 3, "raid": 1, "cheer": 1, "event": 1}
     assert result["chat"]["noise"]["tech"] == 1
     assert result["chat"]["clip_signals"] == 2  # „clip it“ und der Clip-Link des Kanals
-    # Zu wenige Nachrichten für eine Chat-Analyse – Clip-Signale zählen trotzdem.
+    # Zu wenige Nachrichten für eine Chat-Analyse – Markierungen im Chat zählen trotzdem
+    # (Strategie „Hybrid“): Beide Momente liegen in den Schnittfenstern der ersten Kandidaten.
     assert result["chat"]["level"] == "none"
-    anchors = sorted(c["anchor_seconds"] for c in result["candidates"][:2])
-    assert abs(anchors[0] - 2996) <= 5 and abs(anchors[1] - 3055) <= 5
+    assert result["marks"]["counts"] == {"chat_command": 2}
+    top = sorted(result["candidates"][:2], key=lambda c: c["start_seconds"])
+    assert all(c["origin"] == "chat_command" for c in top)
+    assert top[0]["start_seconds"] <= 2996 <= top[0]["end_seconds"]
+    assert top[1]["start_seconds"] <= 3055 <= top[1]["end_seconds"]
 
 
 def test_import_command_writes_chat_log_and_gzip(tmp_path, capsys):

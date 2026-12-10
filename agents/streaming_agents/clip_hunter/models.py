@@ -91,6 +91,22 @@ class HuntSettings(BaseModel):
                     "Schwelle passt sich so an jedes VOD an")
     # Zusammenführung
     match_tolerance_seconds: float = Field(default=12, ge=1, le=60)
+    # Markierungen (Strategie „Hybrid“, siehe docs/clip-hunter.md)
+    marks: bool = Field(
+        default=True, description="Markierungen (Stream-Marker, Zuschauer-Clips, Markier-"
+                                  "Befehle im Chat) als Hauptsignal nutzen")
+    mark_before_seconds: float = Field(
+        default=45, ge=5, le=180,
+        description="Ein Marker wird meist NACH dem Moment gesetzt: so weit zurück schneiden")
+    mark_after_seconds: float = Field(default=10, ge=0, le=60)
+    mark_merge_seconds: float = Field(
+        default=20, ge=0, le=120, description="Markierungen so nah beieinander = ein Moment")
+    mark_max_seconds: float = Field(default=90, ge=15, le=180,
+                                    description="Höchstlänge eines Clips aus Markierungen")
+    mark_snap_seconds: float = Field(
+        default=3, ge=0, le=10,
+        description="Start/Ende bis zu so viele Sekunden in eine Sprechpause verschieben "
+                    "(nur mit Ton; 0 = aus)")
 
     @model_validator(mode="after")
     def _check(self):
@@ -160,6 +176,31 @@ class ChatEvidence(BaseModel):
     clip_links: int = 0
 
 
+MarkSource = Literal["streamer_marker", "viewer_clip", "chat_command", "voice"]
+Origin = Literal["streamer_marker", "viewer_clip", "chat_command", "voice", "chat", "audio"]
+
+
+class MarkEvidence(BaseModel):
+    """Markierungen einer Quelle an einer Stelle (ohne Klarnamen)."""
+
+    source: MarkSource
+    count: int = Field(ge=1)
+    people: int | None = Field(default=None, ge=1, description="Verschiedene Personen")
+    roles: list[str] = Field(default_factory=list)
+    kinds: list[str] = Field(default_factory=list)
+    description: str = Field(default="", max_length=140)
+    at_seconds: float = Field(ge=0)
+    views: int = Field(default=0, ge=0)
+
+
+class MarkSummary(BaseModel):
+    """Welche Quellen wie viele Markierungen geliefert haben – und welche übersprungen wurden."""
+
+    counts: dict[str, int] = Field(default_factory=dict)
+    skipped: list[str] = Field(default_factory=list,
+                               description="Übersprungene Quellen mit Grund")
+
+
 class AudioEvidence(BaseModel):
     rise_db: float
     level_db: float
@@ -195,7 +236,11 @@ class ClipCandidate(BaseModel):
     score: int = Field(ge=0, le=100)
     confidence: Literal["high", "medium", "low"]
     category: Category
-    signals: list[Literal["chat", "audio"]]
+    signals: list[Literal["mark", "voice", "chat", "audio"]]
+    origin: Origin | None = Field(
+        default=None, description="Stärkste Quelle (Rangfolge: Stream-Marker > Zuschauer-Clips "
+                                  "> Markier-Befehle > Stimme > Chat/Lautstärke)")
+    marks: list[MarkEvidence] = Field(default_factory=list)
     chat: ChatEvidence | None = None
     audio: AudioEvidence | None = None
     reasons: list[str]
@@ -213,6 +258,7 @@ class HuntResult(BaseModel):
     audio_spikes_found: int = Field(default=0, ge=0)
     chat_moments_found: int = Field(default=0, ge=0)
     alignment_note: str | None = None
+    marks: MarkSummary | None = Field(default=None, description="Nur mit Markierungen (Hybrid)")
     candidates: list[ClipCandidate]
     ai_model: str | None = Field(default=None, max_length=80)
     ai_reviewed: int = Field(default=0, ge=0)

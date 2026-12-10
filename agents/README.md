@@ -86,7 +86,12 @@ Mitglieder verknüpfen ihren Twitch-Kanal im Profil; ein GitHub-Workflow sammelt
 Zahlen (live, Zuschauer, Kategorie, VODs) und schreibt Wochenzahlen nach Firebase. Keine
 Follower-Zahlen (laut Twitch-Doku nur mit Nutzer-Token). Doku: [docs/community.md](docs/community.md).
 
-### Clip Hunter (Chat + Audio)
+### Clip Hunter (Hybrid: Markierungen, Chat und Audio)
+
+Strategie „Hybrid“: **Menschen markieren, der Clip Hunter erledigt den Rest.** Zuerst kommen
+deine Stream-Marker (`/marker` oder „Add Stream Marker“ während des Streams), dann
+Zuschauer-Clips, dann Markierungen im Chat (`!mark`, `!clip`, „clip it“, Clip-Links); Chat-
+Reaktionen und Lautstärke sind nur noch schwache Zusatzsignale.
 
 ```bash
 # 1. Während des Streams: Chat mitschneiden (anonym, nur lesen, Strg+C beendet)
@@ -101,6 +106,12 @@ python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.j
 
 # Messen: Treffer mit den Zuschauer-Clips des VODs (±30 s, mit Zufallsvergleich)
 python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 --chat vod_chat.json
+
+# Eigene Stream-Marker nutzen: einmal anmelden (Device Code, öffentliche Twitch-App nötig)
+python -m streaming_agents.clip_hunter twitch-login --save
+# Alle markierten Stellen direkt als Clips schneiden (auch Hochformat)
+python -m streaming_agents.clip_hunter cut-marks --video vod.mp4 --chat vod_chat.json \
+    --twitch-video 2345678901 --out-dir clips --vertical
 ```
 
 An 100 echten Twitch-Streams gemessen enthalten etwa **zwei von drei** vorgeschlagenen

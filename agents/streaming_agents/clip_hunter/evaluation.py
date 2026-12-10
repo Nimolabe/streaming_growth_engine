@@ -112,12 +112,25 @@ class TopHits(BaseModel):
     random_coverage: float | None
 
 
+class OriginHits(BaseModel):
+    """Treffer getrennt nach Herkunft (Stream-Marker, Markierungen im Chat, Chat, …)."""
+
+    origin: str
+    candidates: int = Field(ge=0)
+    hits: int = Field(ge=0)
+    precision: float | None
+    top_candidates: int = Field(ge=0, description="Davon in den besten N")
+    top_hits: int = Field(ge=0)
+
+
 class TimeHitReport(BaseModel):
     tolerance_seconds: float
     duration_seconds: float
     viewer_clips: int
     community_moments: int
     tops: list[TopHits]
+    by_origin: list[OriginHits] = Field(default_factory=list)
+    random_precision: float | None = None
     note: str
 
 
@@ -175,6 +188,27 @@ def evaluate_time_hits(candidates: list[ClipCandidate], clips: list[ViewerClip],
                 "kann trotzdem gut sein." if de else
                 "Viewer clips do not cover every good moment; a candidate without a hit can "
                 "still be good.")
+    if any(c.origin == "viewer_clip" for c in ranked):
+        note += (" Achtung: Zuschauer-Clips waren hier zugleich Quelle und Messlatte – Treffer "
+                 "der Herkunft „Zuschauer-Clips“ sind zirkulär und keine echte Leistung."
+                 if de else " Note: viewer clips were both a source and the yardstick here – "
+                 "hits of origin “viewer clips” are circular, not a real achievement.")
+    by_origin: dict[str, list[int]] = {}
+    top_n = max(tops) if tops else 10
+    for position, candidate in enumerate(ranked):
+        origin = candidate.origin or ("chat" if "chat" in candidate.signals else "audio")
+        hit = any(start <= candidate.anchor_seconds <= end for start, end in zones)
+        entry = by_origin.setdefault(origin, [0, 0, 0, 0])
+        entry[0] += 1
+        entry[1] += hit
+        if position < top_n:
+            entry[2] += 1
+            entry[3] += hit
+    origin_hits = [OriginHits(origin=origin, candidates=v[0], hits=v[1],
+                              precision=round(v[1] / v[0], 3) if v[0] and zones else None,
+                              top_candidates=v[2], top_hits=v[3])
+                   for origin, v in by_origin.items()]
     return TimeHitReport(tolerance_seconds=tolerance, duration_seconds=round(duration, 1),
                          viewer_clips=len(clips), community_moments=len(zones),
-                         tops=results, note=note)
+                         tops=results, by_origin=origin_hits,
+                         random_precision=round(share, 3) if zones else None, note=note)
