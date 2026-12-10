@@ -17,7 +17,7 @@ haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
 | 1 | **Stream-Marker** („von dir markiert“) | Twitch: Get Stream Markers | ja, als Streamer (einmal `twitch-login --save`) | 45 s davor bis 10 s danach |
 | 2 | **Zuschauer-Clips** („von Zuschauern geclippt“) | Twitch: Get Clips mit `vod_offset` | nein (App-Zugang `TWITCH_CLIENT_ID`/`-SECRET`) | Zeitraum der Clips |
 | 3 | **Markierungen im Chat** („im Chat markiert“) | Chat-Mitschnitt oder TwitchDownloader-Datei: `!mark`, `!marker`, `!highlight`, `!clip`, „clip it/clip that“, Clip-Links *dieses* Kanals | nein | 45 s davor bis 10 s danach |
-| 4 | **Stimme des Streamers** („deine Stimme“) | Lachen, Ausrufe, Flüche, Wiederholungen, schnelles/lautes Sprechen im eigenen Ton (Whisper, lokal) – siehe [Stimme des Streamers](#stimme-des-streamers-strategie-hybrid-teil-2) | nein | 20 s davor bis 10 s danach |
+| 4 | **Stimme des Streamers** („deine Stimme“) | Lachen, Ausrufe, Flüche, Wiederholungen, schnelles/lautes Sprechen im eigenen Ton (Whisper, lokal) – siehe [Stimme des Streamers](#stimme-des-streamers-strategie-hybrid-teil-2). Nur **vom Chat bestätigt** auf diesem Rang, sonst hinter den Chat-Reaktionen | nein | 20 s davor bis 10 s danach |
 | 5 | Chat-Reaktionen und Lautstärke | wie bisher, siehe [Wie er entscheidet](#wie-er-entscheidet) | – | wie bisher |
 
 - **Rangfolge:** Markierte Stellen kommen immer zuerst – ein Stream-Marker hat mindestens 90
@@ -508,9 +508,12 @@ transkribiert den Ton lokal mit [faster-whisper](https://github.com/SYSTRAN/fast
 - **Fehlalarme:** Typische Whisper-Halluzinationen in Stille („Thanks for watching“,
   „Untertitel im Auftrag …“) und Abschnitte, die laut Whisper wahrscheinlich keine Sprache
   sind, werden ignoriert. Alltagswörter wie „was“, „ja“, „oh“ zählen nicht.
-- **Rang:** Die Stimme kommt **nach** den Markierungen von Menschen und **vor** Chat und
-  Lautstärke (Wertung 30–59). Bestätigt der Chat die Stelle, steigt sie leicht. Schnitt wie bei
-  Chat-Momenten: 20 s davor bis 10 s danach.
+- **Rang:** Bestätigt eine Chat-Reaktion die Stelle, kommt die Stimme **nach** den Markierungen
+  von Menschen und **vor** den übrigen Chat-Reaktionen (Wertung 30–59). Ohne Bestätigung kommt
+  sie **hinter** die Chat-Reaktionen und vor die Lautstärke (Wertung halbiert, Sicherheit
+  „niedrig“) – die Stimme allein war an echten VODs kaum besser als Zufall (siehe
+  [Messung](#messung-an-echten-vods-10122026)). Schnitt wie bei Chat-Momenten: 20 s davor bis
+  10 s danach.
 - **Abschalten:** Die Stimme läuft nur mit `--voice` oder `--transcript`. Mit `--no-marks` ist
   sie aus.
 
@@ -528,7 +531,8 @@ python -m streaming_agents.clip_hunter transcribe --video vod.m4a --out transkri
 ```
 
 - **Laufzeit:** Mit dem Modell `small` dauert die Transkription auf einer CPU mit 4 Kernen etwa
-  10–13 Minuten pro Stunde VOD (gemessen, siehe unten); auf langsameren Rechnern länger. Darum:
+  6–17 Minuten pro Stunde VOD, im Mittel gut 10 (gemessen, siehe unten); auf langsameren
+  Rechnern länger. Darum:
   - Es wird in Stücken von 10 Minuten transkribiert, mit Fortschrittsanzeige.
   - `--voice-scope focus` transkribiert nur ±60 s um die schon gefundenen Stellen
     (Markierungen, Chat, Lautstärke). Das ist viel schneller, findet aber nichts völlig
@@ -568,56 +572,89 @@ nicht immer dieselbe Menge liefert (bei einem VOD 23–28 Clips je Abfrage). Sei
 Clips dazugekommen, deshalb weichen die Zahlen leicht von 76 ab.
 
 <!-- MESSUNG-TABELLE -->
-Mit Stimme gemessen: 2 VODs (32 Momente).
+Mit Stimme gemessen: **8 VODs, 74 Momente** (ohne 2947095336, Ton nur für Abonnenten).
 
 | Variante | Top 10 | Top 15 |
 | --- | --- | --- |
-| Zufall | 1,6 von 32 | 2,4 von 32 |
-| nur Chat-Reaktionen | 3 von 32 (9 %) | 5 von 32 (16 %) |
-| nur Stimme | 1 von 32 (3 %) | 1 von 32 (3 %) |
-| Stimme + Chat | 1 von 32 (3 %) | 1 von 32 (3 %) |
-| Hybrid ohne Stimme (nur Chat) | 13 von 32 (41 %) | 17 von 32 (53 %) |
-| Hybrid gesamt | 13 von 32 (41 %) | 17 von 32 (53 %) |
+| Zufall | 3,6 von 74 | 5,3 von 74 |
+| nur Chat-Reaktionen | 8 von 74 (11 %) | 10 von 74 (14 %) |
+| nur Stimme | 2 von 74 (3 %) | 3 von 74 (4 %) |
+| Stimme + Chat (vorher: Stimme vor dem Chat) | 2 von 74 (3 %) | 3 von 74 (4 %) |
+| **Stimme + Chat (nachher)** | 8 von 74 (11 %) | 11 von 74 (15 %) |
+| Hybrid ohne Stimme | 32 von 74 (43 %) | 40 von 74 (54 %) |
+| Hybrid gesamt (vorher) | 31 von 74 (42 %) | 37 von 74 (50 %) |
+| **Hybrid gesamt (nachher)** | 33 von 74 (45 %) | 40 von 74 (54 %) |
 
-Pro VOD (Top 15, Momente gefunden):
+Ohne Stimme, alle 9 VODs mit 2947095336 (79 Momente):
 
-| VOD | Momente | Zufall | nur Chat | nur Stimme | Stimme + Chat | Hybrid ohne Stimme | Hybrid gesamt |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2950868188 | 4 | 0,3 | 3 | 0 | 0 | 4 | 4 |
-| 2946071240 | 28 | 2,1 | 2 | 1 | 1 | 13 | 13 |
+| Variante | Top 10 | Top 15 |
+| --- | --- | --- |
+| Zufall | 3,8 von 79 | 5,6 von 79 |
+| nur Chat-Reaktionen | 8 von 79 (10 %) | 10 von 79 (13 %) |
+| Hybrid ohne Stimme | 34 von 79 (43 %) | 42 von 79 (53 %) |
+
+Pro VOD (Top 15, Momente gefunden; „nachher“ = mit der neuen Rangfolge):
+
+| VOD | Sprache | Momente | Zufall | nur Chat | nur Stimme | Stimme + Chat vorher → nachher | Hybrid ohne Stimme | Hybrid gesamt vorher → nachher |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2947095336 | – | 5 | 0,4 | 0 | – | – | 2 | – |
+| 2950315771 | en | 8 | 0,5 | 0 | 0 | 0 → 0 | 8 | 8 → 8 |
+| 2952813419 | en | 16 | 1,1 | 2 | 0 | 0 → 2 | 2 | 0 → 2 |
+| 2949826630 | en | 5 | 0,3 | 2 | 0 | 0 → 3 | 5 | 4 → 5 |
+| 2945032961 | en | 1 | 0,1 | 0 | 0 | 0 → 0 | 0 | 0 → 0 |
+| 2952912774 | de | 9 | 0,7 | 1 | 2 | 2 → 1 | 6 | 6 → 6 |
+| 2950868188 | en | 4 | 0,3 | 3 | 0 | 0 → 3 | 4 | 4 → 4 |
+| 2946071240 | en | 28 | 2,1 | 2 | 1 | 1 → 2 | 13 | 13 → 13 |
+| 2952009641 | de | 3 | 0,2 | 0 | 0 | 0 → 0 | 2 | 2 → 2 |
 <!-- /MESSUNG-TABELLE -->
 
 So sind die Zahlen zu lesen:
 
 <!-- MESSUNG-BEWERTUNG -->
-- **Zwischenstand (2 von 8 VODs mit Ton):** Die Stimme findet an diesen VODs **nicht** mehr
-  Zuschauer-Clip-Momente als der Zufall (Top 15: 1 von 32, Zufall 2,4). Die übrigen VODs werden
-  im selben PR nachgetragen.
-- **Die Wertung sagt nichts voraus:** Je Stimm-Moment liegt die Trefferquote bei 6–14 %, egal
-  ob die Wertung niedrig (< 3) oder hoch (≥ 8) ist, egal welche Art (Ausruf, Fluch,
-  Wiederholung, schnelles Sprechen) und egal wie viele Arten zusammenkommen. Zufall wären etwa
-  8,5 %. Schwellen oder Gewichte zu verschieben hilft deshalb nicht.
-- **Die Stimme verdrängt den Chat:** Sie steht im Rang fest über den Chat-Reaktionen und liefert
-  etwa 25–55 Stellen pro Stunde. „Stimme + Chat“ findet darum weniger als der Chat allein (1
-  statt 5 von 32). Die Hybrid-Rangfolge selbst leidet nicht, weil Markierungen von Menschen
-  vorn bleiben.
-- **Lachen fehlt:** Whisper `small` schreibt Lachen fast nie mit (0 erkannte Lacher in 9 Stunden
-  Ton). Das stärkste Gewicht der Erkennung greift damit praktisch nie.
-- **Wo Zuschauer clippen, sagt die Stimme oft etwas** („Oh my god, I jumped“), aber mit
-  niedriger Wertung und zwischen vielen ähnlichen Stellen. Wiederholte *Sätze* („Who's your
-  man?“ viermal) erkennt die Erkennung nicht, nur dreimal dasselbe Wort.
+- **Die Stimme allein ist kaum besser als Zufall.** Top 15: 3 von 74 Momenten, Zufall 5,3.
+  Über alle 1088 Stimm-Momente der 8 VODs liegen 6,3 % neben einem Zuschauer-Clip, eine
+  zufällige Stelle zu 4,5 %. Englische und deutsche VODs verhalten sich gleich.
+- **Die Wertung sagt nichts voraus:** Trefferquote je Moment bei Wertung < 3: 6 %, 3–5: 8 %,
+  5–8: 3 %, ≥ 8: 9 %. Nach Art: kurzer Ausruf 8 %, Fluch 8 %, Wiederholung 7 %, Ausruf 5 %,
+  schnelles Sprechen 5 %. Mehrere Arten zusammen helfen nicht (eine 8 %, zwei 4 %, drei 8 %).
+  Schwellen oder Gewichte zu verschieben würde deshalb nur an diese VODs anpassen – sie
+  bleiben unverändert.
+- **Lachen fehlt:** Whisper `small` schreibt Lachen fast nie mit (6 Lacher in 39 Stunden Ton).
+  Das stärkste Gewicht der Erkennung greift damit praktisch nie.
+- **Zu viele Stellen:** 10–54 Stimm-Momente pro Stunde (Mittel etwa 28). Streamer reden viel
+  und reagieren ständig hörbar; ohne weitere Signale lässt sich daraus kein Höhepunkt ablesen.
+- **Geändert (allgemein begründet): unbestätigte Stimme steht hinter dem Chat.** Vorher stand
+  jede Stimm-Stelle vor allen Chat-Reaktionen und verdrängte sie aus den Top 15 („Stimme +
+  Chat“ 3 statt 10 von 74, Hybrid 37 statt 40). Jetzt steht eine Stimm-Stelle nur vor dem Chat,
+  wenn eine Chat-Reaktion sie bestätigt; sonst hinter den Chat-Reaktionen und vor der
+  Lautstärke. Danach: „Stimme + Chat“ 11 von 74, Hybrid 40 von 74 – so gut wie ohne Stimme,
+  aber nicht besser. Begründung unabhängig von einzelnen Treffern: Ein Signal, das sich nicht
+  besser als Zufall gezeigt hat, darf ein anderes nicht verdrängen.
+- **Fazit:** Für kleine Kanäle bleibt der größte Hebel, dass Menschen markieren (Stream-Marker,
+  `!clip`, Clip-Links). Die Stimme schadet mit der neuen Rangfolge nicht mehr, hilft an diesen
+  VODs aber messbar nicht. `--voice` bleibt opt-in. Ideen für später (nicht gebaut): Lachen
+  direkt im Ton erkennen statt im Transkript, wiederholte *Sätze* erkennen („Who's your
+  man?“ viermal), Stimme nur als Bestätigung für Chat und Markierungen nutzen.
 - **Grenze der Messung:** Zuschauer-Clips sind eine unvollständige Messlatte. Ob die
-  Stimm-Stellen trotzdem gute Momente sind, zeigt erst die Handbewertung der Top 8 von VOD
-  2950868188 (Links im PR).
+  Stimm-Stellen trotzdem gute, nur ungeclippte Momente sind, zeigt die Handbewertung der Top 8
+  von VOD 2950868188 (Links im PR #59) – sie steht noch aus.
 <!-- /MESSUNG-BEWERTUNG -->
 
 **Laufzeit von Whisper `small`** (int8, 4 CPU-Kerne, ohne GPU):
 <!-- MESSUNG-LAUFZEIT -->
-- VOD 2950868188: 4,1 h Ton → 42 min Whisper (10,3 min pro VOD-Stunde)
-- VOD 2946071240: 5,2 h Ton → 68 min Whisper (13,0 min pro VOD-Stunde)
-- Gesamt: 9,3 h Ton → 110 min (11,8 min pro VOD-Stunde)
+| VOD | Ton | Whisper | pro VOD-Stunde |
+| --- | --- | --- | --- |
+| 2950315771 | 4,6 h | 44 min | 9,7 min |
+| 2952813419 | 5,0 h | 43 min | 8,6 min |
+| 2949826630 | 6,0 h | 69 min | 11,6 min |
+| 2945032961 | 5,2 h | 29 min | 5,6 min |
+| 2952912774 | 4,4 h | 74 min | 16,9 min |
+| 2950868188 | 4,1 h | 42 min | 10,3 min |
+| 2946071240 | 5,2 h | 68 min | 13,0 min |
+| 2952009641 | 4,9 h | 44 min | 9,0 min |
+| **gesamt** | **39,4 h** | **415 min** | **10,5 min** |
 
-Dazu kommt der Download des Tons (etwa 4 Minuten pro VOD) und die Auswertung selbst (unter 3 Minuten).
+Die Laufzeit hängt vor allem davon ab, wie viel gesprochen wird (Stille überspringt Whisper): von 5,6 bis 16,9 Minuten pro VOD-Stunde. Die letzten drei VODs liefen teils parallel zu Nachmessungen (mit niedriger Priorität). Dazu kommen der Download des Tons (etwa 4 Minuten pro VOD) und die Auswertung selbst (unter 3 Minuten).
 <!-- /MESSUNG-LAUFZEIT -->
 
 ## KI-Stufe (optional)
