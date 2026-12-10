@@ -527,8 +527,8 @@ python -m streaming_agents.clip_hunter transcribe --video vod.m4a --out transkri
     --start 30 --end 90 --whisper-model small
 ```
 
-- **Laufzeit:** Mit dem Modell `small` auf einer normalen CPU dauert die Transkription grob die
-  halbe bis ganze Länge des VODs (4 Stunden VOD → etwa 2–4 Stunden). Darum:
+- **Laufzeit:** Mit dem Modell `small` dauert die Transkription auf einer CPU mit 4 Kernen etwa
+  10–13 Minuten pro Stunde VOD (gemessen, siehe unten); auf langsameren Rechnern länger. Darum:
   - Es wird in Stücken von 10 Minuten transkribiert, mit Fortschrittsanzeige.
   - `--voice-scope focus` transkribiert nur ±60 s um die schon gefundenen Stellen
     (Markierungen, Chat, Lautstärke). Das ist viel schneller, findet aber nichts völlig
@@ -557,11 +557,68 @@ python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 \
 Zum Vergleich steht der Zufallswert daneben. Ton für alte VODs: in TwitchDownloader bei
 *Quality* **Audio** wählen (siehe [TwitchDownloader](#chat-eines-alten-vods-twitchdownloader)).
 
-**Stand der Messung (10.12.2026):** In der Cloud-Testumgebung ließen sich weder der Ton der VODs
-laden noch das Whisper-Modell herunterladen (beide Hosts gesperrt). Getestet ist die Erkennung
-mit selbst erzeugten Transkripten und einer synthetischen Tondatei. **Ob die Stimme an echten
-VODs hilft, ist noch nicht gemessen.** Das Ziel bleibt: deutlich mehr als die 10 von 76
-Momenten, die der Chat ohne Clip-Signale findet.
+### Messung an echten VODs (10.12.2026)
+
+Gemessen an denselben VODs wie bei der [Nachmessung mit „Hybrid“](#nachmessung-mit-der-strategie-hybrid-10122026)
+(IDs im PR #57), mit Ton (TwitchDownloader, *Quality* Audio) und Whisper `small`, Sprache
+automatisch, **ganzes VOD** (`--voice-scope all`). Treffer = Kandidat höchstens 30 s neben einem
+Zuschauer-Clip; Zuschauer-Clips sind nur Messlatte, nie Quelle. Die Zuschauer-Clips wurden pro
+VOD **eingefroren** (fünf Abfragen, Vereinigung nach Clip-ID), weil Get Clips mit Zeitfenster
+nicht immer dieselbe Menge liefert (bei einem VOD 23–28 Clips je Abfrage). Seit #57 sind neue
+Clips dazugekommen, deshalb weichen die Zahlen leicht von 76 ab.
+
+<!-- MESSUNG-TABELLE -->
+Mit Stimme gemessen: 2 VODs (32 Momente).
+
+| Variante | Top 10 | Top 15 |
+| --- | --- | --- |
+| Zufall | 1,6 von 32 | 2,4 von 32 |
+| nur Chat-Reaktionen | 3 von 32 (9 %) | 5 von 32 (16 %) |
+| nur Stimme | 1 von 32 (3 %) | 1 von 32 (3 %) |
+| Stimme + Chat | 1 von 32 (3 %) | 1 von 32 (3 %) |
+| Hybrid ohne Stimme (nur Chat) | 13 von 32 (41 %) | 17 von 32 (53 %) |
+| Hybrid gesamt | 13 von 32 (41 %) | 17 von 32 (53 %) |
+
+Pro VOD (Top 15, Momente gefunden):
+
+| VOD | Momente | Zufall | nur Chat | nur Stimme | Stimme + Chat | Hybrid ohne Stimme | Hybrid gesamt |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2950868188 | 4 | 0,3 | 3 | 0 | 0 | 4 | 4 |
+| 2946071240 | 28 | 2,1 | 2 | 1 | 1 | 13 | 13 |
+<!-- /MESSUNG-TABELLE -->
+
+So sind die Zahlen zu lesen:
+
+<!-- MESSUNG-BEWERTUNG -->
+- **Zwischenstand (2 von 8 VODs mit Ton):** Die Stimme findet an diesen VODs **nicht** mehr
+  Zuschauer-Clip-Momente als der Zufall (Top 15: 1 von 32, Zufall 2,4). Die übrigen VODs werden
+  im selben PR nachgetragen.
+- **Die Wertung sagt nichts voraus:** Je Stimm-Moment liegt die Trefferquote bei 6–14 %, egal
+  ob die Wertung niedrig (< 3) oder hoch (≥ 8) ist, egal welche Art (Ausruf, Fluch,
+  Wiederholung, schnelles Sprechen) und egal wie viele Arten zusammenkommen. Zufall wären etwa
+  8,5 %. Schwellen oder Gewichte zu verschieben hilft deshalb nicht.
+- **Die Stimme verdrängt den Chat:** Sie steht im Rang fest über den Chat-Reaktionen und liefert
+  etwa 25–55 Stellen pro Stunde. „Stimme + Chat“ findet darum weniger als der Chat allein (1
+  statt 5 von 32). Die Hybrid-Rangfolge selbst leidet nicht, weil Markierungen von Menschen
+  vorn bleiben.
+- **Lachen fehlt:** Whisper `small` schreibt Lachen fast nie mit (0 erkannte Lacher in 9 Stunden
+  Ton). Das stärkste Gewicht der Erkennung greift damit praktisch nie.
+- **Wo Zuschauer clippen, sagt die Stimme oft etwas** („Oh my god, I jumped“), aber mit
+  niedriger Wertung und zwischen vielen ähnlichen Stellen. Wiederholte *Sätze* („Who's your
+  man?“ viermal) erkennt die Erkennung nicht, nur dreimal dasselbe Wort.
+- **Grenze der Messung:** Zuschauer-Clips sind eine unvollständige Messlatte. Ob die
+  Stimm-Stellen trotzdem gute Momente sind, zeigt erst die Handbewertung der Top 8 von VOD
+  2950868188 (Links im PR).
+<!-- /MESSUNG-BEWERTUNG -->
+
+**Laufzeit von Whisper `small`** (int8, 4 CPU-Kerne, ohne GPU):
+<!-- MESSUNG-LAUFZEIT -->
+- VOD 2950868188: 4,1 h Ton → 42 min Whisper (10,3 min pro VOD-Stunde)
+- VOD 2946071240: 5,2 h Ton → 68 min Whisper (13,0 min pro VOD-Stunde)
+- Gesamt: 9,3 h Ton → 110 min (11,8 min pro VOD-Stunde)
+
+Dazu kommt der Download des Tons (etwa 4 Minuten pro VOD) und die Auswertung selbst (unter 3 Minuten).
+<!-- /MESSUNG-LAUFZEIT -->
 
 ## KI-Stufe (optional)
 
