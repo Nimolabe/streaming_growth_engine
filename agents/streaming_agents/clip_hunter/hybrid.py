@@ -6,7 +6,7 @@ Chat, Lautstärke) als schwache Zusatzsignale. Findet die Automatik eine markier
 ebenfalls, wird sie nicht doppelt gezeigt, sondern stützt die Markierung.
 """
 from .fusion import twitch_vod_link
-from .markers import ORIGIN_LABELS, SOURCE_RANK, MarkGroup, snap_to_pauses
+from .markers import ORIGIN_LABELS, SCORE_RANGE, SOURCE_RANK, MarkGroup, snap_to_pauses
 from .models import ClipCandidate, HuntSettings, Language, MarkEvidence
 
 # Ohne Markierung zählen Chat und Lautstärke nur noch halb (Messung Dezember 2026).
@@ -52,7 +52,8 @@ def mark_reason(evidence: MarkEvidence, language: Language) -> str:
                     f"{'Person' if people == 1 else 'Personen'} ({who}).")
         return (f"Marked in chat: {', '.join(parts)} – {people} "
                 f"{'person' if people == 1 else 'people'} ({who}).")
-    return ("Reaktion in deiner Stimme." if de else "Reaction in your voice.")
+    detail = f": {evidence.description}" if evidence.description else ""
+    return (f"Reaktion in deiner Stimme{detail}." if de else f"Reaction in your voice{detail}.")
 
 
 def _cut_reason(group: MarkGroup, settings: HuntSettings, snapped: bool,
@@ -107,7 +108,11 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
         if best is not None:
             reasons.extend(best.reasons)
             signals.extend(signal for signal in best.signals if signal not in signals)
-        score = round(group.score * 100)
+        score = group.score
+        if best is not None:
+            # Chat oder Lautstärke bestätigen die Stelle: leicht höher, Rang bleibt.
+            score = min(SCORE_RANGE.get(group.source, (0, 1))[1], score + 0.05)
+        score = round(score * 100)
         if group.source in {"streamer_marker", "viewer_clip"} or score >= 60:
             confidence = "high"
         else:

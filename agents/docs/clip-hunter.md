@@ -17,7 +17,7 @@ haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
 | 1 | **Stream-Marker** („von dir markiert“) | Twitch: Get Stream Markers | ja, als Streamer (einmal `twitch-login --save`) | 45 s davor bis 10 s danach |
 | 2 | **Zuschauer-Clips** („von Zuschauern geclippt“) | Twitch: Get Clips mit `vod_offset` | nein (App-Zugang `TWITCH_CLIENT_ID`/`-SECRET`) | Zeitraum der Clips |
 | 3 | **Markierungen im Chat** („im Chat markiert“) | Chat-Mitschnitt oder TwitchDownloader-Datei: `!mark`, `!marker`, `!highlight`, `!clip`, „clip it/clip that“, Clip-Links *dieses* Kanals | nein | 45 s davor bis 10 s danach |
-| 4 | Stimme des Streamers | folgt in Teil 2 | – | – |
+| 4 | **Stimme des Streamers** („deine Stimme“) | Lachen, Ausrufe, Flüche, Wiederholungen, schnelles/lautes Sprechen im eigenen Ton (Whisper, lokal) – siehe [Stimme des Streamers](#stimme-des-streamers-strategie-hybrid-teil-2) | nein | 20 s davor bis 10 s danach |
 | 5 | Chat-Reaktionen und Lautstärke | wie bisher, siehe [Wie er entscheidet](#wie-er-entscheidet) | – | wie bisher |
 
 - **Rangfolge:** Markierte Stellen kommen immer zuerst – ein Stream-Marker hat mindestens 90
@@ -484,6 +484,84 @@ Ein abgebrochener Mitschnitt bleibt lesbar, denn eine halbe letzte Zeile wird ü
 - Das Hochformat ist ein einfacher Mittenausschnitt. Facecam-Layouts und Untertitel fehlen noch.
 - Den Chat vergangener VODs gibt Twitch nicht offiziell heraus. Entweder **live**
   mitschneiden oder nachträglich mit TwitchDownloader holen (inoffiziell, siehe oben).
+
+## Stimme des Streamers (Strategie „Hybrid“, Teil 2)
+
+Was niemand markiert hat, verrät oft die **Stimme des Streamers**. Der Clip Hunter
+transkribiert den Ton lokal mit [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
+(kostenlos, Extra `whisper`) mit **Wortzeiten** und sucht darin:
+
+| Hinweis | Beispiele | Gewicht |
+| --- | --- | --- |
+| Lachen | „hahaha“, „hehe“, Whisper-Markierungen wie `[laughter]`, `(lacht)` | 2 |
+| Ausrufe | „oh mein Gott“, „no way“, „what the“, „let's go“, „nein nein nein“, „wie bitte“, „ach komm“ (DE/EN) | 1,5 |
+| Wiederholungen | dasselbe Wort dreimal hintereinander („go go go“) | 1,5 |
+| Lautes Sprechen | Lautstärke **nur innerhalb der Sprachabschnitte** mindestens 6 dB über dem eigenen Normalwert – Explosionen und Musik ohne Sprache zählen nicht | 1,5–3 |
+| Flüche | „fuck“, „shit“, „Scheiße“, „verdammt“ … | 1 |
+| Langgezogen | „neeeein“, „nooo“ | 1 |
+| Schnelles Sprechen | Sprechtempo mindestens 1,6× so hoch wie das eigene übliche Tempo | 1–2 |
+| Kurzer Ausruf | „what“, „wow“, „boah“, „digga“ (allein zu schwach) | 0,6 |
+
+- **Bewertung:** Innerhalb von 8 s werden die Gewichte addiert. Mehrere verschiedene Arten
+  verstärken sich (+15 % je weiterer Art). Ab 2 Punkten ist es ein Moment, mindestens 20 s
+  Abstand zum nächsten.
+- **Fehlalarme:** Typische Whisper-Halluzinationen in Stille („Thanks for watching“,
+  „Untertitel im Auftrag …“) und Abschnitte, die laut Whisper wahrscheinlich keine Sprache
+  sind, werden ignoriert. Alltagswörter wie „was“, „ja“, „oh“ zählen nicht.
+- **Rang:** Die Stimme kommt **nach** den Markierungen von Menschen und **vor** Chat und
+  Lautstärke (Wertung 30–59). Bestätigt der Chat die Stelle, steigt sie leicht. Schnitt wie bei
+  Chat-Momenten: 20 s davor bis 10 s danach.
+- **Abschalten:** Die Stimme läuft nur mit `--voice` oder `--transcript`. Mit `--no-marks` ist
+  sie aus.
+
+```bash
+python -m pip install -e ".[whisper]"     # einmalig; das Modell lädt beim ersten Mal
+# Ganzes VOD transkribieren und auswerten (Transkript für später speichern)
+python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json \
+    --twitch-video 2345678901 --voice --transcript-out transkript.json --report bericht.html
+# Später ohne erneutes Transkribieren
+python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json \
+    --transcript transkript.json --report bericht.html
+# Nur transkribieren (z. B. Minute 30 bis 90)
+python -m streaming_agents.clip_hunter transcribe --video vod.m4a --out transkript.json \
+    --start 30 --end 90 --whisper-model small
+```
+
+- **Laufzeit:** Mit dem Modell `small` auf einer normalen CPU dauert die Transkription grob die
+  halbe bis ganze Länge des VODs (4 Stunden VOD → etwa 2–4 Stunden). Darum:
+  - Es wird in Stücken von 10 Minuten transkribiert, mit Fortschrittsanzeige.
+  - `--voice-scope focus` transkribiert nur ±60 s um die schon gefundenen Stellen
+    (Markierungen, Chat, Lautstärke). Das ist viel schneller, findet aber nichts völlig
+    Unmarkiertes.
+  - `--whisper-model base` oder `tiny` ist schneller, aber ungenauer.
+  - `--voice-language de` spart die Spracherkennung.
+- **KI-Stufe:** Mit `--ai` nutzt die KI-Stufe das fertige Transkript automatisch für Titel und
+  Hook, ohne erneutes Transkribieren (bleibt opt-in).
+- **Datenschutz:** Alles bleibt auf dem Rechner. Das Transkript enthält gesprochene Sätze: nur
+  für eigene Streams verwenden und nicht ins Repo legen.
+
+### Stimme messen (lokal)
+
+```bash
+python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 \
+    --chat vod_chat.json --video vod.m4a --voice --transcript-out transkript.json \
+    --voice-variants
+```
+
+`--voice-variants` misst gegen die Zuschauer-Clips getrennt:
+
+- **nur Stimme:** nur die Stellen aus der Stimme,
+- **Stimme + Chat:** ohne Markierungen von Menschen (ohne Clip-Signale),
+- **Hybrid gesamt:** alles zusammen.
+
+Zum Vergleich steht der Zufallswert daneben. Ton für alte VODs: in TwitchDownloader bei
+*Quality* **Audio** wählen (siehe [TwitchDownloader](#chat-eines-alten-vods-twitchdownloader)).
+
+**Stand der Messung (10.12.2026):** In der Cloud-Testumgebung ließen sich weder der Ton der VODs
+laden noch das Whisper-Modell herunterladen (beide Hosts gesperrt). Getestet ist die Erkennung
+mit selbst erzeugten Transkripten und einer synthetischen Tondatei. **Ob die Stimme an echten
+VODs hilft, ist noch nicht gemessen.** Das Ziel bleibt: deutlich mehr als die 10 von 76
+Momenten, die der Chat ohne Clip-Signale findet.
 
 ## KI-Stufe (optional)
 

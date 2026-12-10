@@ -492,7 +492,8 @@ def review_candidates(result: HuntResult, model: ChatModel, *, settings: HuntSet
     """
     if not 1 <= max_candidates <= MAX_AI_CANDIDATES:
         raise AiError(f"Die KI prüft 1 bis {MAX_AI_CANDIDATES} Kandidaten.")
-    if transcriber is not None and recording is None:
+    needs_recording = getattr(transcriber, "needs_recording", True)
+    if transcriber is not None and recording is None and needs_recording:
         raise AiError("Für die Transkription wird die Aufnahme (--video) benötigt.")
     if chat_log is not None and vod_start is None:
         vod_start = chat_log.header.started_at
@@ -504,9 +505,10 @@ def review_candidates(result: HuntResult, model: ChatModel, *, settings: HuntSet
         chat = (chat_context(chat_log, vod_start, settings, *window)
                 if chat_log is not None and vod_start is not None else [])
         transcript = None
-        if transcriber is not None and recording is not None:
+        if transcriber is not None and (recording is not None or not needs_recording):
             try:
-                transcript = transcriber.transcribe(Path(recording), *window)
+                transcript = transcriber.transcribe(
+                    Path(recording) if recording is not None else None, *window)
             except AiError as exc:
                 warnings.append(f"#{candidate.rank}: {exc}")
         if not chat and not transcript:

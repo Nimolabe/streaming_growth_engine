@@ -25,7 +25,7 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from .ai_stage import AiError, OpenAICompatibleModel, WhisperTranscriber, review_candidates
-from .audio_signal import MediaError
+from .audio_signal import MediaError, probe_media
 from .benchmark import BenchmarkError, evaluate, load_lightor
 from .chat_log import ChatLogError, ChatLogWriter
 from .evaluation import (
@@ -55,6 +55,15 @@ from .twitch_auth import (
 )
 from .twitch_irc import ChannelNameError, TwitchChatRecorder, normalize_channel
 from .twitchdownloader import load_chat_file, read_twitchdownloader
+from .voice import (
+    StoredTranscript,
+    Transcript,
+    VoiceError,
+    WhisperWords,
+    load_transcript,
+    plan_sections,
+    save_transcript,
+)
 
 _CLIPS = TypeAdapter(list[ViewerClip])
 
@@ -126,7 +135,8 @@ def _load_clips(path: str) -> list[ViewerClip]:
 
 
 _ORIGIN_SHORT = {"streamer_marker": "Stream-Marker", "viewer_clip": "Zuschauer-Clips",
-                 "chat_command": "Markierungen im Chat", "voice": "Stimme"}
+                 "chat_command": "Markierungen im Chat", "voice": "Stimme",
+                 "chat": "Chat-Reaktionen", "audio": "Lautstärke"}
 
 
 def _interactive_login(auth: TwitchUserAuth) -> UserToken:
@@ -183,6 +193,37 @@ def _collect_marks(args: argparse.Namespace, video_id: str | None, video: VideoI
     return marks, skipped
 
 
+def _voice_transcript(args: argparse.Namespace, focus: list[float] | None = None
+                      ) -> Transcript | None:
+    """Transkript für das Stimm-Signal: aus einer Datei oder jetzt lokal mit Whisper."""
+    if getattr(args, "transcript", None):
+        transcript = load_transcript(args.transcript)
+        _print(f"Transkript geladen: {len(transcript.segments)} Sprachabschnitte.")
+        return transcript
+    if not getattr(args, "voice", False):
+        return None
+    if not args.video:
+        raise CliError("Für --voice wird --video (Aufnahme oder Audiodatei) benötigt.")
+    duration = probe_media(args.video).duration_seconds
+    scope_focus = getattr(args, "voice_scope", "all") == "focus" and focus is not None
+    sections = plan_sections(duration, focus if scope_focus else None)
+    minutes = sum(end - start for start, end in sections) / 60
+    _print(f"Stimme: {minutes:.0f} Minuten Ton werden lokal transkribiert (Whisper "
+           f"„{args.whisper_model}“). Auf einer normalen CPU dauert das grob die halbe bis "
+           "ganze Länge; schneller: --voice-scope focus oder ein kleineres Modell (base).")
+    language = None if args.voice_language == "auto" else args.voice_language
+    transcript = WhisperWords(args.whisper_model, language).transcribe(
+        args.video, sections, progress=_print)
+    if getattr(args, "transcript_out", None):
+        target = save_transcript(transcript, _new_file(args.transcript_out, args.overwrite))
+        _print(f"Transkript gespeichert: {target} (mit --transcript wiederverwenden)")
+    return transcript
+
+
+def _focus(result: HuntResult) -> list[float]:
+    return [item.anchor_seconds for item in result.candidates]
+
+
 def _summary(result: HuntResult) -> None:
     labels = CATEGORY_LABELS[result.language]
     _print(f"\nModus: {result.mode} · Chat-Momente: {result.chat_moments_found} · "
@@ -224,6 +265,10 @@ def cmd_analyze(args: argparse.Namespace) -> int:
         raise CliError("--compare braucht --twitch-video.")
     if args.compare and args.viewer_clips:
         raise CliError("Entweder --compare oder --viewer-clips angeben, nicht beides.")
+    if args.voice and args.transcript:
+        raise CliError("Entweder --voice (jetzt transkribieren) oder --transcript (Datei).")
+    if args.transcript_out and not args.voice:
+        raise CliError("--transcript-out gilt nur zusammen mit --voice.")
     if (args.transcribe or args.ai_model or args.ai_max is not None) and not args.ai:
         raise CliError("--transcribe, --ai-model und --ai-max gelten nur zusammen mit --ai.")
     if args.transcribe and not args.video:
@@ -253,6 +298,11 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
     # KI vor der Analyse vorbereiten, damit Einstellungsfehler sofort auffallen.
     ai_model = OpenAICompatibleModel.from_env(args.ai_model) if args.ai else None
+    transcript = None
+    if (args.voice or args.transcript) and not settings.marks:
+        raise CliError("--voice/--transcript gelten nicht zusammen mit --no-marks.")
+    if args.transcript or (args.voice and args.voice_scope == "all"):
+        transcript = _voice_transcript(args)
     transcriber = WhisperTranscriber(args.whisper_model) if args.transcribe else None
     if ai_model is not None and not ai_model.is_local:
         _print("Hinweis: Das Sprachmodell läuft nicht auf diesem Rechner – Chat-Auszüge"
@@ -272,10 +322,19 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     _print("Analysiere … (lange VODs brauchen einige Minuten)")
     result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
                   settings=settings, twitch_video_id=video_id, marks=marks,
-                  skipped_sources=skipped)
+                  skipped_sources=skipped, transcript=transcript)
+    if args.voice and transcript is None:
+        # --voice-scope focus: nur rund um die bisher gefundenen Stellen transkribieren.
+        transcript = _voice_transcript(args, _focus(result))
+        result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
+                      settings=settings, twitch_video_id=video_id, marks=marks,
+                      skipped_sources=skipped, transcript=transcript)
+    if transcript is not None and ai_model is not None and transcriber is None:
+        transcriber = StoredTranscript(transcript)  # KI nutzt das fertige Transkript
     if ai_model is not None and result.candidates:
         if not chat_log and not transcriber:
-            _print("Hinweis: Ohne Chat braucht die KI-Stufe --transcribe; sie wird übersprungen.")
+            _print("Hinweis: Ohne Chat braucht die KI-Stufe --transcribe oder --voice; sie wird "
+                   "übersprungen.")
         else:
             outcome = review_candidates(
                 result, ai_model, settings=settings, chat_log=chat_log, vod_start=vod_start,
@@ -390,6 +449,15 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                        "neuen Auswerten (--chat/--video).")
     if args.marks_from_viewer_clips and not args.twitch_video:
         raise CliError("--marks-from-viewer-clips braucht --twitch-video.")
+    if args.result and (args.voice or args.transcript or args.voice_variants):
+        raise CliError("--voice, --transcript und --voice-variants gelten nur beim neuen "
+                       "Auswerten (--chat/--video).")
+    if args.voice and args.transcript:
+        raise CliError("Entweder --voice (jetzt transkribieren) oder --transcript (Datei).")
+    if args.voice_variants and not (args.voice or args.transcript):
+        raise CliError("--voice-variants braucht --voice oder --transcript.")
+    if (args.voice or args.transcript) and args.no_marks:
+        raise CliError("--voice/--transcript gelten nicht zusammen mit --no-marks.")
     video: VideoInfo | None = None
     client: HelixClient | None = None
     if args.twitch_video:
@@ -420,13 +488,17 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 found, reason = _viewer_clip_marks(video, video.id, client)
                 marks += found
                 skipped += [reason] if reason else []
+        transcript = _voice_transcript(args)
         _print("Analysiere … (lange VODs brauchen einige Minuten)")
         result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
                       settings=settings, twitch_video_id=video.id if video else None,
-                      marks=marks, skipped_sources=skipped)
+                      marks=marks, skipped_sources=skipped, transcript=transcript)
         if result.marks is not None:
             for reason in result.marks.skipped:
                 _print(f"Übersprungen: {reason}")
+        if args.voice_variants:
+            variants = _voice_variant_results(args, chat_log, vod_start, settings, transcript,
+                                              video)
     if args.viewer_clips:
         clips = _load_clips(args.viewer_clips)
     else:
@@ -437,6 +509,17 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     report = evaluate_time_hits(result.candidates, clips, duration, tops=tops,
                                 tolerance=args.tolerance, language=result.language)
     _print_time_hits(report)
+    if not args.result and args.voice_variants:
+        variants["Hybrid gesamt"] = result
+        _print("\nStimme getrennt gemessen (Momente gefunden / Zufall):")
+        for name, variant in variants.items():
+            hits = evaluate_time_hits(variant.candidates, clips, duration, tops=tops,
+                                      tolerance=args.tolerance, language=result.language)
+            cells = " · ".join(f"Top {top.top_n}: {top.covered_moments}/{hits.community_moments}"
+                               f" (Zufall {top.random_coverage * hits.community_moments:.1f})"
+                               if top.random_coverage is not None else f"Top {top.top_n}: –"
+                               for top in hits.tops)
+            _print(f"  {name:<16} {len(variant.candidates):>3} Stellen · {cells}")
     evaluation = evaluate_against_viewer_clips(result.candidates, clips, top_n=args.top,
                                                language=result.language)
     _print(f"Überlappung der Clip-Fenster: Abdeckung {_pct(evaluation.coverage)} (nach Aufrufen "
@@ -542,6 +625,39 @@ def cmd_cut_marks(args: argparse.Namespace) -> int:
     return 0
 
 
+def _voice_variant_results(args, chat_log, vod_start, settings: HuntSettings,
+                           transcript: Transcript, video: VideoInfo | None
+                           ) -> dict[str, HuntResult]:
+    """„nur Stimme“ und „Stimme + Chat“ (ohne Markierungen von Menschen) zum Vergleich."""
+    video_id = video.id if video else None
+    voice_only = hunt(recording=args.video, settings=settings, twitch_video_id=video_id,
+                      transcript=transcript)
+    voice_only = voice_only.model_copy(update={"candidates": [
+        item for item in voice_only.candidates if item.origin == "voice"]})
+    with_chat = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
+                     settings=settings.model_copy(update={"chat_clip_signals": False}),
+                     twitch_video_id=video_id, transcript=transcript)
+    return {"nur Stimme": voice_only, "Stimme + Chat": with_chat}
+
+
+def cmd_transcribe(args: argparse.Namespace) -> int:
+    target = _new_file(args.out, args.overwrite)
+    duration = probe_media(args.video).duration_seconds
+    start = max(0.0, (args.start or 0) * 60)
+    end = min(duration, args.end * 60) if args.end else duration
+    if end <= start:
+        raise CliError("--end muss nach --start liegen.")
+    sections = [(a + start, b + start) for a, b in plan_sections(end - start)]
+    _print(f"Transkribiere {(end - start) / 60:.0f} Minuten lokal mit Whisper "
+           f"„{args.whisper_model}“ (auf einer normalen CPU grob die halbe bis ganze Länge) …")
+    language = None if args.voice_language == "auto" else args.voice_language
+    transcript = WhisperWords(args.whisper_model, language).transcribe(
+        args.video, sections, progress=_print)
+    save_transcript(transcript, target)
+    _print(f"{len(transcript.segments)} Sprachabschnitte gespeichert: {target}")
+    return 0
+
+
 def cmd_import_twitchdownloader(args: argparse.Namespace) -> int:
     target = _new_file(args.out, args.overwrite)
     extra = [name.strip() for name in (args.bots or "").split(",") if name.strip()]
@@ -593,6 +709,23 @@ def _mark_args(parser: argparse.ArgumentParser) -> None:
                         help="Sekunden nach einer Markierung schneiden (Standard 10)")
 
 
+def _voice_args(parser: argparse.ArgumentParser, *, scope: bool = True) -> None:
+    parser.add_argument("--voice", action="store_true",
+                        help="Stimme des Streamers auswerten (lokal mit Whisper, Wortzeiten)")
+    parser.add_argument("--transcript", help="Fertiges Transkript (.json von transcribe oder "
+                                             "--transcript-out) statt neu zu transkribieren")
+    parser.add_argument("--transcript-out", help="Transkript von --voice speichern")
+    parser.add_argument("--voice-language", choices=["de", "en", "auto"], default="auto",
+                        help="Sprache des Streamers (Standard: automatisch)")
+    if scope:
+        parser.add_argument("--voice-scope", choices=["all", "focus"], default="all",
+                            help="all = ganzes VOD in 10-Minuten-Stücken (findet auch "
+                                 "Unmarkiertes), focus = nur rund um gefundene Stellen (schneller)")
+    if not any(action.dest == "whisper_model" for action in parser._actions):
+        parser.add_argument("--whisper-model", default="small",
+                            help="Whisper-Modellgröße: tiny, base, small, medium, large-v3")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m streaming_agents.clip_hunter",
@@ -638,6 +771,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--whisper-model", default="small",
                          help="Whisper-Modellgröße: tiny, base, small, medium, large-v3")
     _mark_args(analyze)
+    _voice_args(analyze)
     analyze.add_argument("--no-marks", action="store_true",
                          help="Markierungen nicht nutzen (nur Chat-Reaktionen und Lautstärke)")
     analyze.add_argument("--overwrite", action="store_true")
@@ -672,6 +806,9 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--marks-from-viewer-clips", action="store_true",
                           help="Zuschauer-Clips auch als Markierung nutzen (zirkulär: sie sind "
                                "zugleich die Messlatte)")
+    _voice_args(evaluate)
+    evaluate.add_argument("--voice-variants", action="store_true",
+                          help="Zusätzlich getrennt messen: nur Stimme, Stimme + Chat")
     evaluate.add_argument("--lang", choices=["de", "en"], default="de")
     evaluate.add_argument("--out", help="Ergebnis und Messung als JSON speichern")
     evaluate.add_argument("--report")
@@ -685,6 +822,18 @@ def build_parser() -> argparse.ArgumentParser:
     tdl.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
     tdl.add_argument("--overwrite", action="store_true")
     tdl.set_defaults(handler=cmd_import_twitchdownloader)
+
+    trans = sub.add_parser("transcribe",
+                           help="Ton lokal mit Whisper transkribieren (Wortzeiten, für --transcript)")
+    trans.add_argument("--video", required=True, help="Aufnahme oder Audiodatei (.m4a, .mp4 …)")
+    trans.add_argument("--out", required=True, help="Zieldatei, z. B. transkript.json")
+    trans.add_argument("--start", type=float, help="Ab Minute (Standard 0)")
+    trans.add_argument("--end", type=float, help="Bis Minute (Standard: Ende)")
+    trans.add_argument("--whisper-model", default="small",
+                       help="Whisper-Modellgröße: tiny, base, small, medium, large-v3")
+    trans.add_argument("--voice-language", choices=["de", "en", "auto"], default="auto")
+    trans.add_argument("--overwrite", action="store_true")
+    trans.set_defaults(handler=cmd_transcribe)
 
     login = sub.add_parser("twitch-login",
                            help="Als Streamer bei Twitch anmelden (für eigene Stream-Marker)")
@@ -734,7 +883,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.handler(args)
     except (CliError, ChatLogError, MediaError, TwitchApiError, ChannelNameError,
-            BenchmarkError, AiError, ValidationError, ValueError) as exc:
+            BenchmarkError, AiError, VoiceError, ValidationError, ValueError) as exc:
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         if isinstance(exc, ValidationError):
             message = "Ungültige Einstellung: " + "; ".join(
