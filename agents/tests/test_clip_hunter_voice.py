@@ -168,6 +168,31 @@ def test_hunt_with_transcript_ranks_voice_between_chat_marks_and_chat():
         chat_log=log, transcript=transcript, settings=HuntSettings(marks=False)).candidates)
 
 
+def test_unconfirmed_voice_ranks_after_chat_reactions_and_before_audio():
+    # Messung 10.12.2026: Stimme allein war nicht besser als Zufall und verdrängte im Rang vor
+    # dem Chat dessen Stellen. Nur vom Chat bestätigte Stimme bleibt vor den Chat-Reaktionen.
+    from streaming_agents.clip_hunter.hybrid import combine
+    from streaming_agents.clip_hunter.models import ClipCandidate
+
+    def auto(rank, at, origin):
+        return ClipCandidate(rank=rank, start_seconds=at - 20, end_seconds=at + 10,
+                             anchor_seconds=at, score=70, confidence="medium",
+                             category="reaction", signals=[origin], origin=origin,
+                             reasons=["x"])
+
+    settings = HuntSettings()
+    voice_at = [1000.0, 3000.0]  # 1000 s bestätigt der Chat, 3000 s nicht
+    marks = [Mark(source="voice", kind="voice", at_seconds=at, strength=0.9, role="streamer")
+             for at in voice_at]
+    candidates = [auto(1, 1005, "chat"), auto(2, 2000, "chat"), auto(3, 5000, "audio")]
+    result = combine(candidates, group_marks(marks, settings, 6000), settings)
+    order = [(c.origin, round(c.anchor_seconds)) for c in result]
+    assert order[0] == ("voice", 1000)
+    assert order[1:] == [("chat", 2000), ("voice", 3000), ("audio", 5000)]
+    assert result[2].confidence == "low" and result[2].reasons
+    assert [c.rank for c in result] == [1, 2, 3, 4]
+
+
 # ---------- Abschnitte und Transkription ----------
 def test_plan_sections_all_and_focus():
     assert plan_sections(1500) == [(0, 600), (600, 1200), (1200, 1500)]

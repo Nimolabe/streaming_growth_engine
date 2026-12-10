@@ -11,6 +11,10 @@ from .models import ClipCandidate, HuntSettings, Language, MarkEvidence
 
 # Ohne Markierung zählen Chat und Lautstärke nur noch halb (Messung Dezember 2026).
 AUTO_WEIGHT_WITH_MARKS = 0.5
+# Unbestätigte Stimme: hinter den Chat-Reaktionen, vor der Lautstärke (Rang 4,5). Die Stimme
+# allein war an echten VODs nicht besser als Zufall (Messung 10.12.2026) und lieferte 25–55
+# Stellen pro Stunde; im Rang vor dem Chat verdrängte sie dessen Stellen.
+UNCONFIRMED_VOICE_RANK = 4.5
 MAX_MARKED_CANDIDATES = 100
 
 
@@ -75,6 +79,10 @@ def _cut_reason(group: MarkGroup, settings: HuntSettings, snapped: bool,
     return text + "."
 
 
+def _is_chat(candidate: ClipCandidate) -> bool:
+    return candidate.origin == "chat" or (candidate.origin is None and "chat" in candidate.signals)
+
+
 def _overlaps(start: float, end: float, other: ClipCandidate) -> bool:
     shared = min(end, other.end_seconds) - max(start, other.start_seconds)
     shorter = min(end - start, other.end_seconds - other.start_seconds)
@@ -90,6 +98,7 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
     language = settings.language
     remaining = list(auto)
     marked: list[ClipCandidate] = []
+    unconfirmed_voice: list[tuple[MarkGroup, float, float, bool]] = []
     for group in groups[:MAX_MARKED_CANDIDATES]:
         start, end = group.start, group.end
         snapped = False
@@ -98,6 +107,10 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
             snapped = (new_start, new_end) != (start, end)
             start, end = new_start, new_end
         support = [item for item in remaining if _overlaps(start, end, item)]
+        if group.source == "voice" and not any(_is_chat(item) for item in support):
+            # Nur vom Chat bestätigte Stimme steht vor den Chat-Reaktionen.
+            unconfirmed_voice.append((group, start, end, snapped))
+            continue
         best = max(support, key=lambda item: item.score, default=None)
         remaining = [item for item in remaining if item not in support]
         reasons = [mark_reason(evidence, language) for evidence in group.evidence]
@@ -127,15 +140,26 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
             vod_link=twitch_vod_link(twitch_video_id, start) if twitch_video_id else None,
         ))
 
-    weak = []
-    for item in sorted(remaining, key=lambda entry: (
-            SOURCE_RANK.get(entry.origin or "chat", 9), entry.rank)):
-        weak.append(item.model_copy(update={
-            "score": round(item.score * AUTO_WEIGHT_WITH_MARKS),
-            "confidence": "low" if item.confidence != "high" else "medium",
-        }))
+    weak: list[tuple[float, int, ClipCandidate]] = []
+    for item in remaining:
+        weak.append((SOURCE_RANK.get(item.origin or "chat", 9), item.rank, item.model_copy(
+            update={"score": round(item.score * AUTO_WEIGHT_WITH_MARKS),
+                    "confidence": "low" if item.confidence != "high" else "medium"})))
+    for order, (group, start, end, snapped) in enumerate(unconfirmed_voice):
+        if any(_overlaps(start, end, item) for _, _, item in weak):
+            continue  # Chat oder Lautstärke zeigen dieselbe Stelle schon.
+        reasons = [mark_reason(evidence, language) for evidence in group.evidence]
+        weak.append((UNCONFIRMED_VOICE_RANK, order, ClipCandidate(
+            rank=1, start_seconds=start, end_seconds=end,
+            anchor_seconds=min(max(group.anchor, start), end),
+            score=round(group.score * 100 * AUTO_WEIGHT_WITH_MARKS), confidence="low",
+            category="reaction", signals=["mark"], origin="voice", marks=group.evidence,
+            reasons=reasons,
+            vod_link=twitch_vod_link(twitch_video_id, start) if twitch_video_id else None,
+        )))
+    weak.sort(key=lambda entry: (entry[0], entry[1]))
     limit = max(settings.max_candidates, len(marked))
-    combined = (marked + weak)[:limit]
+    combined = (marked + [item for _, _, item in weak])[:limit]
     return [item.model_copy(update={"rank": rank}) for rank, item in enumerate(combined, 1)]
 
 
