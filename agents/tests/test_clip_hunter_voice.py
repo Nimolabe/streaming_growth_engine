@@ -184,7 +184,9 @@ def test_unconfirmed_voice_ranks_after_chat_reactions_and_before_audio():
     voice_at = [1000.0, 3000.0]  # 1000 s bestätigt der Chat, 3000 s nicht
     marks = [Mark(source="voice", kind="voice", at_seconds=at, strength=0.9, role="streamer")
              for at in voice_at]
-    candidates = [auto(1, 1005, "chat"), auto(2, 2000, "chat"), auto(3, 5000, "audio")]
+    # Die Lautstärke-Spitze bei 3005 s zeigt dieselbe Stelle wie die Stimme: sie weicht.
+    candidates = [auto(1, 1005, "chat"), auto(2, 2000, "chat"), auto(3, 5000, "audio"),
+                  auto(4, 3005, "audio")]
     result = combine(candidates, group_marks(marks, settings, 6000), settings)
     order = [(c.origin, round(c.anchor_seconds)) for c in result]
     assert order[0] == ("voice", 1000)

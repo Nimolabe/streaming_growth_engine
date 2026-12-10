@@ -146,8 +146,10 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
             update={"score": round(item.score * AUTO_WEIGHT_WITH_MARKS),
                     "confidence": "low" if item.confidence != "high" else "medium"})))
     for order, (group, start, end, snapped) in enumerate(unconfirmed_voice):
-        if any(_overlaps(start, end, item) for _, _, item in weak):
-            continue  # Chat oder Lautstärke zeigen dieselbe Stelle schon.
+        # Unbestätigt heißt: kein Chat an dieser Stelle. Eine Lautstärke-Spitze dort wird von
+        # der Stimme ersetzt (Stimme rangiert über der Lautstärke), nicht doppelt gezeigt.
+        weak = [entry for entry in weak
+                if entry[2].origin != "audio" or not _overlaps(start, end, entry[2])]
         reasons = [mark_reason(evidence, language) for evidence in group.evidence]
         weak.append((UNCONFIRMED_VOICE_RANK, order, ClipCandidate(
             rank=1, start_seconds=start, end_seconds=end,
