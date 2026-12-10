@@ -28,7 +28,7 @@ SOURCE_RANK: dict[str, int] = {"streamer_marker": 0, "viewer_clip": 1, "chat_com
                                "voice": 3, "chat": 4, "audio": 5}
 # Wertung (0–1) je Quelle: Untergrenze und Obergrenze. So bleibt die Rangfolge auch in den
 # Zahlen sichtbar (ein Stream-Marker hat immer mindestens 90).
-_SCORE_RANGE: dict[str, tuple[float, float]] = {
+SCORE_RANGE: dict[str, tuple[float, float]] = {
     "streamer_marker": (0.90, 1.00),
     "viewer_clip": (0.80, 0.89),
     "chat_command": (0.45, 0.79),
@@ -155,6 +155,10 @@ def chat_marks(log: ChatLog, settings: HuntSettings, vod_start: float,
 def mark_window(mark: Mark, settings: HuntSettings) -> tuple[float, float]:
     if mark.start_seconds is not None and mark.end_seconds is not None:
         return mark.start_seconds, mark.end_seconds
+    if mark.source == "voice":
+        # Die Stimme reagiert fast sofort – wie bei Chat und Lautstärke.
+        return (max(0.0, mark.at_seconds - settings.pre_roll_seconds),
+                mark.at_seconds + settings.post_roll_seconds)
     return (max(0.0, mark.at_seconds - settings.mark_before_seconds),
             mark.at_seconds + settings.mark_after_seconds)
 
@@ -265,7 +269,7 @@ def group_marks(marks: list[Mark], settings: HuntSettings,
         if duration is not None:
             end = min(end, duration)
             start = max(0.0, min(start, end - settings.min_clip_seconds))
-        low, high = _SCORE_RANGE.get(best, (0.3, 0.59))
+        low, high = SCORE_RANGE.get(best, (0.3, 0.59))
         strength = _source_strength(best, primary)
         # Bestätigung durch weitere Quellen hebt die Wertung leicht an.
         strength = min(1.0, strength + 0.15 * (len(by_source) - 1))

@@ -15,6 +15,7 @@ from .models import (
     HuntSettings,
     MarkSummary,
 )
+from .voice import Transcript, voice_marks, voice_moments
 
 
 def _alignment_note(language: str, used_recording_start: bool, offset: float) -> str | None:
@@ -39,15 +40,18 @@ def _alignment_note(language: str, used_recording_start: bool, offset: float) ->
 def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None,
          vod_start: float | None = None, settings: HuntSettings | None = None,
          twitch_video_id: str | None = None, marks: list[Mark] | None = None,
-         skipped_sources: list[str] | None = None) -> HuntResult:
+         skipped_sources: list[str] | None = None, transcript: Transcript | None = None,
+         levels: list[tuple[float, float]] | None = None) -> HuntResult:
     """Analysiert eine Aufnahme (Audio) und/oder einen Chat-Mitschnitt.
 
     Mit ``settings.marks`` (Standard) gilt die Strategie „Hybrid“: ``marks`` (Stream-Marker,
     Zuschauer-Clips) und Markier-Befehle aus dem Chat kommen zuerst, Chat-Reaktionen und
     Lautstärke danach. ``skipped_sources`` nennt übersprungene Quellen (z. B. ohne Anmeldung).
+    ``transcript`` (Whisper mit Wortzeiten) liefert Reaktionen in der Stimme des Streamers;
+    ``levels`` sind bereits gemessene Lautstärken der Aufnahme (spart eine zweite Messung).
     """
     settings = settings or HuntSettings()
-    if recording is None and chat_log is None and not marks:
+    if recording is None and chat_log is None and not marks and transcript is None:
         raise ValueError("Es wird eine Aufnahme, ein Chat-Mitschnitt oder beides benötigt.")
 
     duration: float | None = None
@@ -58,8 +62,9 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
         info = probe_media(recording)
         duration = info.duration_seconds
         if info.has_audio:
-            levels = audio_levels(recording, settings.audio_frame_seconds,
-                                  duration_hint=duration)
+            if levels is None:
+                levels = audio_levels(recording, settings.audio_frame_seconds,
+                                      duration_hint=duration)
             audio_frames = levels
             spikes = detect_spikes(levels, settings)
             audio_used = True
@@ -96,6 +101,10 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
             if chat_stats is not None:
                 chat_stats = chat_stats.model_copy(update={"clip_signals": sum(
                     1 for mark in from_chat if mark.kind in {"call", "link", "clip_command"})})
+        if transcript is not None:
+            all_marks += voice_marks(voice_moments(transcript, audio_frames,
+                                                   language=settings.language),
+                                     settings.language)
         if duration is None and all_marks:
             duration = max(mark.end_seconds or mark.at_seconds + settings.mark_after_seconds
                            for mark in all_marks)
