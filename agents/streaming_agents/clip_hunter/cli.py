@@ -8,6 +8,9 @@ Beispiele:
       --ai --transcribe --report bericht.html   # KI-Stufe, Standard: lokales Ollama
   python -m streaming_agents.clip_hunter viewer-clips --twitch-video 2345678901 --out clips.json
   python -m streaming_agents.clip_hunter evaluate --result ergebnis.json --viewer-clips clips.json
+  python -m streaming_agents.clip_hunter import-twitchdownloader chat.json --out chat.jsonl
+  python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 --chat chat.json \
+      --video audio.m4a          # Zuschauer-Clips von Twitch holen und Treffer messen
 """
 import argparse
 import json
@@ -21,8 +24,13 @@ from pydantic import TypeAdapter, ValidationError
 from .ai_stage import AiError, OpenAICompatibleModel, WhisperTranscriber, review_candidates
 from .audio_signal import MediaError
 from .benchmark import BenchmarkError, evaluate, load_lightor
-from .chat_log import ChatLogError, ChatLogWriter, read_chat_log
-from .evaluation import EvaluationReport, evaluate_against_viewer_clips
+from .chat_log import ChatLogError, ChatLogWriter
+from .evaluation import (
+    EvaluationReport,
+    TimeHitReport,
+    evaluate_against_viewer_clips,
+    evaluate_time_hits,
+)
 from .export import clip_bounds, export_candidates
 from .fusion import CATEGORY_LABELS, format_hms
 from .hunter import hunt
@@ -30,6 +38,7 @@ from .models import ChatLogHeader, HuntResult, HuntSettings
 from .report import render_report
 from .twitch_api import HelixClient, TwitchApiError, VideoInfo, ViewerClip, parse_video_id
 from .twitch_irc import ChannelNameError, TwitchChatRecorder, normalize_channel
+from .twitchdownloader import load_chat_file, read_twitchdownloader
 
 _CLIPS = TypeAdapter(list[ViewerClip])
 
@@ -134,7 +143,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     out = _new_file(args.out, args.overwrite) if args.out else None
     report_path = _new_file(args.report, args.overwrite) if args.report else None
     settings = _settings(args)
-    chat_log = read_chat_log(args.chat) if args.chat else None
+    chat_log = _read_chat(args.chat, args.bots) if args.chat else None
     if chat_log and chat_log.skipped_lines:
         _print(f"Hinweis: {chat_log.skipped_lines} unlesbare Zeilen im Chat-Mitschnitt übersprungen.")
 
@@ -143,6 +152,8 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     video: VideoInfo | None = None
     if args.twitch_video:
         video_id = parse_video_id(args.twitch_video)
+        if vod_start is None and chat_log is not None and _has_vod_start(chat_log):
+            vod_start = chat_log.header.started_at
         # Twitch nur fragen, wenn es nötig ist: Startzeit für den Chat oder Zuschauer-Clips.
         if (chat_log is not None and vod_start is None) or args.compare:
             video = HelixClient.from_env().get_video(video_id)
@@ -213,6 +224,15 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _read_chat(path: str, bots: str | None = None):
+    extra = [name.strip() for name in (bots or "").split(",") if name.strip()]
+    return load_chat_file(path, extra_bot_names=extra)
+
+
+def _has_vod_start(chat_log) -> bool:
+    return chat_log.header.source == "twitchdownloader"
+
+
 def _pct(value: float | None) -> str:
     return "–" if value is None else f"{round(value * 100)} %"
 
@@ -227,22 +247,104 @@ def cmd_viewer_clips(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_evaluate(args: argparse.Namespace) -> int:
+def _load_result(path: str) -> HuntResult:
     try:
-        raw = json.loads(Path(args.result).read_text(encoding="utf-8"))
-        result = HuntResult.model_validate(raw.get("result", raw))
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        return HuntResult.model_validate(raw.get("result", raw))
     except (OSError, json.JSONDecodeError, ValidationError, AttributeError) as exc:
-        raise CliError(f"{args.result} ist kein Clip-Hunter-Ergebnis.") from exc
-    evaluation = evaluate_against_viewer_clips(result.candidates, _load_clips(args.viewer_clips),
-                                               top_n=args.top, language=result.language)
-    _print(f"Community-Momente: {evaluation.community_moments} · Abdeckung "
-           f"{_pct(evaluation.coverage)} (nach Aufrufen {_pct(evaluation.view_weighted_coverage)})"
-           f" · Trefferquote Top {evaluation.top_n}: {_pct(evaluation.precision_at_n)}")
-    _print(evaluation.note)
+        raise CliError(f"{path} ist kein Clip-Hunter-Ergebnis.") from exc
+
+
+def _print_time_hits(report: TimeHitReport) -> None:
+    _print(f"\nZuschauer-Clips: {report.viewer_clips} ({report.community_moments} Momente) · "
+           f"Treffer = Kandidat höchstens {report.tolerance_seconds:.0f} s neben einem Clip")
+    _print(f"{'':>8}  {'Treffer':>9}  {'Quote':>6}  {'Momente gefunden':>17}  "
+           f"{'Zufall: Quote':>13}  {'Zufall: Momente':>15}")
+    for top in report.tops:
+        _print(f"{'Top ' + str(top.top_n):>8}  {top.hits:>4} / {top.candidates:<3} "
+               f"{_pct(top.precision):>6}  {top.covered_moments:>8} / {report.community_moments:<6}"
+               f"  {_pct(top.random_precision):>13}  {_pct(top.random_coverage):>15}")
+    _print(report.note)
+
+
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    if not args.result and not args.chat and not args.video:
+        raise CliError("Bitte --result oder --chat/--video angeben.")
+    if args.result and (args.chat or args.video):
+        raise CliError("Entweder --result oder --chat/--video angeben, nicht beides.")
+    if not args.viewer_clips and not args.twitch_video:
+        raise CliError("Bitte --twitch-video (Clips von Twitch) oder --viewer-clips angeben.")
+    if args.top < 1 or args.top > 50:
+        raise CliError("--top erlaubt 1 bis 50.")
+    video: VideoInfo | None = None
+    client: HelixClient | None = None
+    if args.twitch_video:
+        client = HelixClient.from_env()
+        video = client.get_video(args.twitch_video)
+        _print(f"VOD {video.id}: {video.duration_seconds // 60} Minuten")
+    if args.result:
+        result = _load_result(args.result)
+    else:
+        chat_log = _read_chat(args.chat, args.bots) if args.chat else None
+        vod_start = None
+        if chat_log is not None:
+            vod_start = (chat_log.header.started_at if _has_vod_start(chat_log)
+                         else video.started_at if video else None)
+        settings = HuntSettings(language=args.lang, max_candidates=max(15, args.top),
+                                chat_clip_signals=not args.without_clip_signals)
+        _print("Analysiere … (lange VODs brauchen einige Minuten)")
+        result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
+                      settings=settings, twitch_video_id=video.id if video else None)
+    if args.viewer_clips:
+        clips = _load_clips(args.viewer_clips)
+    else:
+        clips = client.get_viewer_clips(video)
+    duration = (video.duration_seconds if video else result.duration_seconds) or max(
+        [clip.vod_offset + clip.duration for clip in clips] + [1.0])
+    tops = tuple(sorted({args.top, 15} if args.top <= 15 else {10, args.top}))
+    report = evaluate_time_hits(result.candidates, clips, duration, tops=tops,
+                                tolerance=args.tolerance, language=result.language)
+    _print_time_hits(report)
+    evaluation = evaluate_against_viewer_clips(result.candidates, clips, top_n=args.top,
+                                               language=result.language)
+    _print(f"Überlappung der Clip-Fenster: Abdeckung {_pct(evaluation.coverage)} (nach Aufrufen "
+           f"{_pct(evaluation.view_weighted_coverage)}) · Trefferquote Top {evaluation.top_n}: "
+           f"{_pct(evaluation.precision_at_n)}")
+    if args.out:
+        target = _new_file(args.out, args.overwrite)
+        payload = {"result": json.loads(result.model_dump_json()),
+                   "time_hits": json.loads(report.model_dump_json()),
+                   "evaluation": json.loads(evaluation.model_dump_json())}
+        target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                          encoding="utf-8")
+        _print(f"Ergebnis gespeichert: {target}")
     if args.report:
         target = _new_file(args.report, args.overwrite)
         target.write_text(render_report(result, evaluation=evaluation), encoding="utf-8")
         _print(f"Bericht gespeichert: {target}")
+    return 0
+
+
+def cmd_import_twitchdownloader(args: argparse.Namespace) -> int:
+    target = _new_file(args.out, args.overwrite)
+    extra = [name.strip() for name in (args.bots or "").split(",") if name.strip()]
+    log = read_twitchdownloader(args.source, extra_bot_names=extra)
+    with ChatLogWriter(target, log.header, overwrite=True) as writer:
+        for message in log.messages:
+            writer.write(message)
+    kinds: dict[str, int] = {}
+    for message in log.messages:
+        if message.kind != "message":
+            kinds[message.kind] = kinds.get(message.kind, 0) + 1
+    labels = {"sub": "Abos", "gift": "Geschenk-Abos", "raid": "Raids", "cheer": "Bits",
+              "announcement": "Ankündigungen", "event": "sonstige Ereignisse"}
+    alerts = ", ".join(f"{count} {labels.get(kind, kind)}" for kind, count in
+                       sorted(kinds.items())) or "keine"
+    _print(f"{len(log.messages)} Nachrichten von #{log.header.channel} übernommen → {target}")
+    _print(f"Erkannte Alarme: {alerts} · Bot-Nachrichten: "
+           f"{sum(message.bot for message in log.messages)} · Nutzernamen pseudonymisiert.")
+    if log.skipped_lines:
+        _print(f"Hinweis: {log.skipped_lines} unlesbare Einträge übersprungen.")
     return 0
 
 
@@ -279,7 +381,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     analyze = sub.add_parser("analyze", help="VOD und/oder Chat auswerten")
     analyze.add_argument("--video", help="Eigene Aufnahme/VOD-Datei (mp4, mkv, …) oder Audiodatei")
-    analyze.add_argument("--chat", help="Chat-Mitschnitt (.jsonl) von record-chat")
+    analyze.add_argument("--chat", help="Chat: Mitschnitt (.jsonl) von record-chat oder "
+                                        "TwitchDownloader-Datei (.json)")
+    analyze.add_argument("--bots", help="Weitere Bot-Namen (nur TwitchDownloader), kommagetrennt")
     analyze.add_argument("--twitch-video", help="Twitch-VOD-ID oder -Link (für Startzeit und Links)")
     analyze.add_argument("--vod-start", help="Startzeit des VODs, z. B. 2026-11-14T18:00:05+01:00")
     analyze.add_argument("--chat-offset", type=float, default=0.0,
@@ -314,13 +418,35 @@ def build_parser() -> argparse.ArgumentParser:
     clips.add_argument("--overwrite", action="store_true")
     clips.set_defaults(handler=cmd_viewer_clips)
 
-    evaluate = sub.add_parser("evaluate", help="Gespeichertes Ergebnis mit Zuschauer-Clips messen")
-    evaluate.add_argument("--result", required=True)
-    evaluate.add_argument("--viewer-clips", required=True)
+    evaluate = sub.add_parser(
+        "evaluate", help="Kandidaten mit Zuschauer-Clips messen (Treffer ±30 s, Zufallsvergleich)")
+    evaluate.add_argument("--twitch-video",
+                          help="Twitch-VOD-ID oder -Link: Zuschauer-Clips von Twitch holen")
+    evaluate.add_argument("--viewer-clips", help="… oder Zuschauer-Clips aus einer Datei (.json)")
+    evaluate.add_argument("--result", help="Gespeichertes Ergebnis von analyze --out")
+    evaluate.add_argument("--chat", help="… oder neu auswerten: Chat (.jsonl oder "
+                                         "TwitchDownloader-.json)")
+    evaluate.add_argument("--video", help="… und/oder Aufnahme/Audiodatei")
+    evaluate.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
     evaluate.add_argument("--top", type=int, default=10)
+    evaluate.add_argument("--tolerance", type=float, default=30.0,
+                          help="Sekunden Abstand, die noch als Treffer zählen (Standard 30)")
+    evaluate.add_argument("--without-clip-signals", action="store_true",
+                          help="Clip-Links, !clip und „clip it“ nicht nutzen (ehrlicher Vergleich, "
+                               "weil gepostete Clips oft genau die Zuschauer-Clips sind)")
+    evaluate.add_argument("--lang", choices=["de", "en"], default="de")
+    evaluate.add_argument("--out", help="Ergebnis und Messung als JSON speichern")
     evaluate.add_argument("--report")
     evaluate.add_argument("--overwrite", action="store_true")
     evaluate.set_defaults(handler=cmd_evaluate)
+
+    tdl = sub.add_parser("import-twitchdownloader",
+                         help="Chat-Datei (JSON) aus TwitchDownloader in einen Mitschnitt umwandeln")
+    tdl.add_argument("source", help="Chat-Datei von TwitchDownloader (.json oder .json.gz)")
+    tdl.add_argument("--out", required=True, help="Zieldatei, z. B. chat.jsonl")
+    tdl.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
+    tdl.add_argument("--overwrite", action="store_true")
+    tdl.set_defaults(handler=cmd_import_twitchdownloader)
 
     bench = sub.add_parser("benchmark",
                            help="Chat-Erkennung an echten Streams messen (LIGHTOR-Datensatz)")

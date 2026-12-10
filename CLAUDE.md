@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 06.12.2026 (nach dem Merge von #52–#54, PR „Streamer der Woche als Event“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 09.12.2026 (nach dem Merge von #55, PR „Clip Hunter für kleine Streams“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -159,7 +159,11 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
   `.[whisper]`).
 - CI: `.github/workflows/agents-tests.yml` (bei Änderungen unter `agents/`); manuell mit
   Eingabe `enable_video_tests` auch die ffmpeg-Video-Tests.
-- Module: `clip_hunter/` (Clip Hunter v4), `category_check/`, `content_strategist/`
+- Module: `clip_hunter/` (Clip Hunter v4; seit dem PR „Clip Hunter für kleine Streams“ mit
+  `twitchdownloader.py` für Chat-Dateien aus TwitchDownloader, inhaltsbasierter Erkennung für
+  kleine Chats, Fehlalarm-Filter `noise_kind()` und Clip-Signalen in `reactions.py`, Messung
+  `evaluate --twitch-video` mit Treffern ±30 s und Zufallsvergleich in `evaluation.py`),
+  `category_check/`, `content_strategist/`
   (Content Strategist Variante A seit #30, ersetzt v2/v3: `genres.py` mit 9 Genres,
   `formats.py` mit Formaten pro Genre, `planner.py` für den Wochenplan mit Zeitbudget und
   Kategorie-Check-Uhrzeiten, `titles.py` für Titel im Stil echter Twitch-Titel,
@@ -225,6 +229,7 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 | #52 | Impressum und Datenschutz: `impressum.html`, `datenschutz.html`, `js/legal-config.js` (Angaben noch Platzhalter), Footer-Links, Schalter „Streamer der Woche“ (`sotwOptIn`), Admin-Seite nur mit Zustimmung, „Konto löschen“ |
 | #53 | Dependabot: `actions/checkout` 4 → 7 |
 | #54 | Startseite: „Kostenlos registrieren“ nur für Abgemeldete |
+| #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
 #1–#20 gemergt bis 17.11.2026, #21–#27 bis 22.11.2026, #28–#29 am 23.11.2026, #30–#32 am
@@ -235,10 +240,12 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Streamer der Woche als Event** (Branch `feature/streamer-der-woche-event`): Bereich auf der
-  Startseite immer sichtbar mit Event-Karte, Countdown (Montag 06:00 deutscher Zeit), 3 Schritten
-  mit eigenem Stand und früheren Gewinnern; Hero-Link, Community-Banner, Profil-Karte,
-  Sprungmarken, Datenschutzerklärung ergänzt. Kein neuer Datenbank-Bereich, keine Regeländerung.
+- **Clip Hunter für kleine Streams** (Branch `fix/clip-hunter-kleine-streams`, Schritt A ohne
+  Stimm-Analyse): Import von TwitchDownloader-Chat (JSON, Abos/Geschenke/Raids/Bits als Alarm),
+  Fehlalarm-Filter (Stream-Start, Begrüßungen, „bless“, Technik, Dank für Abos, Bot-Antworten),
+  Bewertung ohne Kappung und Gleichstände, Audio-Schwelle pro VOD, Inhalt statt Menge bei
+  kleinen Chats, Clip-Signale („clip it“, `!clip`, Clip-Links), `evaluate --twitch-video`.
+  Nur Python (`agents/`), keine Website-Änderung, kein Datenbank-Bereich.
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
   `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
   rechtlich prüfen lassen.
@@ -397,9 +404,13 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   Impressums-Service), Texte von einer fachkundigen Person prüfen lassen, in der Firebase-Konsole
   die Datenverarbeitungsbedingungen von Google bestätigen.
 - ✅ **Twitch-Entwickler-App** angelegt; Client-ID und Secret liegen als Umgebungsvariablen
-  vor. Der Kategorie-Check wurde am 26.11.2026 echt getestet. Offen: den
-  Clip-Hunter-Abgleich (VOD-Startzeit, Zuschauer-Clips) echt testen und `watch` über mehrere
+  vor. Der Kategorie-Check wurde am 26.11.2026 echt getestet, der Clip-Hunter-Abgleich
+  (Get Videos, Get Clips mit `vod_offset`) am 09.12.2026. Offen: `watch` über mehrere
   Tage laufen lassen, damit „beste Zeiten“ echte Daten bekommen.
+- **Clip Hunter mit Ton nachmessen** (nach dem PR „Clip Hunter für kleine Streams“): die
+  beiden Test-VODs lokal mit Audio (`.m4a` aus TwitchDownloader) und Chat-JSON auswerten,
+  `evaluate --twitch-video … --chat … --video …` laufen lassen und die 5 bewerteten
+  Audio-Stellen prüfen. In der Cloud-Umgebung ließ sich der Ton nicht laden.
 - **KI-Stufe testen:** Ollama installieren, `ollama pull qwen2.5:7b`, dann
   `python -m streaming_agents.clip_hunter analyze --video vod.mp4 --chat chat.jsonl --ai --transcribe --report bericht.html`.
 - **Entscheidungen:** Hosting für Schritt 4; Modell und Budget für einen gehosteten KI-Anbieter.
@@ -418,8 +429,11 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   (am 26.11.2026 nur einzelne Messungen um etwa 12 Uhr Ortszeit). `measure`, `suggest`,
   `report` und der Content Strategist mit echten Messungen sind seit dem 26.11.2026 echt
   getestet.
-- Clip-Hunter-Abgleich mit der echten Twitch-API.
-- Audio-Spitzen des Clip Hunters an echten VODs.
+- Audio-Spitzen des Clip Hunters an echten VODs, also auch die neue Audio-Bewertung (stetig,
+  Schwelle pro VOD, gedämpft bei kleinem Chat) – nur mit nachgebauten Daten getestet. Die
+  Messung vom 09.12.2026 an 9 kleinen VODs war **nur Chat**.
+- TwitchDownloader: Import mit echten Dateien (CLI 1.56.6, Linux, aus dem Quelltext gebaut)
+  geprüft; die Windows-App selbst nicht. Systemtexte (Abos, Raids) nur auf Englisch gesehen.
 
 ---
 
@@ -433,6 +447,10 @@ python -m pytest -q
 # Clip Hunter gegen LIGHTOR (Datensatz separat klonen, NICHT committen):
 #   git clone https://github.com/sfu-db/Lightor_Exp
 #   python -m streaming_agents.clip_hunter benchmark --lightor <Pfad>/Lightor_Exp --game all --split test
+# Clip Hunter an kleinen VODs mit Zuschauer-Clips (TWITCH_CLIENT_ID/-SECRET nötig, Chat per
+# TwitchDownloader, Dateien NICHT committen):
+#   python -m streaming_agents.clip_hunter evaluate --twitch-video <ID> --chat chat.json [--video audio.m4a]
+#   … dasselbe mit --without-clip-signals (ehrlicher Vergleich)
 ```
 
 Content Strategist für die Website (nach jeder Änderung an Inhalten oder Planer, aus `agents/`):
@@ -614,6 +632,23 @@ Prüfliste für Website-Änderungen:
     Spezifität stehen, sonst gewinnt die Grundregel (passiert bei den Schritten der Profil-Karte).
     Daten-Attribute nicht doppelt belegen: `data-sotw-past` ist der Container der früheren
     Gewinner, die Links tragen `data-sotw-week`.
+33. Clip Hunter bei kleinen Chats (1–5 Chatter pro Minute, Messung 09.12.2026): Der Chat
+    reagiert dort vor allem auf Abos/Geschenke, Stream-Start, Begrüßungen, Niesen („bless“)
+    und Befehle – das sind Fehlalarme (`noise_kind()` in `reactions.py`, Alarm-Nähe in
+    `chat_signal.py`). Viele verschiedene Chatter gleichzeitig gibt es kaum; darum zählt bei
+    unter 10 Chattern/Min. der *Inhalt* (`_content_moments`), nicht die Menge. Lautstärke ist
+    in Shootern ständig hoch: nie bei einem festen dB-Wert kappen (sonst Gleichstände und
+    Sortierung nach Uhrzeit), Spitzen pro VOD begrenzen (`audio_max_spikes_per_hour`).
+    Änderungen immer zweifach prüfen: `benchmark` (LIGHTOR, große Chats, darf nicht schlechter
+    werden) und `evaluate --twitch-video` an kleinen VODs **mit und ohne**
+    `--without-clip-signals` – gepostete Clip-Links *sind* oft die Zuschauer-Clips, an denen
+    gemessen wird (zirkulär). Nicht an einzelne bewertete Stellen anpassen.
+34. TwitchDownloader-JSON (Format 1.4): Abos, Geschenk-Abos, Raids und Watch-Streaks stehen als
+    **Text** im Kommentar („… subscribed with Prime“, „… is gifting 5 Tier 1 Subs“,
+    „22 raiders from … have joined!“), nicht als Feld; Bits in `bits_spent`. Erkennung nur,
+    wenn der Absender in den ersten Wörtern steht. Die Dateien enthalten Klarnamen: nur
+    pseudonymisiert weiterverarbeiten, nie committen (auch keine Chat-, Ton- oder Clipdaten
+    Dritter); im Repo nur `agents/tests/data/twitchdownloader_beispiel.json` (synthetisch).
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
@@ -648,6 +683,14 @@ Prüfwerkzeugen umsetzen.**
   - Bewertung aus der Clip-Hunter-Wertung plus Stimmen der Community.
   - Der Clip wird nur als Link gezeigt (TikTok, YouTube oder Twitch), kein eigenes Hosting.
   - Vorteil für Mitglieder: den Clip Hunter gratis testen.
+
+- **Clip Hunter Schritt B: Stimme des Streamers (Whisper) als Hauptsignal** (Anlass: Messung
+  vom 09.12.2026 – bei kleinen Chats ist der Chat ohne Clip-Signale nur etwa doppelt so gut wie
+  Zufall, Lautstärke in Shootern fast wertlos). Ideen: lokal transkribieren (faster-whisper),
+  Lachen, Schreie, Ausrufe („no way“, „what“, Flüche) und Sprechtempo/Tonhöhe des Streamers
+  bewerten, Stimme vom Spielton trennen; messen mit `evaluate --twitch-video` an denselben
+  9 VODs (IDs im PR „Clip Hunter für kleine Streams“), Ziel deutlich über 13 % Momente in den
+  Top 15 ohne Clip-Signale.
 
 **Weitere Ideen:**
 

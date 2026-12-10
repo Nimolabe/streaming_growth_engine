@@ -1,0 +1,674 @@
+{
+ "FileInfo": {
+  "Version": {
+   "Major": 1,
+   "Minor": 4,
+   "Patch": 0
+  },
+  "CreatedAt": "2026-12-09T12:00:00+00:00",
+  "UpdatedAt": "0001-01-01T00:00:00"
+ },
+ "streamer": {
+  "name": "Testkanal",
+  "login": "testkanal",
+  "id": 1000
+ },
+ "clipper": null,
+ "video": {
+  "title": "Synthetischer Teststream",
+  "description": null,
+  "id": "1234567890",
+  "created_at": "2026-12-06T18:00:00Z",
+  "start": 0,
+  "end": 3600,
+  "length": 3600,
+  "viewCount": 10,
+  "game": "Testspiel",
+  "chapters": []
+ },
+ "comments": [
+  {
+   "_id": "00000000-0000-0000-0000-000000000000",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 12,
+   "commenter": {
+    "display_name": "Zuschauer_A",
+    "_id": "2001",
+    "name": "zuschauer_a",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "hi",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "hi",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000001",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 20,
+   "commenter": {
+    "display_name": "Testkanal",
+    "_id": "1000",
+    "name": "testkanal",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "willkommen im stream",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "willkommen im stream",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "broadcaster",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000002",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 35,
+   "commenter": {
+    "display_name": "Zuschauer_B",
+    "_id": "2002",
+    "name": "zuschauer_b",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "we can hear you now",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "we can hear you now",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000003",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 900,
+   "commenter": {
+    "display_name": "Zuschauer_C",
+    "_id": "2003",
+    "name": "zuschauer_c",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Zuschauer_C subscribed with Prime. They've subscribed for 3 months!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Zuschauer_C subscribed with Prime. They've subscribed for 3 months!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "premium",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000004",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 905,
+   "commenter": {
+    "display_name": "Zuschauer_A",
+    "_id": "2001",
+    "name": "zuschauer_a",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "@Zuschauer_C thanks for the sub",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "@Zuschauer_C thanks for the sub",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000005",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 1500,
+   "commenter": {
+    "display_name": "Zuschauer_D",
+    "_id": "2004",
+    "name": "zuschauer_d",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Zuschauer_D is gifting 2 Tier 1 Subs to Testkanal's community! They've gifted a total of 2 in the channel!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Zuschauer_D is gifting 2 Tier 1 Subs to Testkanal's community! They've gifted a total of 2 in the channel!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000006",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 1501,
+   "commenter": {
+    "display_name": "Zuschauer_D",
+    "_id": "2004",
+    "name": "zuschauer_d",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Zuschauer_D gifted a Tier 1 sub to Zuschauer_E!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Zuschauer_D gifted a Tier 1 sub to Zuschauer_E!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000007",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 1501,
+   "commenter": {
+    "display_name": "Zuschauer_D",
+    "_id": "2004",
+    "name": "zuschauer_d",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Zuschauer_D gifted a Tier 1 sub to Zuschauer_F!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Zuschauer_D gifted a Tier 1 sub to Zuschauer_F!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000008",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 1530.5,
+   "commenter": {
+    "display_name": "Zuschauer_E",
+    "_id": "2005",
+    "name": "zuschauer_e",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Thanks for the gift sub!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Thanks for the gift sub!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000009",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 2100,
+   "commenter": {
+    "display_name": "Fremdkanal",
+    "_id": "3001",
+    "name": "fremdkanal",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "12 raiders from Fremdkanal have joined!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "12 raiders from Fremdkanal have joined!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000010",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 2400,
+   "commenter": {
+    "display_name": "Zuschauer_B",
+    "_id": "2002",
+    "name": "zuschauer_b",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "ShowLove5 gutes spiel",
+    "bits_spent": 5,
+    "fragments": [
+     {
+      "text": "ShowLove5 gutes spiel",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000011",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 2600,
+   "commenter": {
+    "display_name": "Zuschauer_F",
+    "_id": "2006",
+    "name": "zuschauer_f",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Zuschauer_F watched 10 consecutive streams and sparked a watch streak!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Zuschauer_F watched 10 consecutive streams and sparked a watch streak!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000012",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 2700,
+   "commenter": {
+    "display_name": "Zuschauer_A",
+    "_id": "2001",
+    "name": "zuschauer_a",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "lol gifted a sub to me in my dreams",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "lol gifted a sub to me in my dreams",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000013",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3000,
+   "commenter": {
+    "display_name": "Zuschauer_B",
+    "_id": "2002",
+    "name": "zuschauer_b",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "LMFAOOOO",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "LMFAOOOO",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "subscriber",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000014",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3002,
+   "commenter": {
+    "display_name": "Zuschauer_C",
+    "_id": "2003",
+    "name": "zuschauer_c",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "testkaHAHAHA testkaHAHAHA",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "testkaHAHAHA testkaHAHAHA",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "founder",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000015",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3004,
+   "commenter": {
+    "display_name": "Zuschauer_A",
+    "_id": "2001",
+    "name": "zuschauer_a",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "clip it",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "clip it",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "moderator",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000016",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3050,
+   "commenter": {
+    "display_name": "Nightbot",
+    "_id": "4001",
+    "name": "nightbot",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "Folgt auf Discord!",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "Folgt auf Discord!",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "moderator",
+      "version": "1"
+     },
+     {
+      "_id": "bot-badge",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000017",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3060,
+   "commenter": {
+    "display_name": "Hilfsbot",
+    "_id": "4002",
+    "name": "hilfsbot",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "!so Fremdkanal",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "!so Fremdkanal",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [
+     {
+      "_id": "bot-badge",
+      "version": "1"
+     }
+    ],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000018",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3100,
+   "commenter": {
+    "display_name": "Zuschauer_C",
+    "_id": "2003",
+    "name": "zuschauer_c",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "https://www.twitch.tv/testkanal/clip/BeispielClipName-abc123",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "https://www.twitch.tv/testkanal/clip/BeispielClipName-abc123",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": []
+   }
+  },
+  {
+   "_id": "00000000-0000-0000-0000-000000000019",
+   "created_at": "",
+   "channel_id": "1000",
+   "content_type": "video",
+   "content_id": "1234567890",
+   "content_offset_seconds": 3200,
+   "commenter": {
+    "display_name": "Zuschauer_G",
+    "_id": "2007",
+    "name": "zuschauer_g",
+    "bio": null,
+    "created_at": "2020-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "logo": ""
+   },
+   "message": {
+    "body": "",
+    "bits_spent": 0,
+    "fragments": [
+     {
+      "text": "",
+      "emoticon": null
+     }
+    ],
+    "user_badges": [],
+    "user_color": "#FFFFFF",
+    "emoticons": [],
+    "user_notice_params": {
+     "msg-id": "resub"
+    }
+   }
+  }
+ ],
+ "embeddedData": null
+}
