@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 09.12.2026 (nach dem Merge von #55, PR „Clip Hunter für kleine Streams“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 10.12.2026 (nach dem Merge von #56, PR „Clip Hunter: Markierungen als Hauptsignal“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -162,7 +162,11 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 - Module: `clip_hunter/` (Clip Hunter v4; seit dem PR „Clip Hunter für kleine Streams“ mit
   `twitchdownloader.py` für Chat-Dateien aus TwitchDownloader, inhaltsbasierter Erkennung für
   kleine Chats, Fehlalarm-Filter `noise_kind()` und Clip-Signalen in `reactions.py`, Messung
-  `evaluate --twitch-video` mit Treffern ±30 s und Zufallsvergleich in `evaluation.py`),
+  `evaluate --twitch-video` mit Treffern ±30 s und Zufallsvergleich in `evaluation.py`; seit dem
+  PR „Markierungen als Hauptsignal“ Strategie **„Hybrid“**: `markers.py` (Markierungen,
+  Rangfolge, Zusammenfassen, Schnittfenster), `hybrid.py` (markierte Stellen zuerst, Chat/Audio
+  danach), `twitch_auth.py` (Device Code Flow, Get Stream Markers, Anmeldung optional im
+  Nutzerordner), CLI `twitch-login`, `twitch-logout`, `markers`, `cut-marks`),
   `category_check/`, `content_strategist/`
   (Content Strategist Variante A seit #30, ersetzt v2/v3: `genres.py` mit 9 Genres,
   `formats.py` mit Formaten pro Genre, `planner.py` für den Wochenplan mit Zeitbudget und
@@ -229,6 +233,7 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 | #52 | Impressum und Datenschutz: `impressum.html`, `datenschutz.html`, `js/legal-config.js` (Angaben noch Platzhalter), Footer-Links, Schalter „Streamer der Woche“ (`sotwOptIn`), Admin-Seite nur mit Zustimmung, „Konto löschen“ |
 | #53 | Dependabot: `actions/checkout` 4 → 7 |
 | #54 | Startseite: „Kostenlos registrieren“ nur für Abgemeldete |
+| #56 | Clip Hunter für kleine Streams: TwitchDownloader-Import, Fehlalarm-Filter, Bewertung ohne Gleichstände, Inhalt statt Menge bei kleinen Chats, Clip-Signale, `evaluate --twitch-video` |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
@@ -240,12 +245,13 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Clip Hunter für kleine Streams** (Branch `fix/clip-hunter-kleine-streams`, Schritt A ohne
-  Stimm-Analyse): Import von TwitchDownloader-Chat (JSON, Abos/Geschenke/Raids/Bits als Alarm),
-  Fehlalarm-Filter (Stream-Start, Begrüßungen, „bless“, Technik, Dank für Abos, Bot-Antworten),
-  Bewertung ohne Kappung und Gleichstände, Audio-Schwelle pro VOD, Inhalt statt Menge bei
-  kleinen Chats, Clip-Signale („clip it“, `!clip`, Clip-Links), `evaluate --twitch-video`.
-  Nur Python (`agents/`), keine Website-Änderung, kein Datenbank-Bereich.
+- **Clip Hunter: Markierungen als Hauptsignal** (Branch `feature/clip-hunter-markierungen`,
+  Teil 1 der Strategie „Hybrid“): Stream-Marker des Streamers (Device Code Flow, Nutzer-Token
+  nur im Speicher oder auf Wunsch im Nutzerordner), Zuschauer-Clips und Markier-Befehle im Chat
+  als Hauptsignal mit Rangfolge, Zusammenfassen, Schnittfenster 45 s/10 s, Herkunft in Bericht
+  und Export, `cut-marks`, `evaluate` nach Herkunft. Nur Python (`agents/`), keine
+  Website-Änderung, kein Datenbank-Bereich. Teil 2 (Stimme des Streamers, Branch
+  `feature/clip-hunter-stimme`) baut darauf auf.
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
   `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
   rechtlich prüfen lassen.
@@ -411,6 +417,12 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   beiden Test-VODs lokal mit Audio (`.m4a` aus TwitchDownloader) und Chat-JSON auswerten,
   `evaluate --twitch-video … --chat … --video …` laufen lassen und die 5 bewerteten
   Audio-Stellen prüfen. In der Cloud-Umgebung ließ sich der Ton nicht laden.
+- **Eigene Stream-Marker testen** (nach dem PR „Markierungen als Hauptsignal“): in der
+  Twitch-Entwicklerkonsole eine App vom Typ **„Öffentlich“** anlegen (Device Code Flow ohne
+  Secret), Client-ID als `SGE_TWITCH_DEVICE_CLIENT_ID` setzen, `twitch-login --save`, in einem
+  eigenen Stream ein paar Marker setzen (`/marker` oder „Add Stream Marker“) und
+  `analyze --twitch-video …` bzw. `cut-marks` laufen lassen. Ging in der Cloud nicht (keine
+  eigene Anmeldung).
 - **KI-Stufe testen:** Ollama installieren, `ollama pull qwen2.5:7b`, dann
   `python -m streaming_agents.clip_hunter analyze --video vod.mp4 --chat chat.jsonl --ai --transcribe --report bericht.html`.
 - **Entscheidungen:** Hosting für Schritt 4; Modell und Budget für einen gehosteten KI-Anbieter.
@@ -432,6 +444,9 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
 - Audio-Spitzen des Clip Hunters an echten VODs, also auch die neue Audio-Bewertung (stetig,
   Schwelle pro VOD, gedämpft bei kleinem Chat) – nur mit nachgebauten Daten getestet. Die
   Messung vom 09.12.2026 an 9 kleinen VODs war **nur Chat**.
+- Stream-Marker und Device Code Flow nur mit nachgebauter Twitch-API getestet (keine echte
+  Anmeldung, Marker fremder Kanäle sind nicht abrufbar). Echt getestet: Get Videos/Get Clips
+  und die Chat-Markierungen an 9 kleinen VODs (nur Chat).
 - TwitchDownloader: Import mit echten Dateien (CLI 1.56.6, Linux, aus dem Quelltext gebaut)
   geprüft; die Windows-App selbst nicht. Systemtexte (Abos, Raids) nur auf Englisch gesehen.
 
@@ -649,6 +664,15 @@ Prüfliste für Website-Änderungen:
     wenn der Absender in den ersten Wörtern steht. Die Dateien enthalten Klarnamen: nur
     pseudonymisiert weiterverarbeiten, nie committen (auch keine Chat-, Ton- oder Clipdaten
     Dritter); im Repo nur `agents/tests/data/twitchdownloader_beispiel.json` (synthetisch).
+35. Clip Hunter „Hybrid“: Zuschauer-Clips sind Messlatte **und** mögliche Quelle. `evaluate`
+    und `analyze --compare` nutzen sie deshalb nie als Markierung (nur mit
+    `--marks-from-viewer-clips`, Ergebnis dann „zirkulär“). Stream-Marker lesen braucht ein
+    **Nutzer-Token** (`user:read:broadcast`, nur eigener Kanal oder Editor) – nie ein App-Token
+    versuchen. Device Code Flow nur mit einer Twitch-App vom Typ „Öffentlich“; Fehler beim
+    Abholen stehen in `message` (`authorization_pending`, `invalid device code`), nicht in
+    `error`. Erneuerungs-Tokens öffentlicher Clients gelten nur **einmal** – nach jedem Erneuern
+    sofort das neue speichern. `/marker` steht nicht im Chat-Mitschnitt (Befehl an Twitch).
+    Die Twitch-Hilfe (help.twitch.tv) ist eine JavaScript-Seite: nur im Browser lesbar.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
@@ -691,6 +715,11 @@ Prüfwerkzeugen umsetzen.**
   bewerten, Stimme vom Spielton trennen; messen mit `evaluate --twitch-video` an denselben
   9 VODs (IDs im PR „Clip Hunter für kleine Streams“), Ziel deutlich über 13 % Momente in den
   Top 15 ohne Clip-Signale.
+
+- **Kleine Hilfe auf der Website: „Marker setzen“** (Guide-Abschnitt; nur notiert am
+  10.12.2026, nicht bauen ohne Auftrag): kurz erklären, wie man während des Streams einen
+  Stream-Marker setzt (Stream Manager „Add Stream Marker“, `/marker`), warum das dem Clip Hunter
+  am meisten hilft, und „Taste drücken, wenn was passiert“. Quelle: offizielle Twitch-Hilfe.
 
 **Weitere Ideen:**
 

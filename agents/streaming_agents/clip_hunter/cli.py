@@ -11,6 +11,9 @@ Beispiele:
   python -m streaming_agents.clip_hunter import-twitchdownloader chat.json --out chat.jsonl
   python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 --chat chat.json \
       --video audio.m4a          # Zuschauer-Clips von Twitch holen und Treffer messen
+  python -m streaming_agents.clip_hunter twitch-login --save   # für eigene Stream-Marker
+  python -m streaming_agents.clip_hunter cut-marks --video vod.mp4 --twitch-video 2345678901 \
+      --chat chat.json --out-dir clips --vertical   # alle Markierungen direkt schneiden
 """
 import argparse
 import json
@@ -34,9 +37,22 @@ from .evaluation import (
 from .export import clip_bounds, export_candidates
 from .fusion import CATEGORY_LABELS, format_hms
 from .hunter import hunt
+from .hybrid import origin_label
+from .markers import Mark, marks_from_stream_markers, marks_from_viewer_clips
 from .models import ChatLogHeader, HuntResult, HuntSettings
 from .report import render_report
 from .twitch_api import HelixClient, TwitchApiError, VideoInfo, ViewerClip, parse_video_id
+from .twitch_auth import (
+    TwitchLoginRequired,
+    TwitchUserAuth,
+    UserToken,
+    delete_login,
+    device_client_id,
+    login_file,
+    read_login,
+    save_login,
+    saved_token,
+)
 from .twitch_irc import ChannelNameError, TwitchChatRecorder, normalize_channel
 from .twitchdownloader import load_chat_file, read_twitchdownloader
 
@@ -93,6 +109,12 @@ def _settings(args: argparse.Namespace) -> HuntSettings:
         values["pre_roll_seconds"] = args.pre_roll
     if args.post_roll is not None:
         values["post_roll_seconds"] = args.post_roll
+    if getattr(args, "no_marks", False):
+        values["marks"] = False
+    if getattr(args, "mark_before", None) is not None:
+        values["mark_before_seconds"] = args.mark_before
+    if getattr(args, "mark_after", None) is not None:
+        values["mark_after_seconds"] = args.mark_after
     return HuntSettings(**values)
 
 
@@ -101,6 +123,64 @@ def _load_clips(path: str) -> list[ViewerClip]:
         return _CLIPS.validate_json(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValidationError) as exc:
         raise CliError(f"Zuschauer-Clips aus {path} konnten nicht gelesen werden.") from exc
+
+
+_ORIGIN_SHORT = {"streamer_marker": "Stream-Marker", "viewer_clip": "Zuschauer-Clips",
+                 "chat_command": "Markierungen im Chat", "voice": "Stimme"}
+
+
+def _interactive_login(auth: TwitchUserAuth) -> UserToken:
+    code = auth.start()
+    _print(f"Twitch-Anmeldung: Öffne {code.verification_uri} im Browser und bestätige den "
+           f"Code {code.user_code} (gültig {code.expires_in // 60} Minuten).")
+    _print("Warte auf die Bestätigung … (Abbrechen mit Strg+C)")
+    return auth.validate(auth.wait_for_token(code))
+
+
+def _streamer_marks(video_id: str, *, login: bool) -> tuple[list[Mark], str | None]:
+    """Stream-Marker des Streamers – ohne Anmeldung freundlich überspringen."""
+    try:
+        auth = TwitchUserAuth(device_client_id())
+        token = _interactive_login(auth) if login else saved_token(auth)
+        markers = auth.get_stream_markers(token, video_id)
+    except TwitchLoginRequired as exc:
+        return [], (f"Stream-Marker ({exc} Mit „twitch-login --save“ einmal anmelden oder "
+                    "--login angeben.)")
+    except TwitchApiError as exc:
+        return [], f"Stream-Marker ({exc})"
+    marks = marks_from_stream_markers(markers)
+    _print(f"Stream-Marker von Twitch: {len(marks)}")
+    return marks, None
+
+
+def _viewer_clip_marks(video: VideoInfo | None, video_id: str,
+                       client: HelixClient | None = None) -> tuple[list[Mark], str | None]:
+    try:
+        client = client or HelixClient.from_env()
+        video = video or client.get_video(video_id)
+        clips = client.get_viewer_clips(video)
+    except TwitchApiError as exc:
+        return [], f"Zuschauer-Clips ({exc})"
+    _print(f"Zuschauer-Clips von Twitch: {len(clips)}")
+    return marks_from_viewer_clips(clips), None
+
+
+def _collect_marks(args: argparse.Namespace, video_id: str | None, video: VideoInfo | None, *,
+                   viewer_clips: bool) -> tuple[list[Mark], list[str]]:
+    marks: list[Mark] = []
+    skipped: list[str] = []
+    if not video_id:
+        return marks, skipped
+    found, reason = _streamer_marks(video_id, login=getattr(args, "login", False))
+    marks += found
+    if reason:
+        skipped.append(reason)
+    if viewer_clips:
+        found, reason = _viewer_clip_marks(video, video_id)
+        marks += found
+        if reason:
+            skipped.append(reason)
+    return marks, skipped
 
 
 def _summary(result: HuntResult) -> None:
@@ -112,7 +192,14 @@ def _summary(result: HuntResult) -> None:
     if not result.candidates:
         _print("Keine Kandidaten gefunden.")
         return
-    _print(f"{'#':>3}  {'von':>8}  {'bis':>8}  {'Art':<10} {'Wert':>4}  Sicherheit")
+    if result.marks is not None:
+        counts = ", ".join(f"{count} × {_ORIGIN_SHORT.get(source, source)}"
+                           for source, count in result.marks.counts.items()) or "keine"
+        _print(f"Markierungen: {counts}")
+        for reason in result.marks.skipped:
+            _print(f"Übersprungen: {reason}")
+    _print(f"{'#':>3}  {'von':>8}  {'bis':>8}  {'Art':<10} {'Wert':>4}  {'Sicherheit':<10}  "
+           "Herkunft")
     for item in result.candidates:
         start, end = clip_bounds(item)
         ai = ""
@@ -120,12 +207,15 @@ def _summary(result: HuntResult) -> None:
             ai = ("  KI ✓ " if item.ai.clipworthy else "  KI ✗ ") + item.ai.title
         _print(f"{item.rank:>3}  {format_hms(start):>8}  "
                f"{format_hms(end):>8}  {labels[item.category]:<10} "
-               f"{item.score:>4}  {item.confidence}{ai}")
+               f"{item.score:>4}  {item.confidence:<10}  "
+               f"{origin_label(item, result.language)}{ai}")
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
     if not args.video and not args.chat:
         raise CliError("Bitte --video und/oder --chat angeben.")
+    if args.login and (args.no_marks or not args.twitch_video):
+        raise CliError("--login gilt nur zusammen mit --twitch-video (und ohne --no-marks).")
     if args.vertical and not args.export_dir:
         raise CliError("--vertical gilt nur zusammen mit --export-dir.")
     if args.export_dir and not args.video:
@@ -169,9 +259,20 @@ def cmd_analyze(args: argparse.Namespace) -> int:
                + (" und Transkripte" if transcriber else "") + " werden an "
                + ai_model.base_url + " gesendet (dort können Kosten entstehen).")
 
+    marks: list[Mark] = []
+    skipped: list[str] = []
+    if settings.marks and video_id:
+        # Zuschauer-Clips sind entweder Markierung oder Messlatte – nie beides (zirkulär).
+        measuring = bool(args.compare or args.viewer_clips)
+        marks, skipped = _collect_marks(args, video_id, video,
+                                        viewer_clips=not args.no_viewer_clips and not measuring)
+        if measuring and not args.no_viewer_clips:
+            _print("Hinweis: Zuschauer-Clips dienen hier als Messlatte und zählen deshalb nicht "
+                   "als Markierung.")
     _print("Analysiere … (lange VODs brauchen einige Minuten)")
     result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
-                  settings=settings, twitch_video_id=video_id)
+                  settings=settings, twitch_video_id=video_id, marks=marks,
+                  skipped_sources=skipped)
     if ai_model is not None and result.candidates:
         if not chat_log and not transcriber:
             _print("Hinweis: Ohne Chat braucht die KI-Stufe --transcribe; sie wird übersprungen.")
@@ -264,6 +365,14 @@ def _print_time_hits(report: TimeHitReport) -> None:
         _print(f"{'Top ' + str(top.top_n):>8}  {top.hits:>4} / {top.candidates:<3} "
                f"{_pct(top.precision):>6}  {top.covered_moments:>8} / {report.community_moments:<6}"
                f"  {_pct(top.random_precision):>13}  {_pct(top.random_coverage):>15}")
+    if report.by_origin:
+        _print(f"\nNach Herkunft (alle Kandidaten; Zufall {_pct(report.random_precision)}):")
+        for item in report.by_origin:
+            label = _ORIGIN_SHORT.get(item.origin, {"chat": "Chat", "audio": "Lautstärke"}.get(
+                item.origin, item.origin))
+            _print(f"  {label:<22} {item.hits:>3} / {item.candidates:<3} Treffer "
+                   f"({_pct(item.precision)}) · davon in den Top {max(t.top_n for t in report.tops)}"
+                   f": {item.top_hits} / {item.top_candidates}")
     _print(report.note)
 
 
@@ -276,6 +385,11 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         raise CliError("Bitte --twitch-video (Clips von Twitch) oder --viewer-clips angeben.")
     if args.top < 1 or args.top > 50:
         raise CliError("--top erlaubt 1 bis 50.")
+    if args.result and (args.no_marks or args.marks_from_viewer_clips or args.login):
+        raise CliError("--no-marks, --login und --marks-from-viewer-clips gelten nur beim "
+                       "neuen Auswerten (--chat/--video).")
+    if args.marks_from_viewer_clips and not args.twitch_video:
+        raise CliError("--marks-from-viewer-clips braucht --twitch-video.")
     video: VideoInfo | None = None
     client: HelixClient | None = None
     if args.twitch_video:
@@ -291,10 +405,28 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
             vod_start = (chat_log.header.started_at if _has_vod_start(chat_log)
                          else video.started_at if video else None)
         settings = HuntSettings(language=args.lang, max_candidates=max(15, args.top),
-                                chat_clip_signals=not args.without_clip_signals)
+                                chat_clip_signals=not args.without_clip_signals,
+                                marks=not args.no_marks)
+        marks: list[Mark] = []
+        skipped: list[str] = []
+        if settings.marks and video is not None:
+            # Eigene Stream-Marker nur mit gespeicherter Anmeldung (oder --login).
+            found, reason = _streamer_marks(video.id, login=args.login)
+            marks += found
+            skipped += [reason] if reason else []
+            if args.marks_from_viewer_clips:
+                _print("Achtung: Zuschauer-Clips sind hier Quelle UND Messlatte (zirkulär). "
+                       "Nur zum Ansehen, nicht als Leistung werten.")
+                found, reason = _viewer_clip_marks(video, video.id, client)
+                marks += found
+                skipped += [reason] if reason else []
         _print("Analysiere … (lange VODs brauchen einige Minuten)")
         result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
-                      settings=settings, twitch_video_id=video.id if video else None)
+                      settings=settings, twitch_video_id=video.id if video else None,
+                      marks=marks, skipped_sources=skipped)
+        if result.marks is not None:
+            for reason in result.marks.skipped:
+                _print(f"Übersprungen: {reason}")
     if args.viewer_clips:
         clips = _load_clips(args.viewer_clips)
     else:
@@ -321,6 +453,91 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     if args.report:
         target = _new_file(args.report, args.overwrite)
         target.write_text(render_report(result, evaluation=evaluation), encoding="utf-8")
+        _print(f"Bericht gespeichert: {target}")
+    return 0
+
+
+def cmd_twitch_login(args: argparse.Namespace) -> int:
+    auth = TwitchUserAuth(device_client_id())
+    token = _interactive_login(auth)
+    _print(f"Angemeldet als {token.login or 'unbekannt'} (Berechtigung: "
+           f"{', '.join(token.scopes) or 'keine'}).")
+    if args.save:
+        target = save_login(token, auth.client_id)
+        _print(f"Anmeldung gespeichert: {target} (nur für deinen Benutzer lesbar; nie in den "
+               "Projektordner kopieren). Abmelden mit „twitch-logout“.")
+    else:
+        auth.revoke(token.access_token)
+        _print("Nicht gespeichert (Token wieder widerrufen). Für spätere Läufe „twitch-login "
+               "--save“ oder bei analyze „--login“ verwenden.")
+    return 0
+
+
+def cmd_twitch_logout(args: argparse.Namespace) -> int:
+    target = login_file()
+    data = read_login(target)
+    if delete_login(target):
+        _print(f"Gespeicherte Anmeldung gelöscht: {target}")
+    else:
+        _print("Es war keine Anmeldung gespeichert.")
+    if data:
+        _print("Zugriff ganz entziehen: auf twitch.tv unter Einstellungen → Verbindungen die "
+               "App trennen.")
+    return 0
+
+
+def cmd_markers(args: argparse.Namespace) -> int:
+    video_id = parse_video_id(args.twitch_video)
+    marks, reason = _streamer_marks(video_id, login=args.login)
+    if reason:
+        raise CliError(reason)
+    for mark in marks:
+        _print(f"  {format_hms(mark.at_seconds):>8}  {mark.description}")
+    if args.out:
+        target = _new_file(args.out, args.overwrite)
+        target.write_text(json.dumps([json.loads(mark.model_dump_json()) for mark in marks],
+                                     ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _print(f"Gespeichert: {target}")
+    return 0
+
+
+_MARK_ORIGINS = {"streamer_marker", "viewer_clip", "chat_command"}
+
+
+def cmd_cut_marks(args: argparse.Namespace) -> int:
+    if not args.chat and not args.twitch_video:
+        raise CliError("Bitte --chat und/oder --twitch-video angeben (Quellen der Markierungen).")
+    settings = HuntSettings(language=args.lang, max_candidates=50,
+                            **({"mark_before_seconds": args.mark_before}
+                               if args.mark_before is not None else {}),
+                            **({"mark_after_seconds": args.mark_after}
+                               if args.mark_after is not None else {}))
+    chat_log = _read_chat(args.chat, args.bots) if args.chat else None
+    video_id = parse_video_id(args.twitch_video) if args.twitch_video else None
+    video: VideoInfo | None = None
+    vod_start = chat_log.header.started_at if chat_log and _has_vod_start(chat_log) else None
+    if video_id and chat_log is not None and vod_start is None:
+        video = HelixClient.from_env().get_video(video_id)
+        vod_start = video.started_at
+    marks, skipped = _collect_marks(args, video_id, video,
+                                    viewer_clips=not args.no_viewer_clips)
+    _print("Suche Markierungen …")
+    result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
+                  settings=settings, twitch_video_id=video_id, marks=marks,
+                  skipped_sources=skipped)
+    marked = [item for item in result.candidates if item.origin in _MARK_ORIGINS]
+    result = result.model_copy(update={"candidates": marked})
+    _summary(result)
+    if not marked:
+        _print("Keine Markierungen gefunden – nichts zu schneiden.")
+        return 0
+    files = export_candidates(args.video, marked, args.out_dir, vertical=args.vertical)
+    _print(f"{len(files)} Clips gespeichert in {Path(args.out_dir).resolve()}")
+    if args.report:
+        target = _new_file(args.report, args.overwrite)
+        exported = {item.rank: path for item, path in zip(marked, files)}
+        target.write_text(render_report(result, exported=exported,
+                                        report_path=target.resolve()), encoding="utf-8")
         _print(f"Bericht gespeichert: {target}")
     return 0
 
@@ -363,6 +580,17 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         target.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
         _print(f"Gespeichert: {target}")
     return 0
+
+
+def _mark_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--login", action="store_true",
+                        help="Für eigene Stream-Marker jetzt bei Twitch anmelden (Device Code)")
+    parser.add_argument("--no-viewer-clips", action="store_true",
+                        help="Zuschauer-Clips nicht als Markierung nutzen")
+    parser.add_argument("--mark-before", type=float,
+                        help="Sekunden vor einer Markierung schneiden (Standard 45)")
+    parser.add_argument("--mark-after", type=float,
+                        help="Sekunden nach einer Markierung schneiden (Standard 10)")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -409,6 +637,9 @@ def build_parser() -> argparse.ArgumentParser:
                          help="Sprache im Kandidaten-Fenster lokal mit Whisper transkribieren")
     analyze.add_argument("--whisper-model", default="small",
                          help="Whisper-Modellgröße: tiny, base, small, medium, large-v3")
+    _mark_args(analyze)
+    analyze.add_argument("--no-marks", action="store_true",
+                         help="Markierungen nicht nutzen (nur Chat-Reaktionen und Lautstärke)")
     analyze.add_argument("--overwrite", action="store_true")
     analyze.set_defaults(handler=cmd_analyze)
 
@@ -434,6 +665,13 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--without-clip-signals", action="store_true",
                           help="Clip-Links, !clip und „clip it“ nicht nutzen (ehrlicher Vergleich, "
                                "weil gepostete Clips oft genau die Zuschauer-Clips sind)")
+    evaluate.add_argument("--no-marks", action="store_true",
+                          help="Markierungen nicht nutzen (Vergleich mit dem alten Verfahren)")
+    evaluate.add_argument("--login", action="store_true",
+                          help="Für eigene Stream-Marker jetzt bei Twitch anmelden")
+    evaluate.add_argument("--marks-from-viewer-clips", action="store_true",
+                          help="Zuschauer-Clips auch als Markierung nutzen (zirkulär: sie sind "
+                               "zugleich die Messlatte)")
     evaluate.add_argument("--lang", choices=["de", "en"], default="de")
     evaluate.add_argument("--out", help="Ergebnis und Messung als JSON speichern")
     evaluate.add_argument("--report")
@@ -447,6 +685,36 @@ def build_parser() -> argparse.ArgumentParser:
     tdl.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
     tdl.add_argument("--overwrite", action="store_true")
     tdl.set_defaults(handler=cmd_import_twitchdownloader)
+
+    login = sub.add_parser("twitch-login",
+                           help="Als Streamer bei Twitch anmelden (für eigene Stream-Marker)")
+    login.add_argument("--save", action="store_true",
+                       help="Anmeldung im eigenen Nutzerordner speichern (nur für dich lesbar)")
+    login.set_defaults(handler=cmd_twitch_login)
+
+    logout = sub.add_parser("twitch-logout", help="Gespeicherte Twitch-Anmeldung löschen")
+    logout.set_defaults(handler=cmd_twitch_logout)
+
+    markers = sub.add_parser("markers", help="Eigene Stream-Marker eines VODs anzeigen")
+    markers.add_argument("--twitch-video", required=True, help="Twitch-VOD-ID oder -Link")
+    markers.add_argument("--login", action="store_true", help="Jetzt bei Twitch anmelden")
+    markers.add_argument("--out", help="Als JSON speichern")
+    markers.add_argument("--overwrite", action="store_true")
+    markers.set_defaults(handler=cmd_markers)
+
+    cut = sub.add_parser("cut-marks",
+                         help="Alle markierten Stellen direkt als MP4 schneiden (auch Hochformat)")
+    cut.add_argument("--video", required=True, help="Eigene Aufnahme/VOD-Datei")
+    cut.add_argument("--chat", help="Chat (.jsonl oder TwitchDownloader-.json) für Markierungen")
+    cut.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
+    cut.add_argument("--twitch-video", help="Twitch-VOD-ID: Stream-Marker und Zuschauer-Clips")
+    cut.add_argument("--out-dir", required=True, help="Zielordner für die Clips")
+    cut.add_argument("--vertical", action="store_true", help="Hochformat 9:16")
+    cut.add_argument("--report", help="HTML-Bericht speichern")
+    cut.add_argument("--lang", choices=["de", "en"], default="de")
+    _mark_args(cut)
+    cut.add_argument("--overwrite", action="store_true")
+    cut.set_defaults(handler=cmd_cut_marks)
 
     bench = sub.add_parser("benchmark",
                            help="Chat-Erkennung an echten Streams messen (LIGHTOR-Datensatz)")

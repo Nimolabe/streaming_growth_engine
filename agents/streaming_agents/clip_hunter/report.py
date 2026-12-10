@@ -7,6 +7,8 @@ from pathlib import Path
 
 from .evaluation import EvaluationReport
 from .fusion import CATEGORY_LABELS, format_hms
+from .hybrid import origin_label
+from .markers import ORIGIN_LABELS
 from .models import HuntResult
 
 COLORS = {"funny": "#f5b301", "hype": "#9146ff", "shock": "#ff4d6d", "fail": "#7a8599",
@@ -25,7 +27,8 @@ TEXT = {
            "hit": "getroffen von Platz", "miss": "nicht getroffen",
            "ai_yes": "KI: clipwürdig", "ai_no": "KI: eher nicht", "ai_cut": "KI-Schnitt",
            "hook": "Hook", "caption": "Caption", "ai_model": "KI-Modell",
-           "ai_reviewed": "geprüft"},
+           "ai_reviewed": "geprüft", "marks": "Markierungen", "skipped": "Übersprungen",
+           "no_marks": "keine"},
     "en": {"title": "Clip Hunter – result", "mode": "Analysis", "duration": "Length",
            "chat": "Chat", "candidates": "Candidates", "time": "Time", "category": "Type",
            "confidence": "Confidence", "score": "Score", "why": "Why",
@@ -38,7 +41,8 @@ TEXT = {
            "hit": "matched by rank", "miss": "not matched",
            "ai_yes": "AI: clip-worthy", "ai_no": "AI: probably not", "ai_cut": "AI cut",
            "hook": "Hook", "caption": "Caption", "ai_model": "AI model",
-           "ai_reviewed": "reviewed"},
+           "ai_reviewed": "reviewed", "marks": "Marks", "skipped": "Skipped",
+           "no_marks": "none"},
 }
 
 STYLE = """
@@ -56,6 +60,8 @@ margin:12px 0}
 .rank{font-weight:700;font-size:18px;min-width:34px}
 .badge{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;color:#0e0e12}
 .conf{font-size:13px;color:#a1a1b5}
+.origin{padding:2px 10px;border-radius:999px;font-size:13px;border:1px solid #9146ff;
+color:#d9c7ff}.origin.auto{border-color:#3a3a4a;color:#a1a1b5}
 .bar{height:6px;background:#262633;border-radius:3px;width:120px;overflow:hidden}
 .bar i{display:block;height:100%;background:#9146ff}
 ul{margin:8px 0 0 18px;padding:0}li{margin:2px 0}
@@ -119,9 +125,13 @@ def render_report(result: HuntResult, *, evaluation: EvaluationReport | None = N
             codes = "".join(f"<code>{escape(text)}</code>" for text in item.chat.sample_messages)
             samples = f'<div class="samples">{t["samples"]}: {codes}</div>'
         ai_html = _ai_html(item, t)
+        auto = "" if item.origin in {"streamer_marker", "viewer_clip", "chat_command"} \
+            else " auto"
+        origin = (f'<span class="origin{auto}">{escape(origin_label(item, result.language))}'
+                  '</span>')
         rows.append(
             f'<div class="card"><div class="head"><span class="rank">#{item.rank}</span>'
-            f'<strong>{time_range}</strong>'
+            f'<strong>{time_range}</strong>{origin}'
             f'<span class="badge" style="background:{color}">{escape(labels[item.category])}'
             f'</span><span class="conf">{t["confidence"]}: {t[item.confidence]}</span>'
             f'<span class="bar" title="{t["score"]} {item.score}"><i style="width:{item.score}%">'
@@ -139,6 +149,13 @@ def render_report(result: HuntResult, *, evaluation: EvaluationReport | None = N
                     f'({result.ai_reviewed} {t["ai_reviewed"]})</span>')
     note = f'<div class="note">{escape(result.alignment_note)}</div>' \
         if result.alignment_note else ""
+    if result.marks is not None:
+        labels_marks = ORIGIN_LABELS[result.language]
+        counts = ", ".join(f"{count} × {escape(labels_marks.get(source, source))}"
+                           for source, count in result.marks.counts.items()) or t["no_marks"]
+        meta.append(f'<span>{t["marks"]}: {counts}</span>')
+        for reason in result.marks.skipped:
+            note += f'<div class="note">{t["skipped"]}: {escape(reason)}</div>'
     eval_html = _evaluation_html(evaluation, t) if evaluation else ""
     limits = "".join(f"<li>{escape(text)}</li>" for text in result.limitations)
     body = "".join(rows) if rows else f"<p>{t['none']}</p>"

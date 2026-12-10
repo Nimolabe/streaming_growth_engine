@@ -14,6 +14,9 @@ from .models import ClipCandidate
 
 VERTICAL_FILTER = "crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',scale=1080:1920,setsar=1"
 MAX_EXPORT_SECONDS = 180
+# Markierte Stellen tragen ihre Herkunft im Dateinamen.
+_ORIGIN_SLUGS = {"streamer_marker": "marker", "viewer_clip": "zuschauerclip",
+                 "chat_command": "chatmarke"}
 
 
 def clip_bounds(candidate: ClipCandidate, use_ai_cut: bool = True) -> tuple[float, float]:
@@ -29,7 +32,8 @@ def clip_filename(candidate: ClipCandidate, vertical: bool, use_ai_cut: bool = T
     hours, rest = divmod(total, 3600)
     minutes, seconds = divmod(rest, 60)
     suffix = "_9x16" if vertical else ""
-    return (f"clip_{candidate.rank:02}_{candidate.category}_"
+    label = _ORIGIN_SLUGS.get(candidate.origin or "", candidate.category)
+    return (f"clip_{candidate.rank:02}_{label}_"
             f"{hours}h{minutes:02}m{seconds:02}s{suffix}.mp4")
 
 
