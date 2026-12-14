@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 14.12.2026 (nach dem Merge von #59; PR „Geräusche des Streamers“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 14.12.2026 (nach dem Merge von #59; PR #60 „Geräusche des Streamers“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -255,7 +255,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **PR „Geräusche des Streamers“ (Test A)** (Branch `feature/clip-hunter-geraeusche`): neues
+- **#60 Geräusche des Streamers (Test A)** (Branch `feature/clip-hunter-geraeusche`): neues
   optionales Signal `sound_events.py` (Klassifikator für Audio-Events, Extra `.[sounds]`),
   gemessen an denselben 8 VODs und 74 Momenten wie #59. Ergebnis in `agents/docs/clip-hunter.md`
   („Geräusche des Streamers“): erkennt Lachen viel öfter als Whisper (327 Stellen statt 6), aber
@@ -435,7 +435,7 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   eigenen Stream ein paar Marker setzen (`/marker` oder „Add Stream Marker“) und
   `analyze --twitch-video …` bzw. `cut-marks` laufen lassen. Ging in der Cloud nicht (keine
   eigene Anmeldung).
-- **Geräusch-Stellen von Hand bewerten** (PR „Geräusche des Streamers“): die Top 8
+- **Geräusch-Stellen von Hand bewerten** (#60): die Top 8
   „nur Geräusche“ von VOD 2950868188 ansehen (Links im PR) und gut/mittel/schlecht notieren.
 - **Stimm-Stellen von Hand bewerten** (#59): die Top 8
   „nur Stimme“ von VOD 2950868188 ansehen (Links im PR) und gut/mittel/schlecht notieren.
@@ -720,7 +720,7 @@ Prüfliste für Website-Änderungen:
     und mit 10–54 Stellen pro Stunde verdrängte sie den Chat. Nicht an Schwellen drehen, um
     einzelne Treffer zu holen; ein neues Stimm-Merkmal erst einbauen, wenn es an diesen VODs
     messbar über Zufall liegt (Transkripte lokal behalten, `evaluate --transcript`).
-40. Clip Hunter Geräusche (PR „Geräusche des Streamers“): Unbestätigte Geräusche stehen **hinter**
+40. Clip Hunter Geräusche (#60): Unbestätigte Geräusche stehen **hinter**
     den Chat-Reaktionen (`UNCONFIRMED_SOUND_RANK` in `hybrid.py`, gemessen: davor schlechter).
     Allein kaum besser als Zufall (7,1 % zu 5,2 %), die Wertung sagt nichts voraus. Das Modell
     wird ohne `trust_remote_code` geladen (Hub-Code läuft mit transformers 5 nicht und wäre
@@ -772,7 +772,7 @@ Prüfwerkzeugen umsetzen.**
   9 VODs (IDs im PR „Clip Hunter für kleine Streams“), Ziel deutlich über 13 % Momente in den
   Top 15 ohne Clip-Signale.
 
-- ✅ (gebaut und gemessen im PR „Geräusche des Streamers“ am 14.12.2026: kaum besser als Zufall,
+- ✅ (gebaut und gemessen in #60 am 14.12.2026: kaum besser als Zufall,
   Rang hinter dem Chat) **Test A: Geräusche des Streamers** (Lachen, Schreien, Jubeln per
   AudioSet-Klassifikator statt Whisper).
 
