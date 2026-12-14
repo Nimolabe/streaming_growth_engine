@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 10.12.2026 (nach dem Merge von #56; PRs #57 „Markierungen als Hauptsignal“ und „Stimme des Streamers“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 10.12.2026 (nach dem Merge von #57 und #58; PR #59 „Messung der Stimme an echten VODs“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -237,6 +237,8 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 | #53 | Dependabot: `actions/checkout` 4 → 7 |
 | #54 | Startseite: „Kostenlos registrieren“ nur für Abgemeldete |
 | #56 | Clip Hunter für kleine Streams: TwitchDownloader-Import, Fehlalarm-Filter, Bewertung ohne Gleichstände, Inhalt statt Menge bei kleinen Chats, Clip-Signale, `evaluate --twitch-video` |
+| #57 | Clip Hunter „Hybrid“, Teil 1: Markierungen als Hauptsignal (Stream-Marker, Markierungen im Chat, `cut-marks`) |
+| #58 | Clip Hunter „Hybrid“, Teil 2: Stimme des Streamers (Whisper mit Wortzeiten, `transcribe`, `--voice`, `--voice-variants`) |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
@@ -248,17 +250,16 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Clip Hunter: Markierungen als Hauptsignal** (Branch `feature/clip-hunter-markierungen`,
-  Teil 1 der Strategie „Hybrid“): Stream-Marker des Streamers (Device Code Flow, Nutzer-Token
-  nur im Speicher oder auf Wunsch im Nutzerordner), Zuschauer-Clips und Markier-Befehle im Chat
-  als Hauptsignal mit Rangfolge, Zusammenfassen, Schnittfenster 45 s/10 s, Herkunft in Bericht
-  und Export, `cut-marks`, `evaluate` nach Herkunft. Nur Python (`agents/`), keine
-  Website-Änderung, kein Datenbank-Bereich. → #57
-- **Clip Hunter: Stimme des Streamers** (Branch `feature/clip-hunter-stimme`, Teil 2, baut auf
-  #57 auf – erst #57 mergen): Stimm-Signal aus Whisper-Transkript mit Wortzeiten, Rang nach den
-  Markierungen von Menschen, `transcribe`, `--voice`/`--transcript`, KI-Stufe nutzt das
-  Transkript, `evaluate --voice-variants`. An echten VODs **noch nicht gemessen** (Ton und
-  Whisper-Modell in der Cloud gesperrt).
+- **#59 Messung der Stimme an echten VODs** (Branch `docs/messung-stimme`): Stimme des
+  Streamers (#58) an 8 der 9 Mess-VODs aus #57 mit Ton und Whisper `small` gemessen (39 h Ton,
+  74 Momente), Ergebnis in `agents/docs/clip-hunter.md` („Messung an echten VODs“). Die Stimme
+  allein ist **kaum besser als Zufall** (Top 15: 3 von 74, Zufall 5,3) und verdrängte im Rang die
+  Chat-Reaktionen. Darum steht unbestätigte Stimme jetzt hinter dem Chat (`hybrid.py`); danach
+  Hybrid 40 von 74 wie ohne Stimme. Dazu zwei Fehler behoben: PyAV ab 17 brach jede echte
+  Transkription ab (Extra `whisper` verlangt `av<17`), `evaluate --voice-scope focus` wurde
+  ignoriert. VOD 2947095336 ist nur noch für Abonnenten (kein Ton), fehlt bei der Messung mit
+  Stimme. Handbewertung der Top 8 „nur Stimme“ von VOD 2950868188 offen (Links im PR).
+  Ändert `hybrid.py` (Rangfolge), kein Datenbank-Bereich, keine Website.
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
   `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
   rechtlich prüfen lassen.
@@ -430,10 +431,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   eigenen Stream ein paar Marker setzen (`/marker` oder „Add Stream Marker“) und
   `analyze --twitch-video …` bzw. `cut-marks` laufen lassen. Ging in der Cloud nicht (keine
   eigene Anmeldung).
-- **Stimme an echten VODs messen** (nach dem PR „Stimme des Streamers“): Ton (`.m4a`) und
-  Chat-JSON der 9 Mess-VODs (IDs im PR #57) lokal mit TwitchDownloader holen, dann je VOD
-  `evaluate --twitch-video <ID> --chat chat.json --video audio.m4a --voice --transcript-out
-  t_<ID>.json --voice-variants`. Ergebnis (nur Stimme / Stimme + Chat / Hybrid) in die Doku.
+- **Stimm-Stellen von Hand bewerten** (#59): die Top 8
+  „nur Stimme“ von VOD 2950868188 ansehen (Links im PR) und gut/mittel/schlecht notieren.
+  Zuschauer-Clips sind eine unvollständige Messlatte; erst die Handbewertung zeigt, ob die
+  Stimme gute, aber ungeclippte Momente findet.
 - **KI-Stufe testen:** Ollama installieren, `ollama pull qwen2.5:7b`, dann
   `python -m streaming_agents.clip_hunter analyze --video vod.mp4 --chat chat.jsonl --ai --transcribe --report bericht.html`.
 - **Entscheidungen:** Hosting für Schritt 4; Modell und Budget für einen gehosteten KI-Anbieter.
@@ -455,9 +456,11 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
 - Audio-Spitzen des Clip Hunters an echten VODs, also auch die neue Audio-Bewertung (stetig,
   Schwelle pro VOD, gedämpft bei kleinem Chat) – nur mit nachgebauten Daten getestet. Die
   Messung vom 09.12.2026 an 9 kleinen VODs war **nur Chat**.
-- Stimme des Streamers: nur mit selbst erzeugten Transkripten und einer synthetischen Tondatei
-  getestet; faster-whisper 1.2.1 installiert und die Schnittstelle (Segment/Word-Felder)
-  geprüft, das Modell selbst nicht geladen (huggingface.co gesperrt).
+- Stimme des Streamers: am 10.12.2026 an 8 echten VODs mit Ton und Whisper `small` gemessen
+  (6 englisch, 2 deutsch; nur CPU, ohne GPU). Nicht gemessen: andere Whisper-Modelle
+  (`base`/`medium`/`large-v3`), eigene Streams mit Stream-Markern, die Handbewertung der
+  Stimm-Stellen (offen). Die neue Rangfolge betrifft nur die Stimme; LIGHTOR (ohne Ton) ist
+  davon nicht berührt und wurde nicht neu gemessen.
 - Stream-Marker und Device Code Flow nur mit nachgebauter Twitch-API getestet (keine echte
   Anmeldung, Marker fremder Kanäle sind nicht abrufbar). Echt getestet: Get Videos/Get Clips
   und die Chat-Markierungen an 9 kleinen VODs (nur Chat).
@@ -692,6 +695,21 @@ Prüfliste für Website-Änderungen:
     im Auftrag …“) – stehen in `_HALLUCINATIONS` in `voice.py`. Alltagswörter („was“, „ja“,
     „oh“) nie als Ausruf zählen. Neue Ausrufe nur als Mehrwort-Phrasen in `_PHRASES`. Ein
     Transkript enthält gesprochene Sätze: nie committen.
+37. Whisper/PyAV: faster-whisper 1.2 übergibt PyAV `metadata_errors`, das PyAV ab 17 nicht mehr
+    kennt – jede echte Transkription scheiterte („Die Transkription ist fehlgeschlagen“), die
+    Tests mit nachgebautem Modell merkten nichts. Darum `av>=11,<17` im Extra `whisper`. Erst
+    lockern, wenn faster-whisper das behoben hat, und dann einmal echt transkribieren.
+38. Messen mit Zuschauer-Clips: Get Clips mit Zeitfenster liefert nicht immer dieselbe Menge
+    (ein VOD: 23–28 Clips je Abfrage). Für Vergleiche die Clips einmal einfrieren (mehrfach
+    abfragen, nach ID vereinigen, als Datei speichern) und alle Varianten mit `--viewer-clips`
+    gegen dieselbe Datei messen. Die Datei enthält Clip-Titel Dritter: nie committen. Alte VODs
+    können nachträglich „nur für Abonnenten“ werden (Ton gesperrt) – nicht umgehen, ausweisen.
+39. Clip Hunter Stimme im Rang (#59): Unbestätigte Stimme steht **hinter** den Chat-Reaktionen,
+    nur vom Chat bestätigte davor (`UNCONFIRMED_VOICE_RANK` in `hybrid.py`). Grund: Allein war
+    sie an 8 echten VODs kaum besser als Zufall (6,3 % zu 4,5 %), die Wertung sagte nichts voraus,
+    und mit 10–54 Stellen pro Stunde verdrängte sie den Chat. Nicht an Schwellen drehen, um
+    einzelne Treffer zu holen; ein neues Stimm-Merkmal erst einbauen, wenn es an diesen VODs
+    messbar über Zufall liegt (Transkripte lokal behalten, `evaluate --transcript`).
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
@@ -727,7 +745,7 @@ Prüfwerkzeugen umsetzen.**
   - Der Clip wird nur als Link gezeigt (TikTok, YouTube oder Twitch), kein eigenes Hosting.
   - Vorteil für Mitglieder: den Clip Hunter gratis testen.
 
-- ✅ (gebaut im PR „Stimme des Streamers“, Messung an echten VODs offen) **Clip Hunter Schritt B: Stimme des Streamers (Whisper) als Hauptsignal** (Anlass: Messung
+- ✅ (gebaut in #58; gemessen in #59 am 10.12.2026: allein kaum besser als Zufall, Rang jetzt hinter dem Chat, siehe `agents/docs/clip-hunter.md`) **Clip Hunter Schritt B: Stimme des Streamers (Whisper) als Hauptsignal** (Anlass: Messung
   vom 09.12.2026 – bei kleinen Chats ist der Chat ohne Clip-Signale nur etwa doppelt so gut wie
   Zufall, Lautstärke in Shootern fast wertlos). Ideen: lokal transkribieren (faster-whisper),
   Lachen, Schreie, Ausrufe („no way“, „what“, Flüche) und Sprechtempo/Tonhöhe des Streamers

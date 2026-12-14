@@ -488,11 +488,18 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
                 found, reason = _viewer_clip_marks(video, video.id, client)
                 marks += found
                 skipped += [reason] if reason else []
-        transcript = _voice_transcript(args)
+        focus_scope = bool(args.voice) and args.voice_scope == "focus"
+        transcript = None if focus_scope else _voice_transcript(args)
         _print("Analysiere … (lange VODs brauchen einige Minuten)")
         result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
                       settings=settings, twitch_video_id=video.id if video else None,
                       marks=marks, skipped_sources=skipped, transcript=transcript)
+        if focus_scope:
+            # --voice-scope focus: nur rund um die bisher gefundenen Stellen transkribieren.
+            transcript = _voice_transcript(args, _focus(result))
+            result = hunt(recording=args.video, chat_log=chat_log, vod_start=vod_start,
+                          settings=settings, twitch_video_id=video.id if video else None,
+                          marks=marks, skipped_sources=skipped, transcript=transcript)
         if result.marks is not None:
             for reason in result.marks.skipped:
                 _print(f"Übersprungen: {reason}")
