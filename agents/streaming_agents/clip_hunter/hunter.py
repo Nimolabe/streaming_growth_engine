@@ -15,6 +15,7 @@ from .models import (
     HuntSettings,
     MarkSummary,
 )
+from .sound_events import SoundTrack, sound_marks, sound_moments
 from .voice import Transcript, voice_marks, voice_moments
 
 
@@ -41,7 +42,8 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
          vod_start: float | None = None, settings: HuntSettings | None = None,
          twitch_video_id: str | None = None, marks: list[Mark] | None = None,
          skipped_sources: list[str] | None = None, transcript: Transcript | None = None,
-         levels: list[tuple[float, float]] | None = None) -> HuntResult:
+         levels: list[tuple[float, float]] | None = None,
+         sounds: SoundTrack | None = None) -> HuntResult:
     """Analysiert eine Aufnahme (Audio) und/oder einen Chat-Mitschnitt.
 
     Mit ``settings.marks`` (Standard) gilt die Strategie „Hybrid“: ``marks`` (Stream-Marker,
@@ -49,9 +51,11 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
     Lautstärke danach. ``skipped_sources`` nennt übersprungene Quellen (z. B. ohne Anmeldung).
     ``transcript`` (Whisper mit Wortzeiten) liefert Reaktionen in der Stimme des Streamers;
     ``levels`` sind bereits gemessene Lautstärken der Aufnahme (spart eine zweite Messung).
+    ``sounds`` (Klassifikator für Geräusche) liefert Lachen, Schreien und Jubeln des Streamers.
     """
     settings = settings or HuntSettings()
-    if recording is None and chat_log is None and not marks and transcript is None:
+    if (recording is None and chat_log is None and not marks and transcript is None
+            and sounds is None):
         raise ValueError("Es wird eine Aufnahme, ein Chat-Mitschnitt oder beides benötigt.")
 
     duration: float | None = None
@@ -105,6 +109,8 @@ def hunt(*, recording: str | Path | None = None, chat_log: ChatLog | None = None
             all_marks += voice_marks(voice_moments(transcript, audio_frames,
                                                    language=settings.language),
                                      settings.language)
+        if sounds is not None:
+            all_marks += sound_marks(sound_moments(sounds), settings.language)
         if duration is None and all_marks:
             duration = max(mark.end_seconds or mark.at_seconds + settings.mark_after_seconds
                            for mark in all_marks)

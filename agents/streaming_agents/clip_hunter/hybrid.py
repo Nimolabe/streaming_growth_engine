@@ -15,6 +15,10 @@ AUTO_WEIGHT_WITH_MARKS = 0.5
 # allein war an echten VODs nicht besser als Zufall (Messung 10.12.2026) und lieferte 25–55
 # Stellen pro Stunde; im Rang vor dem Chat verdrängte sie dessen Stellen.
 UNCONFIRMED_VOICE_RANK = 4.5
+# Unbestätigte Geräusche (Lachen, Schreien …): Rang nach der Messung vom 14.12.2026, siehe
+# ``agents/docs/clip-hunter.md`` („Geräusche des Streamers“).
+UNCONFIRMED_SOUND_RANK = 4.6
+UNCONFIRMED_RANK = {"voice": UNCONFIRMED_VOICE_RANK, "sound": UNCONFIRMED_SOUND_RANK}
 MAX_MARKED_CANDIDATES = 100
 
 
@@ -57,6 +61,8 @@ def mark_reason(evidence: MarkEvidence, language: Language) -> str:
         return (f"Marked in chat: {', '.join(parts)} – {people} "
                 f"{'person' if people == 1 else 'people'} ({who}).")
     detail = f": {evidence.description}" if evidence.description else ""
+    if evidence.source == "sound":
+        return (f"Geräusch in deinem Ton{detail}." if de else f"Sound in your audio{detail}.")
     return (f"Reaktion in deiner Stimme{detail}." if de else f"Reaction in your voice{detail}.")
 
 
@@ -98,7 +104,7 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
     language = settings.language
     remaining = list(auto)
     marked: list[ClipCandidate] = []
-    unconfirmed_voice: list[tuple[MarkGroup, float, float, bool]] = []
+    unconfirmed: list[tuple[MarkGroup, float, float, bool]] = []
     for group in groups[:MAX_MARKED_CANDIDATES]:
         start, end = group.start, group.end
         snapped = False
@@ -107,9 +113,9 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
             snapped = (new_start, new_end) != (start, end)
             start, end = new_start, new_end
         support = [item for item in remaining if _overlaps(start, end, item)]
-        if group.source == "voice" and not any(_is_chat(item) for item in support):
-            # Nur vom Chat bestätigte Stimme steht vor den Chat-Reaktionen.
-            unconfirmed_voice.append((group, start, end, snapped))
+        if group.source in UNCONFIRMED_RANK and not any(_is_chat(item) for item in support):
+            # Nur vom Chat bestätigte Stimme/Geräusche stehen vor den Chat-Reaktionen.
+            unconfirmed.append((group, start, end, snapped))
             continue
         best = max(support, key=lambda item: item.score, default=None)
         remaining = [item for item in remaining if item not in support]
@@ -145,17 +151,17 @@ def combine(auto: list[ClipCandidate], groups: list[MarkGroup], settings: HuntSe
         weak.append((SOURCE_RANK.get(item.origin or "chat", 9), item.rank, item.model_copy(
             update={"score": round(item.score * AUTO_WEIGHT_WITH_MARKS),
                     "confidence": "low" if item.confidence != "high" else "medium"})))
-    for order, (group, start, end, snapped) in enumerate(unconfirmed_voice):
+    for order, (group, start, end, snapped) in enumerate(unconfirmed):
         # Unbestätigt heißt: kein Chat an dieser Stelle. Eine Lautstärke-Spitze dort wird von
-        # der Stimme ersetzt (Stimme rangiert über der Lautstärke), nicht doppelt gezeigt.
+        # Stimme oder Geräusch ersetzt (beide rangieren über der Lautstärke), nicht doppelt.
         weak = [entry for entry in weak
                 if entry[2].origin != "audio" or not _overlaps(start, end, entry[2])]
         reasons = [mark_reason(evidence, language) for evidence in group.evidence]
-        weak.append((UNCONFIRMED_VOICE_RANK, order, ClipCandidate(
+        weak.append((UNCONFIRMED_RANK[group.source], order, ClipCandidate(
             rank=1, start_seconds=start, end_seconds=end,
             anchor_seconds=min(max(group.anchor, start), end),
             score=round(group.score * 100 * AUTO_WEIGHT_WITH_MARKS), confidence="low",
-            category="reaction", signals=["mark"], origin="voice", marks=group.evidence,
+            category="reaction", signals=["mark"], origin=group.source, marks=group.evidence,
             reasons=reasons,
             vod_link=twitch_vod_link(twitch_video_id, start) if twitch_video_id else None,
         )))

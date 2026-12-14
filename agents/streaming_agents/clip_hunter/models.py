@@ -176,8 +176,9 @@ class ChatEvidence(BaseModel):
     clip_links: int = 0
 
 
-MarkSource = Literal["streamer_marker", "viewer_clip", "chat_command", "voice"]
-Origin = Literal["streamer_marker", "viewer_clip", "chat_command", "voice", "chat", "audio"]
+MarkSource = Literal["streamer_marker", "viewer_clip", "chat_command", "voice", "sound"]
+Origin = Literal["streamer_marker", "viewer_clip", "chat_command", "voice", "sound", "chat",
+                 "audio"]
 
 
 class MarkEvidence(BaseModel):
