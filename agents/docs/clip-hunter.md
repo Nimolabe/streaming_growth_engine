@@ -18,6 +18,7 @@ haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
 | 2 | **Zuschauer-Clips** („von Zuschauern geclippt“) | Twitch: Get Clips mit `vod_offset` | nein (App-Zugang `TWITCH_CLIENT_ID`/`-SECRET`) | Zeitraum der Clips |
 | 3 | **Markierungen im Chat** („im Chat markiert“) | Chat-Mitschnitt oder TwitchDownloader-Datei: `!mark`, `!marker`, `!highlight`, `!clip`, „clip it/clip that“, Clip-Links *dieses* Kanals | nein | 45 s davor bis 10 s danach |
 | 4 | **Stimme des Streamers** („deine Stimme“) | Lachen, Ausrufe, Flüche, Wiederholungen, schnelles/lautes Sprechen im eigenen Ton (Whisper, lokal) – siehe [Stimme des Streamers](#stimme-des-streamers-strategie-hybrid-teil-2). Nur **vom Chat bestätigt** auf diesem Rang, sonst hinter den Chat-Reaktionen | nein | 20 s davor bis 10 s danach |
+| 4 | **Geräusche des Streamers** („Geräusche“, optional) | Lachen, Schreien/Rufen, Jubeln, Keuchen im eigenen Ton (Klassifikator für Audio-Events, lokal) – siehe [Geräusche des Streamers](#geräusche-des-streamers-test-a-14122026). Wie die Stimme nur **vom Chat bestätigt** auf diesem Rang, sonst hinter den Chat-Reaktionen | nein | 20 s davor bis 10 s danach |
 | 5 | Chat-Reaktionen und Lautstärke | wie bisher, siehe [Wie er entscheidet](#wie-er-entscheidet) | – | wie bisher |
 
 - **Rangfolge:** Markierte Stellen kommen immer zuerst – ein Stream-Marker hat mindestens 90
@@ -633,7 +634,8 @@ So sind die Zahlen zu lesen:
 - **Fazit:** Für kleine Kanäle bleibt der größte Hebel, dass Menschen markieren (Stream-Marker,
   `!clip`, Clip-Links). Die Stimme schadet mit der neuen Rangfolge nicht mehr, hilft an diesen
   VODs aber messbar nicht. `--voice` bleibt opt-in. Ideen für später (nicht gebaut): Lachen
-  direkt im Ton erkennen statt im Transkript, wiederholte *Sätze* erkennen („Who's your
+  direkt im Ton erkennen statt im Transkript (inzwischen gemessen, siehe
+  [Geräusche des Streamers](#geräusche-des-streamers-test-a-14122026): hilft auch nicht messbar), wiederholte *Sätze* erkennen („Who's your
   man?“ viermal), Stimme nur als Bestätigung für Chat und Markierungen nutzen.
 - **Grenze der Messung:** Zuschauer-Clips sind eine unvollständige Messlatte. Ob die
   Stimm-Stellen trotzdem gute, nur ungeclippte Momente sind, zeigt die Handbewertung der Top 8
@@ -656,6 +658,187 @@ So sind die Zahlen zu lesen:
 
 Die Laufzeit hängt vor allem davon ab, wie viel gesprochen wird (Stille überspringt Whisper): von 5,6 bis 16,9 Minuten pro VOD-Stunde. Die letzten drei VODs liefen teils parallel zu Nachmessungen (mit niedriger Priorität). Dazu kommen der Download des Tons (etwa 4 Minuten pro VOD) und die Auswertung selbst (unter 3 Minuten).
 <!-- /MESSUNG-LAUFZEIT -->
+
+## Geräusche des Streamers (Test A, 14.12.2026)
+
+Whisper schreibt Sprache auf und erkennt Lachen fast nie (6 Lacher in 39 Stunden Ton, siehe
+[Messung der Stimme](#messung-an-echten-vods-10122026)). Die Idee von Test A: Ein
+**Klassifikator für Geräusche** (Audio-Events) hört direkt auf den Ton und erkennt Lachen,
+Schreien, Rufen und Jubeln des Streamers besser. Das Signal ist **optional** (`--sounds`) und
+läuft lokal auf der CPU.
+
+**Modell:** [CNN8-RNN](https://huggingface.co/wsntxxn/cnn8rnn-audioset-sed) von Xuenan Xu –
+8 Faltungsschichten und ein GRU, etwa 6,4 Millionen Parameter, auf AudioSet vortrainiert und auf
+AudioSet-strong (Labels mit genauen Zeiten) nachtrainiert, 447 Klassen, Zeitauflösung 40 ms,
+**Apache-Lizenz 2.0**. Geladen werden nur die Gewichte (`model.safetensors`, etwa 26 MB) in
+einer festen Revision von huggingface.co; die kleine Architektur ist in
+`clip_hunter/sound_events.py` nachgebaut, es wird **kein fremder Code** aus dem Hub ausgeführt.
+Warum nicht AST (`MIT/ast-finetuned-audioset-…`, BSD-3)? AST braucht auf einer CPU mit 4 Kernen
+etwa 1 s pro 10-s-Fenster, also 9–12 Minuten pro VOD-Stunde (gemessen) – so lange wie Whisper.
+CNN8-RNN braucht gut 1 Minute und liefert dazu eine Zeitreihe statt eines Werts pro Fenster.
+
+| Gruppe | AudioSet-Klassen | Bewusst nicht dabei |
+| --- | --- | --- |
+| Lachen | Laughter, Giggle, Chuckle/chortle, Belly laugh, Snicker | Baby laughter (andere Stimme) |
+| Schreien/Rufen | Screaming, Yell, Shout, Battle cry | Children shouting (andere Stimme) |
+| Jubeln | Cheering, Whoop | Applause, Crowd (Publikum – meist Spiel- oder Videoton) |
+| Keuchen | Gasp | Groan, Sigh, Crying (leise, selten ein Clip-Moment) |
+
+So entscheidet er (alle Werte vorab allgemein festgelegt, nicht an den Mess-VODs eingestellt):
+
+- **Ton:** 32 kHz mono (so wurde das Modell trainiert), in Stücken von 60 s mit 2 s Rand
+  links und rechts. Gespeichert wird pro Sekunde der höchste Wert von 27 Klassen
+  (Reaktionen, Sprache, Schüsse/Explosionen, Publikum, Musik) – als Datei wiederverwendbar.
+- **Fenster:** Mittelwert über 3 s mit 1 s Schritt (Überlappung). Ein einzelner Ausschlag
+  von 40 ms ist oft ein Irrtum des Modells.
+- **Eigener Normalwert:** Pro VOD und Gruppe zählt nur, was über dem **obersten Prozent** der
+  eigenen Fenster liegt und mindestens 20 % erreicht. Jeder Kanal ist anders laut und anders
+  lustig; ein fester Wert für alle würde bei manchen VODs nichts, bei anderen alles finden.
+- **Spiel-Sound:** Eine Sekunde zählt nicht, wenn Schüsse oder Explosionen wahrscheinlicher
+  sind als die Reaktion (beim Jubeln auch Publikum/Applaus), und nur, wenn bis 3 s daneben
+  jemand spricht. Musik schließt nichts aus (viele Streams haben ständig Hintergrundmusik).
+- **Moment:** mindestens 20 s Abstand zum nächsten; Wertung = Abstand zum Normalwert, mehrere
+  Gruppen gleichzeitig verstärken leicht. Schnitt wie bei der Stimme (20 s davor, 10 s danach).
+- **Rang:** wie die Stimme. Bestätigt eine Chat-Reaktion die Stelle, steht sie vor den übrigen
+  Chat-Reaktionen; sonst **hinter** den Chat-Reaktionen (und hinter unbestätigter Stimme), vor
+  der Lautstärke (`UNCONFIRMED_SOUND_RANK` in `hybrid.py`). Die Messung unten hat das
+  entschieden.
+
+```bash
+python -m pip install -e ".[sounds]"     # einmalig: torch, numpy, safetensors, huggingface_hub
+# Ganzes VOD klassifizieren und speichern (das Modell lädt beim ersten Mal)
+python -m streaming_agents.clip_hunter sounds --video vod.m4a --out geraeusche.json
+# Auswerten mit den gespeicherten Geräuschen
+python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json \
+    --sounds-file geraeusche.json --report bericht.html
+# Oder in einem Schritt (klassifiziert jetzt und speichert)
+python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json \
+    --sounds --sounds-out geraeusche.json
+# Messen gegen Zuschauer-Clips: nur Geräusche, Geräusche + Chat, Hybrid gesamt
+python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 \
+    --chat vod_chat.json --video vod.m4a --sounds-file geraeusche.json --sound-variants
+```
+
+- **Datenschutz:** Alles bleibt auf dem Rechner; nur das Modell wird einmal von
+  huggingface.co geladen. Die Geräusch-Datei enthält keine Wörter, nur Wahrscheinlichkeiten pro
+  Sekunde – trotzdem nur für eigene Streams verwenden und nicht ins Repo legen.
+
+### Messung an echten VODs (14.12.2026)
+
+Dieselben 8 VODs mit Ton wie bei der [Stimme](#messung-an-echten-vods-10122026), Ton und Chat
+per TwitchDownloader (nur lokal), ganzes VOD. Die Zuschauer-Clips wurden wieder eingefroren
+(fünf Abfragen, Vereinigung nach Clip-ID): Es sind exakt dieselben **74 Momente** wie am
+10.12.2026 (kein neuer Clip). Darum gelten die Zahlen für „nur Stimme“ aus der Messung vom
+10.12.2026 unverändert (Transkripte wurden nicht neu erzeugt). Treffer = Kandidat höchstens
+30 s neben einem Zuschauer-Clip; Zuschauer-Clips sind nur Messlatte, nie Quelle.
+
+<!-- GERAEUSCHE-TABELLE -->
+| Variante | Top 10 | Top 15 |
+| --- | --- | --- |
+| Zufall | 3,6 von 74 | 5,3 von 74 |
+| nur Chat-Reaktionen | 8 von 74 (11 %) | 10 von 74 (14 %) |
+| nur Stimme (Messung 10.12.2026) | 2 von 74 (3 %) | 3 von 74 (4 %) |
+| **nur Geräusche** | 4 von 74 (5 %) | 6 von 74 (8 %) |
+| **Geräusche + Chat** (Geräusche hinter dem Chat) | 11 von 74 (15 %) | 11 von 74 (15 %) |
+| Geräusche + Chat, Gegenprobe: Geräusche **vor** dem Chat | 9 von 74 (12 %) | 9 von 74 (12 %) |
+| Hybrid ohne Geräusche | 32 von 74 (43 %) | 40 von 74 (54 %) |
+| **Hybrid mit Geräuschen** | 34 von 74 (46 %) | 40 von 74 (54 %) |
+| Hybrid mit Geräuschen, Gegenprobe: Geräusche **vor** dem Chat | 33 von 74 (45 %) | 39 von 74 (53 %) |
+
+Alle Geräusch-Momente einzeln (715 Stellen, 18 pro Stunde), Treffer neben einem Zuschauer-Clip:
+
+| Art | Stellen | Treffer | Zufall |
+| --- | --- | --- | --- |
+| **alle** | 715 | 51 (7,1 %) | 5,2 % (erwartet 37) |
+| Lachen (alles „Laughter“) | 327 | 22 (6,7 %) | 4,6 % |
+| Keuchen („Gasp“) | 233 | 20 (8,6 %) | 6,1 % |
+| Schreien/Rufen | 151 | 9 (6,0 %) | 5,2 % |
+| – davon „Screaming“ | 43 | 5 (11,6 %) | 3,9 % |
+| – davon „Shout“ | 107 | 4 (3,7 %) | 5,8 % |
+| Jubeln | 4 | 0 | 5,7 % |
+| Wertung < 1,5 / 1,5–2 / 2–3 / ≥ 3 | 354 / 140 / 124 / 97 | 5,4 % / 13,6 % / 8,1 % / 3,1 % | 5,4 % / 6,1 % / 5,3 % / 3,2 % |
+| eine Gruppe / zwei Gruppen gleichzeitig | 634 / 80 | 6,9 % / 7,5 % | 5,1 % / 5,9 % |
+
+Pro VOD (Top 15, Momente gefunden):
+
+| VOD | Sprache | Momente | Zufall | nur Chat | nur Geräusche | Geräusche + Chat | Hybrid ohne → mit Geräuschen | Geräusch-Stellen (Treffer, Zufall) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2950315771 | en | 8 | 0,5 | 0 | 1 | 1 | 8 → 8 | 140 (5, 3,5 %) |
+| 2952813419 | en | 16 | 1,1 | 2 | 0 | 2 | 2 → 2 | 96 (8, 7,8 %) |
+| 2949826630 | en | 5 | 0,3 | 2 | 1 | 3 | 5 → 5 | 96 (4, 2,2 %) |
+| 2945032961 | en | 1 | 0,1 | 0 | 0 | 0 | 0 → 0 | 53 (0, 0,4 %) |
+| 2952912774 | de | 9 | 0,7 | 1 | 0 | 1 | 6 → 6 | 94 (3, 4,7 %) |
+| 2950868188 | en | 4 | 0,3 | 3 | 1 | 3 | 4 → 4 | 82 (4, 1,9 %) |
+| 2946071240 | en | 28 | 2,1 | 2 | 2 | 1 | 13 → 13 | 117 (25, 13,7 %) |
+| 2952009641 | de | 3 | 0,2 | 0 | 1 | 0 | 2 → 2 | 37 (2, 1,6 %) |
+<!-- /GERAEUSCHE-TABELLE -->
+
+Gegenproben (nur angesehen, **nicht** übernommen):
+
+| Abweichung von der Standard-Einstellung | Stellen | Treffer | Zufall |
+| --- | --- | --- | --- |
+| ohne Sprach-Filter | 719 | 7,1 % | 5,2 % |
+| Mindestwert 30 % statt 20 % | 547 | 8,2 % | 5,3 % |
+| oberstes halbes Prozent statt oberstes Prozent | 520 | 7,7 % | 5,0 % |
+| „nur Geräusche“ nach Wahrscheinlichkeit des Modells statt nach Wertung sortiert | – | Top 10: 9, Top 15: 10 von 74 | 3,6 / 5,3 |
+
+So sind die Zahlen zu lesen:
+
+<!-- GERAEUSCHE-BEWERTUNG -->
+- **Die Hypothese hat sich nicht bestätigt.** Der Klassifikator erkennt Lachen tatsächlich viel
+  öfter als Whisper (327 Lach-Stellen statt 6 Lacher in 39 Stunden), aber Lachen, Schreien und
+  Keuchen sagen bei diesen Kanälen kaum voraus, was Zuschauer clippen: 7,1 % aller
+  Geräusch-Stellen liegen neben einem Zuschauer-Clip, eine zufällige Stelle zu 5,2 % – fast
+  genauso schwach wie die Stimme (6,3 % zu 4,5 %). Zwei Drittel des Vorsprungs stammen aus
+  einem VOD (2946071240: 25 Treffer, erwartet 16); ohne dieses VOD 26 Treffer bei 21 erwarteten.
+- **„Nur Geräusche“ liegt auf Zufallsniveau:** Top 15: 6 von 74 (Zufall 5,3), Top 10: 4
+  (Zufall 3,6). Etwas besser als „nur Stimme“ (3 von 74), aber weit unter „nur Chat“ (10).
+- **Die Wertung sagt nichts voraus:** Die Quote steigt nicht mit der Wertung; die stärksten
+  Stellen (Wertung ≥ 3) treffen zu 3,1 %, genau wie Zufall (3,2 %). Mehrere Gruppen gleichzeitig helfen nicht (7,5 % zu 6,9 %).
+  Ein Grund: Seltene Klassen (z. B. „Screaming“ bei loupatty) haben einen Normalwert nahe 0,
+  dadurch werden ihre Stellen sehr hoch gewertet – im VOD 2950868188 sind 7 der Top 8
+  „Screaming“. Ob das echte Schreie oder Spiel-Ton sind, zeigt nur die Handbewertung.
+- **Je Klasse:** „Screaming“ 11,6 % (Zufall 3,9 %) sieht am besten aus, beruht aber auf nur
+  5 Treffern; „Shout“ liegt unter Zufall (3,7 %), Lachen knapp darüber (6,7 % zu 4,6 %),
+  Keuchen 8,6 % zu 6,1 %. Jubeln kommt in diesen Streams praktisch nicht vor (4 Stellen).
+  Keine Klasse ist mit diesen Mengen verlässlich besser als Zufall.
+- **Rang (entschieden durch die Messung):** Unbestätigte Geräusche **hinter** den
+  Chat-Reaktionen. Davor verdrängen sie Chat-Treffer (Geräusche + Chat 9 statt 11, Hybrid 39
+  statt 40). Dahinter schaden sie nicht: Hybrid Top 15 bleibt bei 40 von 74, Top 10 steigt von
+  32 auf 34 (2 Treffer durch Geräusche) – das ist zu wenig, um es als Gewinn zu werten.
+- **Gegenproben:** Ohne Sprach-Filter ändert sich fast nichts (in Streams spricht fast immer
+  jemand). Strengere Schwellen heben die Quote nur um 1 Prozentpunkt. Nach der Wahrscheinlichkeit
+  des Modells sortiert wäre „nur Geräusche“ in den Top 10 so gut wie „nur Chat“ (9 statt 4),
+  aber die Trefferquote steigt **nicht** mit der Wahrscheinlichkeit (0,6–0,7: 0 %,
+  0,8–0,9: 11 %, 0,9–1,0: 8 %). Das sieht nach Zufall in kleinen Zahlen aus; es wurde erst
+  nach der Messung ausprobiert und deshalb **nicht** übernommen. Wer es prüfen will: an
+  *neuen* VODs, vorher festgelegt.
+- **Laufzeit:** 53 Minuten für 39,4 Stunden Ton, im Mittel **1,3 Minuten pro VOD-Stunde**
+  (CPU mit 4 Kernen, 1,2–1,5 je VOD) – etwa achtmal schneller als Whisper `small`.
+- **Fazit:** Geräusche bleiben **optional** (`--sounds`) und stehen hinter dem Chat. Sie
+  schaden dort nicht, helfen an diesen VODs aber nicht messbar. Für kleine Kanäle bleibt der
+  größte Hebel, dass Menschen markieren (Stream-Marker, `!clip`, Clip-Links). Ob die
+  Geräusch-Stellen gute, aber ungeclippte Momente sind, zeigt nur die Handbewertung der Top 8
+  von VOD 2950868188 (Links im PR).
+<!-- /GERAEUSCHE-BEWERTUNG -->
+
+**Laufzeit des Klassifikators** (4 CPU-Kerne, ohne GPU, ganzes VOD, inklusive Dekodieren):
+<!-- GERAEUSCHE-LAUFZEIT -->
+| VOD | Ton | Geräusche | pro VOD-Stunde |
+| --- | --- | --- | --- |
+| 2950315771 | 4,6 h | 5,8 min | 1,3 min |
+| 2952813419 | 5,0 h | 6,3 min | 1,2 min |
+| 2949826630 | 6,0 h | 9,0 min | 1,5 min |
+| 2945032961 | 5,2 h | 7,3 min | 1,4 min |
+| 2952912774 | 4,4 h | 5,5 min | 1,3 min |
+| 2950868188 | 4,1 h | 5,5 min | 1,4 min |
+| 2946071240 | 5,2 h | 7,9 min | 1,5 min |
+| 2952009641 | 4,9 h | 5,7 min | 1,2 min |
+| **gesamt** | **39,4 h** | **53,1 min** | **1,3 min** |
+
+Die ersten drei VODs liefen teils parallel zum Download weiterer VODs. Dazu kommen der Download
+des Tons (2–3 Minuten pro VOD) und die Auswertung (wenige Sekunden mit gespeicherter Spur).
+<!-- /GERAEUSCHE-LAUFZEIT -->
 
 ## KI-Stufe (optional)
 

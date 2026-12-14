@@ -91,8 +91,10 @@ Follower-Zahlen (laut Twitch-Doku nur mit Nutzer-Token). Doku: [docs/community.m
 Strategie „Hybrid“: **Menschen markieren, der Clip Hunter erledigt den Rest.** Zuerst kommen
 deine Stream-Marker (`/marker` oder „Add Stream Marker“ während des Streams), dann
 Zuschauer-Clips, dann Markierungen im Chat (`!mark`, `!clip`, „clip it“, Clip-Links), dann
-die Stimme des Streamers (Lachen, Ausrufe, Whisper lokal, mit `--voice`); Chat-
-Reaktionen und Lautstärke sind nur noch schwache Zusatzsignale.
+die Stimme des Streamers (Lachen, Ausrufe, Whisper lokal, mit `--voice`) und optional
+Geräusche (Lachen, Schreien, Jubeln per AudioSet-Klassifikator, mit `--sounds`); Chat-
+Reaktionen und Lautstärke sind nur noch schwache Zusatzsignale. Stimme und Geräusche waren an
+kleinen Kanälen allein kaum besser als Zufall (Messungen in `docs/clip-hunter.md`).
 
 ```bash
 # 1. Während des Streams: Chat mitschneiden (anonym, nur lesen, Strg+C beendet)
@@ -112,6 +114,8 @@ python -m streaming_agents.clip_hunter evaluate --twitch-video 2345678901 --chat
 python -m streaming_agents.clip_hunter twitch-login --save
 # Stimme des Streamers dazunehmen (lokal mit Whisper, Extra .[whisper])
 python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json --voice
+# Geräusche des Streamers dazunehmen (lokal, etwa 1–2 min pro VOD-Stunde, Extra .[sounds])
+python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json --sounds
 # Alle markierten Stellen direkt als Clips schneiden (auch Hochformat)
 python -m streaming_agents.clip_hunter cut-marks --video vod.mp4 --chat vod_chat.json \
     --twitch-video 2345678901 --out-dir clips --vertical
