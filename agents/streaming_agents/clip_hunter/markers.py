@@ -8,8 +8,12 @@ Darum sind Markierungen das Hauptsignal. Die Rangfolge der Quellen:
 2. ``viewer_clip`` – Clips, die Zuschauer aus dem VOD erstellt haben,
 3. ``chat_command`` – Markier-Befehle im Chat (``!mark``, ``!highlight``, ``!clip``),
    „clip it“ und gepostete Clip-Links dieses Kanals,
-4. ``voice`` – Reaktionen in der Stimme des Streamers (Teil 2),
+4. ``voice`` – Reaktionen in der Stimme des Streamers (Teil 2) und ``sound`` – Geräusche des
+   Streamers wie Lachen und Schreien (Klassifikator für Audio-Events),
 5. Chat-Reaktionen und Lautstärke (nur noch schwache Zusatzsignale).
+
+Stimme und Geräusche stehen nur vor den Chat-Reaktionen, wenn der Chat sie bestätigt (siehe
+``hybrid.py``); allein waren beide an echten VODs kaum besser als Zufall.
 
 Ein Marker wird meist *nach* dem Moment gesetzt. Darum reicht das Schnittfenster eines Markers
 standardmäßig 45 s zurück und 10 s nach vorn; Zuschauer-Clips behalten ihren eigenen Zeitraum.
@@ -25,7 +29,7 @@ from .reactions import clip_signal
 
 # Kleinere Zahl = höherer Rang.
 SOURCE_RANK: dict[str, int] = {"streamer_marker": 0, "viewer_clip": 1, "chat_command": 2,
-                               "voice": 3, "chat": 4, "audio": 5}
+                               "voice": 3, "sound": 3, "chat": 4, "audio": 5}
 # Wertung (0–1) je Quelle: Untergrenze und Obergrenze. So bleibt die Rangfolge auch in den
 # Zahlen sichtbar (ein Stream-Marker hat immer mindestens 90).
 SCORE_RANGE: dict[str, tuple[float, float]] = {
@@ -33,6 +37,7 @@ SCORE_RANGE: dict[str, tuple[float, float]] = {
     "viewer_clip": (0.80, 0.89),
     "chat_command": (0.45, 0.79),
     "voice": (0.30, 0.59),
+    "sound": (0.30, 0.59),
 }
 _MARK_COMMAND = re.compile(
     r"^!(mark|marker|markieren|highlight|highlights|clip|clipit|clipthat|moment)\b",
@@ -43,10 +48,10 @@ Role = Literal["streamer", "mod", "viewer", "bot"]
 ORIGIN_LABELS = {
     "de": {"streamer_marker": "von dir markiert", "viewer_clip": "von Zuschauern geclippt",
            "chat_command": "im Chat markiert", "voice": "deine Stimme",
-           "chat": "Chat-Reaktion", "audio": "Lautstärke"},
+           "sound": "Geräusche", "chat": "Chat-Reaktion", "audio": "Lautstärke"},
     "en": {"streamer_marker": "marked by you", "viewer_clip": "clipped by viewers",
            "chat_command": "marked in chat", "voice": "your voice",
-           "chat": "chat reaction", "audio": "loudness"},
+           "sound": "sounds", "chat": "chat reaction", "audio": "loudness"},
 }
 
 
@@ -155,8 +160,8 @@ def chat_marks(log: ChatLog, settings: HuntSettings, vod_start: float,
 def mark_window(mark: Mark, settings: HuntSettings) -> tuple[float, float]:
     if mark.start_seconds is not None and mark.end_seconds is not None:
         return mark.start_seconds, mark.end_seconds
-    if mark.source == "voice":
-        # Die Stimme reagiert fast sofort – wie bei Chat und Lautstärke.
+    if mark.source in {"voice", "sound"}:
+        # Stimme und Geräusche reagieren fast sofort – wie bei Chat und Lautstärke.
         return (max(0.0, mark.at_seconds - settings.pre_roll_seconds),
                 mark.at_seconds + settings.post_roll_seconds)
     return (max(0.0, mark.at_seconds - settings.mark_before_seconds),
