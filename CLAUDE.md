@@ -266,7 +266,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Marker per Tastenkürzel** (Branch `feature/marker-per-tastenkuerzel`): Seite `marker.html`,
+- **#62 Marker per Tastenkürzel** (Branch `feature/marker-per-tastenkuerzel`): Seite `marker.html`,
   OBS-Tastenkürzel → Stream-Marker. Kein neuer Datenbank-Bereich. Vor dem Livegang die
   Redirect-URL `…/marker.html` in der Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - **#61 Messung Kandidaten-Abdeckung** (Branch `docs/messung-kandidaten-abdeckung`, nur Doku):
