@@ -873,18 +873,18 @@ als Zufall und ist mit 10,5 min pro VOD-Stunde langsam).
 - **Kosten der Messung:** 0 € – alles lokal (CPU mit 4 Kernen), kein KI-Anbieter aufgerufen.
 
 <!-- ABDECKUNG-ERGEBNISSE -->
-Stand: **4 von 7 VODs**, 19,9 Stunden Ton, **38 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
+Stand: **5 von 7 VODs**, 24,1 Stunden Ton, **42 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
 
 | N pro Stunde | Chat-Reaktionen | Lautstärke | Geräusche | **Vereinigung** | Raster (ohne Signal) | Zufall |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 (zusätzlich) | 15 (39 %) (180 statt 201) | 11 (29 %) | 10 (26 %) | 11 (29 %) | 11 (29 %) | 8,1 (21 %) |
-| 20 | 15 (39 %) (243 statt 401) | 15 (39 %) | 18 (47 %) | 21 (55 %) | 15 (39 %) | 14,4 (38 %) |
-| 30 | 16 (42 %) (267 statt 600) | 20 (53 %) | 21 (55 %) | 26 (68 %) | 30 (79 %) | 19,3 (51 %) |
-| 50 | 16 (42 %) (267 statt 1000) | 28 (74 %) | 29 (76 %) | 28 (74 %) | 38 (100 %) | 26,3 (69 %) |
-| 75 | 16 (42 %) (267 statt 1498) | 36 (95 %) | 35 (92 %) (1406 statt 1498) | 36 (95 %) | 38 (100 %) | 31,4 (83 %) |
-| 100 | 16 (42 %) (267 statt 1997) | 38 (100 %) | 36 (95 %) (1517 statt 1997) | 38 (100 %) | 38 (100 %) | 34,3 (90 %) |
+| 10 (zusätzlich) | 18 (43 %) (221 statt 242) | 12 (29 %) | 13 (31 %) | 15 (36 %) | 13 (31 %) | 8,8 (21 %) |
+| 20 | 18 (43 %) (325 statt 483) | 17 (40 %) | 21 (50 %) | 25 (60 %) | 16 (38 %) | 15,7 (37 %) |
+| 30 | 19 (45 %) (390 statt 723) | 22 (52 %) | 25 (60 %) | 30 (71 %) | 32 (76 %) | 21,1 (50 %) |
+| 50 | 20 (48 %) (420 statt 1205) | 30 (71 %) | 33 (79 %) | 32 (76 %) | 42 (100 %) | 28,8 (69 %) |
+| 75 | 20 (48 %) (420 statt 1806) | 40 (95 %) | 39 (93 %) (1633 statt 1806) | 40 (95 %) | 42 (100 %) | 34,5 (82 %) |
+| 100 | 20 (48 %) (420 statt 2407) | 42 (100 %) | 40 (95 %) (1744 statt 2407) | 42 (100 %) | 42 (100 %) | 37,8 (90 %) |
 
-Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 2 Stellen, 2 von 38 Momenten.
+Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 2 Stellen, 2 von 42 Momenten.
 
 Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
 
@@ -894,6 +894,7 @@ Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
 | 2952912774 | 4,4 h | 9 | 3,0 | 112 | 4 | 6 | 6 | 7 | 9 | 6,3 |
 | 2950315771 | 4,6 h | 8 | 0,0 | 26 | 0 | 6 | 7 | 5 | 8 | 5,1 |
 | 2949826630 | 6,0 h | 5 | 1,0 | 79 | 2 | 2 | 5 | 4 | 5 | 3,6 |
+| 2950868188 | 4,1 h | 4 | 2,0 | 153 | 4 | 2 | 4 | 4 | 4 | 2,5 |
 <!-- /ABDECKUNG-ERGEBNISSE -->
 
 ## KI-Stufe (optional)
