@@ -12,25 +12,30 @@ from test_clip_hunter_fusion import FakeResponse
 from streaming_agents.clip_hunter import cli
 from streaming_agents.clip_hunter import hunter as hunter_module
 from streaming_agents.clip_hunter.audio_signal import MediaInfo
-from streaming_agents.clip_hunter.export import clip_filename
+from streaming_agents.clip_hunter.export import clip_bounds, clip_filename
 from streaming_agents.clip_hunter.hunter import hunt
 from streaming_agents.clip_hunter.hybrid import combine
 from streaming_agents.clip_hunter.markers import (
     Mark,
     chat_marks,
+    format_clip_length,
     group_marks,
     mark_window,
     marks_from_stream_markers,
     marks_from_viewer_clips,
     snap_to_pauses,
+    website_clip_seconds,
 )
 from streaming_agents.clip_hunter.models import (
+    AiReview,
     ChatLog,
     ChatLogHeader,
     ChatMessage,
     ClipCandidate,
+    HuntResult,
     HuntSettings,
 )
+from streaming_agents.clip_hunter.report import render_report
 from streaming_agents.clip_hunter.twitch_api import HelixClient, TwitchApiError, ViewerClip
 from streaming_agents.clip_hunter.twitch_auth import (
     DEVICE_GRANT,
@@ -123,16 +128,156 @@ def test_stream_markers_are_parsed_and_invalid_entries_skipped():
 
 
 def test_website_markers_with_description_sge_count_like_any_stream_marker():
-    """marker.html setzt Marker mit der Beschreibung „SGE“ – keine Sonderbehandlung."""
+    """„SGE“ ohne Zahl (ältere Marker von marker.html) – keine Sonderbehandlung."""
     sge, plain = marks_from_stream_markers([
         {"position_seconds": 3723, "description": "SGE"},
         {"position_seconds": 3723, "description": ""},
     ])
-    assert sge.description == "SGE"
+    assert sge.description == "SGE" and sge.clip_seconds is None
     assert (sge.source, sge.kind, sge.role) == (plain.source, plain.kind, plain.role)
     assert mark_window(sge, SETTINGS) == mark_window(plain, SETTINGS)
     (moment,) = group_marks([sge], SETTINGS)
     assert moment.source == "streamer_marker" and moment.evidence[0].description == "SGE"
+    assert moment.evidence[0].clip_seconds is None
+
+
+# ---------- Clip-Länge von der Website („SGE <Sekunden>“) ----------
+@pytest.mark.parametrize("description, seconds", [
+    ("SGE 30", 30), ("SGE 60", 60), ("SGE 90", 90), ("SGE 120", 120), ("SGE 300", 300),
+    (" SGE 90 ", 90),
+    ("SGE", None), ("", None), (None, None), ("SGE 45", None), ("SGE 0", None),
+    ("SGE 600", None), ("SGE 3000", None), ("SGE -60", None), ("SGE 90s", None),
+    ("sge 90", None), ("SGE  90", None), ("SGE90", None), ("Clutch SGE 90", None),
+    ("SGE 090", None), ("SGE 1e2", None), ("SGE ９０", None),
+])
+def test_website_clip_seconds_only_for_allowed_values(description, seconds):
+    assert website_clip_seconds(description) == seconds
+
+
+def test_stream_marker_with_chosen_length_cuts_that_far_back():
+    settings = HuntSettings()
+    (mark,) = marks_from_stream_markers([{"position_seconds": 3723, "description": "SGE 90"}])
+    assert mark.clip_seconds == 90
+    assert mark_window(mark, settings) == (3723 - 90, 3723 + settings.mark_after_seconds)
+    (moment,) = group_marks([mark], settings, duration=7200)
+    assert (moment.start, moment.end) == (3633, 3733)
+    assert moment.evidence[0].clip_seconds == 90 and moment.evidence[0].description == "SGE 90"
+    # mark_after gilt auch für gewählte Längen
+    after = HuntSettings(mark_after_seconds=4)
+    (moment,) = group_marks([mark], after)
+    assert (moment.start, moment.end) == (3633, 3727)
+
+
+@pytest.mark.parametrize("seconds", [30, 60, 90, 120, 300])
+def test_every_website_length_is_kept_in_full(seconds):
+    (mark,) = marks_from_stream_markers([{"position_seconds": 5000,
+                                          "description": f"SGE {seconds}"}])
+    (moment,) = group_marks([mark], SETTINGS, duration=9000)
+    assert moment.end - moment.start == seconds + SETTINGS.mark_after_seconds
+
+
+def test_chosen_length_respects_start_and_end_of_the_vod():
+    early, late = marks_from_stream_markers([
+        {"position_seconds": 100, "description": "SGE 300"},
+        {"position_seconds": 3595, "description": "SGE 60"},
+    ])
+    assert mark_window(early, SETTINGS) == (0.0, 110)
+    groups = {round(group.anchor): group for group in group_marks([early, late], SETTINGS,
+                                                                    duration=3600)}
+    assert (groups[100].start, groups[100].end) == (0.0, 110)
+    assert (groups[3595].start, groups[3595].end) == (3535, 3600)
+
+
+def test_invalid_length_and_foreign_markers_keep_the_default_window():
+    settings = HuntSettings()
+    marks = marks_from_stream_markers([
+        {"position_seconds": 1000, "description": "SGE 45"},
+        {"position_seconds": 2000, "description": "Clutch"},
+        {"position_seconds": 3000, "description": "SGE"},
+    ])
+    for mark in marks:
+        assert mark.clip_seconds is None
+        assert mark_window(mark, settings) == (mark.at_seconds - 45, mark.at_seconds + 10)
+
+
+def test_long_chosen_clip_is_not_cut_to_mark_max_seconds_when_merging():
+    """Früher kappte mark_max_seconds (90 s) jeden Markierungs-Clip – auch einen gewählten
+    5-Minuten-Clip. Jetzt gilt die gewählte Länge plus Nachlauf."""
+    settings = HuntSettings()
+    assert settings.mark_max_seconds == 90
+    sge, again = marks_from_stream_markers([
+        {"position_seconds": 2000, "description": "SGE 300"},
+        {"position_seconds": 2010, "description": "SGE 300"},
+    ])
+    chat = Mark(source="chat_command", kind="command", at_seconds=2005, role="viewer", user="a")
+    (moment,) = group_marks([sge, again, chat], settings, duration=7200)
+    assert moment.source == "streamer_marker"
+    # Ende 10 s nach dem letzten Druck, Länge höchstens 300 s + Nachlauf
+    assert (moment.start, moment.end) == (1710, 2020)
+
+
+def test_merged_presses_never_exceed_300_seconds_plus_mark_after():
+    settings = HuntSettings()
+    presses = marks_from_stream_markers([
+        {"position_seconds": 2000 + 15 * step, "description": "SGE 300"} for step in range(6)])
+    (moment,) = group_marks(presses, settings, duration=7200)
+    assert moment.end == 2075 + settings.mark_after_seconds
+    assert moment.end - moment.start == 300 + settings.mark_after_seconds
+
+
+def test_short_chosen_clip_is_not_widened_by_other_sources():
+    settings = HuntSettings()
+    (sge,) = marks_from_stream_markers([{"position_seconds": 2000, "description": "SGE 30"}])
+    clip = Mark(source="viewer_clip", kind="clip", at_seconds=2000, start_seconds=1950,
+                end_seconds=2000, role="viewer")
+    (moment,) = group_marks([sge, clip], settings)
+    assert (moment.start, moment.end) == (1970, 2010)
+
+
+def test_long_chosen_clip_does_not_swallow_other_moments():
+    """Zum Erkennen desselben Moments zählt das Standardfenster – ein 5-Minuten-Clip fasst
+    nicht alle Markierungen der letzten 5 Minuten zusammen."""
+    (sge,) = marks_from_stream_markers([{"position_seconds": 2000, "description": "SGE 300"}])
+    other = Mark(source="chat_command", kind="command", at_seconds=1800, role="mod", user="m")
+    groups = group_marks([sge, other], SETTINGS)
+    assert sorted(group.source for group in groups) == ["chat_command", "streamer_marker"]
+
+
+def test_reasons_and_report_show_the_chosen_length():
+    (sge,) = marks_from_stream_markers([{"position_seconds": 2000, "description": "SGE 90"}])
+    groups = group_marks([sge], SETTINGS, duration=7200)
+    for language, length, cut in (("de", "Clip-Länge auf der Website gewählt: 1:30 min",
+                                   "gewählte Clip-Länge (1:30 min) vor bis 10 s nach"),
+                                  ("en", "clip length chosen on the website: 1:30 min",
+                                   "chosen clip length (1:30 min) before to 10 s after")):
+        settings = HuntSettings(language=language)
+        (candidate,) = combine([], groups, settings)
+        text = " ".join(candidate.reasons)
+        assert length in text and cut in text
+        assert (candidate.start_seconds, candidate.end_seconds) == (1910, 2010)
+        result = HuntResult(language=language, mode="chat", candidates=[candidate],
+                            limitations=[])
+        html = render_report(result)
+        assert ("Länge: 1:40 min (gewählt: 1:30 min)" if language == "de"
+                else "Length: 1:40 min (chosen: 1:30 min)") in html
+
+
+def test_chosen_length_wins_over_the_ai_cut():
+    (sge,) = marks_from_stream_markers([{"position_seconds": 2000, "description": "SGE 300"}])
+    (candidate,) = combine([], group_marks([sge], SETTINGS, duration=7200), SETTINGS)
+    review = AiReview(clipworthy=True, confidence=0.9, start_seconds=1950, end_seconds=2000,
+                      title="t", hook="", caption="", hashtags=[], reason="r", model="m",
+                      transcript_used=False)
+    with_ai = candidate.model_copy(update={"ai": review})
+    assert clip_bounds(with_ai) == (1700, 2010)
+    plain = candidate.model_copy(update={"marks": [], "ai": review})
+    assert clip_bounds(plain) == (1950, 2000)
+
+
+@pytest.mark.parametrize("seconds, text", [(30, "30 s"), (60, "1 min"), (90, "1:30 min"),
+                                           (120, "2 min"), (300, "5 min"), (100, "1:40 min")])
+def test_format_clip_length(seconds, text):
+    assert format_clip_length(seconds) == text
 
 
 # ---------- Zusammenfassen und Rangfolge ----------
@@ -598,3 +743,53 @@ def test_cli_cut_marks_exports_only_marked_moments(tmp_path, monkeypatch, capsys
 def test_hunt_requires_some_input():
     with pytest.raises(ValueError):
         hunt()
+
+
+@pytest.fixture
+def fake_id_website(monkeypatch):
+    page = {"data": [{"videos": [{"video_id": "1234567890", "markers": [
+        {"id": "m1", "description": "SGE 90", "position_seconds": 1500},
+        {"id": "m2", "description": "SGE", "position_seconds": 3000}]}]}], "pagination": {}}
+    # zwei Läufe (markers, cut-marks) mit je einer Anmeldung
+    fake = FakeId(token_replies=[(200, GOOD_TOKEN)] * 2, marker_pages=[page, page])
+    original = TwitchUserAuth.__init__
+
+    def init(self, client_id, **kwargs):
+        original(self, client_id, opener=fake, sleep=lambda _: None)
+
+    monkeypatch.setattr(TwitchUserAuth, "__init__", init)
+    return fake
+
+
+def test_cli_markers_and_cut_marks_show_the_chosen_length(fake_id_website, tmp_path,
+                                                          monkeypatch, capsys):
+    assert cli.main(["markers", "--twitch-video", "1234567890", "--login"]) == 0
+    printed = capsys.readouterr().out
+    assert "SGE 90  (Clip-Länge 1:30 min)" in printed
+    assert "SGE\n" in printed  # ohne Zahl: keine Länge
+
+    calls = {}
+
+    def fake_export(video, candidates, out_dir, vertical=False, **_):
+        calls["candidates"] = candidates
+        return [tmp_path / f"clip{c.rank}.mp4" for c in candidates]
+
+    monkeypatch.setattr(cli, "export_candidates", fake_export)
+    monkeypatch.setattr(hunter_module, "probe_media", lambda path: MediaInfo(
+        duration_seconds=3600, has_audio=False, has_video=True))
+    video = tmp_path / "vod.mp4"
+    video.write_bytes(b"")
+    report = tmp_path / "bericht.html"
+    monkeypatch.setattr(HelixClient, "from_env",
+                        classmethod(lambda cls: cls("cid", "geheim", opener=FakeHelixClips())))
+    assert cli.main(["cut-marks", "--video", str(video), "--chat", EXAMPLE,
+                     "--twitch-video", "1234567890", "--login", "--no-viewer-clips", "--out-dir", str(tmp_path / "clips"),
+                     "--report", str(report)]) == 0
+    printed = capsys.readouterr().out
+    assert "Länge" in printed and "1:40 min" in printed and "gewählt 1:30 min" in printed
+    cut = {round(c.anchor_seconds): (c.start_seconds, c.end_seconds)
+           for c in calls["candidates"]}
+    assert cut[1500] == (1410, 1510)
+    # „SGE“ ohne Zahl: Standardfenster (45 s zurück; Chat-Markierungen dürfen erweitern)
+    assert cut[3000][0] == 2955
+    assert "Länge: 1:40 min (gewählt: 1:30 min)" in report.read_text(encoding="utf-8")

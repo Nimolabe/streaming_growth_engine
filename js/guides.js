@@ -274,6 +274,14 @@
         },
         { link: { href: "marker.html", label: { de: "Zur Seite „Marker setzen“ →", en: "Go to “Set markers” →" } } },
         {
+          h: { de: "Clip-Länge wählen", en: "Choosing the clip length" },
+          list: [
+            { de: "Auf der Seite „Marker setzen“ wählst du, wie viel vor deinem Tastendruck in den Clip soll: 30 s, 1 min, 1:30, 2 min oder 5 min (Standard 1 min). Dazu kommen etwa 10 Sekunden danach.", en: "On the “Set markers” page you choose how much before your key press goes into the clip: 30 s, 1 min, 1:30, 2 min or 5 min (default 1 min). About 10 seconds after it are added." },
+            { de: "Die Wahl gilt für jeden folgenden Marker, per Tastenkürzel und per Knopf. Sie steckt in der Beschreibung des Markers, z. B. „SGE 90“ für 1:30 – der Clip Hunter schneidet danach.", en: "The choice applies to every following marker, via hotkey and via button. It is stored in the marker's description, e.g. “SGE 90” for 1:30 – the Clip Hunter cuts accordingly." },
+            { de: "Für YouTube Shorts höchstens 2 min wählen: Shorts dürfen bis zu 3 Minuten lang sein. Die Grenze von TikTok direkt in der App prüfen.", en: "For YouTube Shorts choose 2 min at most: Shorts can be up to 3 minutes long. Check TikTok's limit directly in the app." },
+          ],
+        },
+        {
           h: { de: "Weg 2 und 3: direkt bei Twitch", en: "Options 2 and 3: directly on Twitch" },
           list: [
             { de: "Stream-Manager: die Schnellaktion „Add Stream Marker“. Fehlt sie, über „+“ im Bereich der Schnellaktionen hinzufügen.", en: "Stream Manager: the “Add Stream Marker” quick action. If it is missing, add it via “+” in the Quick Actions panel." },
@@ -288,6 +296,7 @@
         { label: { de: "Twitch-Hilfe: Highlights und Stream-Marker", en: "Twitch Help: Creating Highlights and Stream Markers" }, url: "https://help.twitch.tv/s/article/creating-highlights-and-stream-markers" },
         { label: { de: "Twitch-API: Create Stream Marker", en: "Twitch API: Create Stream Marker" }, url: "https://dev.twitch.tv/docs/api/reference/#create-stream-marker" },
         { label: { de: "obs-websocket: Protokoll", en: "obs-websocket: protocol" }, url: "https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md" },
+        { label: { de: "YouTube-Hilfe: Shorts mit drei Minuten", en: "YouTube Help: Understand three-minute YouTube Shorts" }, url: "https://support.google.com/youtube/answer/15424877" },
       ],
     },
   ];

@@ -429,8 +429,9 @@ def test_hotkey_in_obs_sets_marker_and_blocks_double_press(context, base_url):
     wait_status(page, obs="on", live=True, twitch=True)
     obs.screenshot()
     text = feedback(page, "set")
-    assert text == "✓ Marker gesetzt – Stelle 1:02:03"
-    assert twitch.markers == [{"user_id": "4711", "description": "SGE"}]
+    assert text == "✓ Marker gesetzt – Stelle 1:02:03 · Clip-Länge 1 min"
+    # Standard: 1 min → „SGE 60“
+    assert twitch.markers == [{"user_id": "4711", "description": "SGE 60"}]
     headers = twitch.marker_headers[0]
     assert headers["authorization"] == f"Bearer {TOKEN}" and headers["client-id"] == CLIENT_ID
     assert page.title().startswith("✓")
@@ -443,8 +444,9 @@ def test_hotkey_in_obs_sets_marker_and_blocks_double_press(context, base_url):
     items = page.locator("#mk-log .mk-log-item")
     assert items.count() == 1
     assert "Stelle 1:02:03" in items.first.text_content() and "Per Tastenkürzel" in items.first.text_content()
+    assert "Clip-Länge 1 min" in items.first.text_content()
     log = json.loads(page.evaluate("localStorage.getItem('sge-marker-log')"))
-    assert log[0]["position"] == 3723 and log[0]["source"] == "obs"
+    assert log[0]["position"] == 3723 and log[0]["source"] == "obs" and log[0]["length"] == 60
     assert errors == []
 
 
@@ -496,7 +498,7 @@ def test_button_works_without_obs(context, base_url):
     wait_status(page, twitch=True, live=True)
     assert "Verbinde OBS" in page.locator("#mk-ready").text_content()
     page.click("#mk-set")
-    assert feedback(page, "set") == "✓ Marker gesetzt – Stelle 1:05"
+    assert feedback(page, "set") == "✓ Marker gesetzt – Stelle 1:05 · Clip-Länge 1 min"
     assert "Per Knopf" in page.locator("#mk-log").text_content()
     assert len(twitch.markers) == 1
 
@@ -585,12 +587,14 @@ def test_english_connected_state(context, base_url):
     connect_obs(page)
     wait_status(page, obs="on", live=True)
     obs.screenshot()
-    assert feedback(page, "set") == "✓ Marker set – at 1:02:03"
+    assert feedback(page, "set") == "✓ Marker set – at 1:02:03 · Clip length 1 min"
     main = page.locator("main").inner_text()
     for english in ["Ready: press your hotkey in OBS.", "Connected as", "Connected to OBS.", "via hotkey",
+                    "Clip length", "YouTube Shorts can be at most 3 minutes long", "e.g. “SGE 90”",
                     "1. Connect Twitch", "2. Connect OBS", "3. Set markers", "Set today"]:
         assert english in main, english
-    for german in ["Verbunden", "Bereit", "Marker setzen", "Tastenkürzel", "Stelle", "Heute", "verbinden"]:
+    for german in ["Verbunden", "Bereit", "Marker setzen", "Tastenkürzel", "Stelle", "Heute", "verbinden",
+                   "Länge", "dürfen", "z. B."]:
         assert german not in main, german
     assert page.title().startswith("✓ Marker set") or page.title().startswith("Set markers")
     # Zurück auf Deutsch
@@ -659,9 +663,9 @@ def test_guide_marker_section(context, base_url, language):
     text = guide.text_content()
     expected = {
         "de": ["Marker setzen", "Add Stream Marker", "/marker", "Screenshot von Ausgabe erstellen",
-               "Stream Deck", "VODs"],
+               "Stream Deck", "VODs", "Clip-Länge wählen", "„SGE 90“", "bis zu 3 Minuten"],
         "en": ["Setting stream markers", "Add Stream Marker", "/marker", "Screenshot Output",
-               "Stream Deck", "VODs"],
+               "Stream Deck", "VODs", "Choosing the clip length", "“SGE 90”", "up to 3 minutes"],
     }[language]
     for part in expected:
         assert part in text, part
@@ -669,4 +673,144 @@ def test_guide_marker_section(context, base_url, language):
     sources = guide.locator(".guide-sources a").evaluate_all("els => els.map(e => e.href)")
     assert any(s.startswith("https://help.twitch.tv/") for s in sources)
     assert any(s.startswith("https://dev.twitch.tv/") for s in sources)
+    assert any(s.startswith("https://support.google.com/youtube/") for s in sources)
     assert errors == []
+
+
+# ---------- Clip-Länge ----------
+
+def length_choice(page) -> str:
+    return page.evaluate("document.querySelector('input[name=\"mk-length\"]:checked').value")
+
+
+def test_clip_length_default_is_one_minute_and_visible(context, base_url):
+    page, errors = open_marker(context, base_url)
+    box = page.locator("#mk-length")
+    assert box.is_visible()
+    assert box.locator("legend").text_content().strip() == "Clip-Länge"
+    labels = [text.strip() for text in box.locator(".mk-segment span").all_text_contents()]
+    assert labels == ["30 s", "1 min", "1:30", "2 min", "5 min"]
+    assert length_choice(page) == "60" and status(page)["length"] == 60
+    # Die Auswahl liegt vor dem Knopf „Marker setzen“
+    assert page.evaluate("document.getElementById('mk-length').compareDocumentPosition("
+                         "document.getElementById('mk-set')) & Node.DOCUMENT_POSITION_FOLLOWING")
+    assert page.evaluate("localStorage.getItem('sge-marker-length')") is None
+    assert "YouTube Shorts dürfen höchstens 3 Minuten" in page.locator("#mk-length").text_content()
+    assert errors == []
+
+
+@pytest.mark.parametrize(("label", "seconds"), [("30 s", 30), ("1:30", 90), ("2 min", 120), ("5 min", 300)])
+def test_chosen_length_is_saved_and_sent_with_button(context, base_url, label, seconds):
+    twitch = TwitchFake(context, position=65)
+    seed_token(context)
+    page, errors = open_marker(context, base_url)
+    wait_status(page, twitch=True, live=True)
+    page.locator(".mk-segment", has_text=label).click()
+    wait_status(page, length=seconds)
+    assert page.evaluate("localStorage.getItem('sge-marker-length')") == str(seconds)
+    page.click("#mk-set")
+    text = feedback(page, "set")
+    assert twitch.markers == [{"user_id": "4711", "description": f"SGE {seconds}"}]
+    pretty = {30: "30 s", 90: "1:30 min", 120: "2 min", 300: "5 min"}[seconds]
+    assert text.endswith(f"Clip-Länge {pretty}")
+    assert f"Clip-Länge {pretty}" in page.locator("#mk-log .mk-log-item").first.text_content()
+    log = json.loads(page.evaluate("localStorage.getItem('sge-marker-log')"))
+    assert log[0]["length"] == seconds
+    # Nach dem Neuladen ist die Wahl noch da
+    page.reload(wait_until="load")
+    assert length_choice(page) == str(seconds)
+    assert errors == []
+
+
+def test_chosen_length_applies_to_obs_hotkey(context, base_url):
+    obs = ObsFake(context)
+    twitch = TwitchFake(context)
+    seed_token(context)
+    page, errors = open_marker(context, base_url)
+    connect_obs(page)
+    wait_status(page, obs="on", live=True, twitch=True)
+    page.locator(".mk-segment", has_text="5 min").click()
+    wait_status(page, length=300)
+    obs.screenshot()
+    feedback(page, "set")
+    assert twitch.markers == [{"user_id": "4711", "description": "SGE 300"}]
+    assert len(twitch.markers[0]["description"]) <= 140
+    assert errors == []
+
+
+def test_keyboard_selects_length(context, base_url):
+    page, _ = open_marker(context, base_url)
+    page.focus('input[name="mk-length"][value="60"]')
+    page.keyboard.press("ArrowRight")
+    wait_status(page, length=90)
+    assert page.evaluate("localStorage.getItem('sge-marker-length')") == "90"
+
+
+@pytest.mark.parametrize("stored", ["45", "abc", "<img src=x onerror=window.__xss=1>", "", "3000", "90.5"])
+def test_invalid_stored_length_falls_back_to_default(context, base_url, stored):
+    twitch = TwitchFake(context)
+    seed_token(context)
+    context.add_init_script(f"localStorage.setItem('sge-marker-length', {json.dumps(stored)});")
+    page, errors = open_marker(context, base_url)
+    wait_status(page, twitch=True, live=True)
+    assert length_choice(page) == "60"
+    page.click("#mk-set")
+    feedback(page, "set")
+    assert twitch.markers[0]["description"] == "SGE 60"
+    assert page.evaluate("window.__xss") is None and errors == []
+
+
+def test_old_log_entries_without_length_still_show(context, base_url):
+    context.add_init_script(
+        "localStorage.setItem('sge-marker-log', JSON.stringify(["
+        "{at: Date.now(), position: 125, source: 'obs'},"
+        "{at: Date.now() - 1, position: 60, source: 'obs', length: 45}]));")
+    page, errors = open_marker(context, base_url)
+    page.wait_for_function("() => document.querySelectorAll('#mk-log .mk-log-item').length === 2")
+    texts = page.locator("#mk-log .mk-log-item").all_text_contents()
+    assert all("Clip-Länge" not in text for text in texts)
+    assert errors == []
+
+
+def test_length_choice_syncs_between_tabs(context, base_url):
+    first, _ = open_marker(context, base_url)
+    second = context.new_page()
+    second.goto(f"{base_url}/marker.html", wait_until="load")
+    first.locator(".mk-segment", has_text="2 min").click()
+    second.wait_for_function("() => window.SGE_MARKER.status().length === 120")
+    assert length_choice(second) == "120"
+
+
+@pytest.mark.parametrize("width", [390, 360])
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_length_segments_fit_on_phone(make_context, base_url, width, language):
+    context = make_context(viewport={"width": width, "height": 844}, is_mobile=True, has_touch=True)
+    page, errors = open_marker(context, base_url, language=language)
+    page.locator("#mk-length").scroll_into_view_if_needed()
+    boxes = page.locator(".mk-segment span").evaluate_all(
+        "els => els.map(e => { const r = e.getBoundingClientRect();"
+        " return {l: r.left, r: r.right, t: r.top, h: r.height, sw: e.scrollWidth, cw: e.clientWidth}; })")
+    assert len({round(b["t"]) for b in boxes}) == 1, boxes  # alle in einer Zeile
+    assert all(b["sw"] <= b["cw"] for b in boxes), boxes  # nichts abgeschnitten
+    assert all(b["h"] >= 40 for b in boxes), boxes  # groß genug zum Tippen
+    page.locator(".mk-segment", has_text="1:30").tap()
+    wait_status(page, length=90)
+    widths = page.evaluate("({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth })")
+    assert widths["s"] <= widths["c"], widths
+    title = page.locator("#mk-length legend").text_content().strip()
+    assert title == ("Clip-Länge" if language == "de" else "Clip length")
+    assert errors == []
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_axe_length_choice(make_context, base_url, language):
+    context = make_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    TwitchFake(context)
+    seed_token(context)
+    page, _ = open_marker(context, base_url, language=language)
+    wait_status(page, twitch=True, live=True)
+    page.locator(".mk-segment", has_text="5 min").click()
+    page.click("#mk-set")
+    feedback(page, "set")
+    blocking, _ = audit(page, "marker.html")
+    assert blocking == [], "\n".join(blocking)

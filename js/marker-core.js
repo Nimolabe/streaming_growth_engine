@@ -12,8 +12,12 @@
 
 /** Scope für Create Stream Marker. Twitch hat keinen Scope nur für Marker (siehe PR). */
 export const MARKER_SCOPE = "channel:manage:broadcast";
-/** Beschreibung jedes Markers – der Clip Hunter liest sie wie jeden anderen Stream-Marker. */
+/** Beschreibung jedes Markers. Ohne Zahl (ältere Marker) liest der Clip Hunter sie wie jeden
+ *  anderen Stream-Marker; mit Zahl („SGE 90“) ist es die gewählte Clip-Länge in Sekunden. */
 export const MARKER_DESCRIPTION = "SGE";
+/** Wählbare Clip-Längen in Sekunden (muss zu WEBSITE_CLIP_SECONDS in agents/…/markers.py passen). */
+export const CLIP_LENGTHS = [30, 60, 90, 120, 300];
+export const DEFAULT_CLIP_LENGTH = 60;
 /** Kurzsperre gegen Doppeldrücke. */
 export const COOLDOWN_MS = 10_000;
 /** Twitch verlangt, ein gespeichertes Token beim Start und danach stündlich zu prüfen. */
@@ -94,9 +98,37 @@ export function todayLog(entries, now) {
   return (Array.isArray(entries) ? entries : [])
     .filter((e) => e && Number.isFinite(e.at) && localDay(e.at) === day
       && (e.position === null || (Number.isInteger(e.position) && e.position >= 0)))
-    .map((e) => ({ at: e.at, position: e.position, source: e.source === "obs" ? "obs" : "button" }))
+    .map((e) => ({
+      at: e.at,
+      position: e.position,
+      source: e.source === "obs" ? "obs" : "button",
+      // ältere Einträge (vor der Clip-Länge) haben keine Länge
+      length: CLIP_LENGTHS.includes(e.length) ? e.length : null,
+    }))
     .sort((a, b) => b.at - a.at)
     .slice(0, 100);
+}
+
+/** Gespeicherten Wert prüfen: nur erlaubte Längen, sonst der Standard (1 min). */
+export function cleanClipLength(value) {
+  const text = String(value ?? "").trim();
+  if (!/^[0-9]{1,3}$/.test(text)) return DEFAULT_CLIP_LENGTH;
+  const seconds = Number(text);
+  return CLIP_LENGTHS.includes(seconds) ? seconds : DEFAULT_CLIP_LENGTH;
+}
+
+/** Beschreibung für Create Stream Marker: „SGE 90“ (höchstens 140 Zeichen laut Twitch). */
+export function markerDescription(seconds) {
+  return CLIP_LENGTHS.includes(seconds) ? `${MARKER_DESCRIPTION} ${seconds}` : MARKER_DESCRIPTION;
+}
+
+/** 30 → „30 s“, 60 → „1 min“, 90 → „1:30 min“, 300 → „5 min“ (Deutsch und Englisch gleich). */
+export function formatClipLength(seconds) {
+  if (!Number.isInteger(seconds) || seconds <= 0) return "";
+  if (seconds < 60) return `${seconds} s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${m}:${String(s).padStart(2, "0")} min` : `${m} min`;
 }
 
 /** Sekunden seit Streamstart → „12:05“ bzw. „1:02:03“. */

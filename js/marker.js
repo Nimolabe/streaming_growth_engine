@@ -26,6 +26,7 @@ const KEY_TWITCH = "sge-marker-twitch";
 const STATE_KEY = "sge-marker-state";
 const KEY_OBS = "sge-marker-obs";
 const KEY_LOG = "sge-marker-log";
+const KEY_LENGTH = "sge-marker-length";
 const STATE_MAX_AGE = 15 * 60 * 1000;
 const LIVE_EVERY_MS = 60 * 1000;
 const RECONNECT_MS = 10 * 1000;
@@ -79,8 +80,13 @@ const EN = {
     "On stream you simply press your hotkey in OBS. The button here is the fallback in case OBS is not connected. After each marker there is a 10-second lock against double presses.",
   "Marker setzen": "Set marker",
   "Heute gesetzt": "Set today",
-  "Twitch zeigt deine Marker im Video-Produzenten an. Der Clip Hunter liest sie über „Get Stream Markers“ – Marker dieser Seite tragen die Beschreibung „SGE“.":
-    "Twitch shows your markers in the Video Producer. The Clip Hunter reads them via “Get Stream Markers” – markers from this page have the description “SGE”.",
+  "Twitch zeigt deine Marker im Video-Produzenten an. Der Clip Hunter liest sie über „Get Stream Markers“ – Marker dieser Seite tragen die Beschreibung „SGE“ mit der Clip-Länge in Sekunden, z. B. „SGE 90“.":
+    "Twitch shows your markers in the Video Producer. The Clip Hunter reads them via “Get Stream Markers” – markers from this page have the description “SGE” with the clip length in seconds, e.g. “SGE 90”.",
+  "Clip-Länge": "Clip length",
+  "Wie viel vor deinem Tastendruck soll in den Clip? Dazu kommen etwa 10 Sekunden danach. Gilt für jeden folgenden Marker – per Tastenkürzel und per Knopf.":
+    "How much before your key press should go into the clip? About 10 seconds after it are added. Applies to every following marker – via hotkey and via button.",
+  "YouTube Shorts dürfen höchstens 3 Minuten lang sein (YouTube-Hilfe, Stand Dezember 2026). Ein 5-Minuten-Clip passt nur als normales Video oder muss für Shorts gekürzt werden. Die Grenze von TikTok prüfst du am besten direkt in der App.":
+    "YouTube Shorts can be at most 3 minutes long (YouTube Help, as of December 2026). A 5-minute clip only fits as a regular video or has to be trimmed for Shorts. Best check TikTok's limit directly in the app.",
   "Alle Wege, Marker zu setzen →": "All ways to set markers →",
   // dynamische Texte
   "Twitch": "Twitch",
@@ -195,6 +201,10 @@ function storedObs() {
   return { host, port, password: typeof v.password === "string" ? v.password : "" };
 }
 
+function storedLength() {
+  try { return core.cleanClipLength(localStorage.getItem(KEY_LENGTH)); } catch { return core.DEFAULT_CLIP_LENGTH; }
+}
+
 function readLog() {
   return core.todayLog(readJson(localStorage, KEY_LOG), Date.now());
 }
@@ -212,6 +222,7 @@ const state = {
   busy: false,
   feedback: null, // { kind: ok|info|error, code, params, position }
   log: readLog(),
+  length: storedLength(), // gewählte Clip-Länge in Sekunden (gilt für jeden folgenden Marker)
 };
 let obsClient = null;
 let reconnectTimer = null;
@@ -387,7 +398,7 @@ async function setMarker(source) {
     state.lastAt = now;
     setFeedback("info", "sending");
     try {
-      await sendMarker(source, now);
+      await sendMarker(source, now, state.length);
     } finally {
       state.busy = false;
       render();
@@ -398,13 +409,13 @@ async function setMarker(source) {
   if (started === null) setFeedback("info", "cooldown", { s: Math.ceil(core.COOLDOWN_MS / 1000) });
 }
 
-async function sendMarker(source, now) {
+async function sendMarker(source, now, length) {
   let response;
   try {
     response = await fetch(MARKERS_URL, {
       method: "POST",
       headers: twitchHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ user_id: state.twitch.userId, description: core.MARKER_DESCRIPTION }),
+      body: JSON.stringify({ user_id: state.twitch.userId, description: core.markerDescription(length) }),
       ...fetchOptions,
     });
   } catch {
@@ -425,11 +436,11 @@ async function sendMarker(source, now) {
   const item = body && Array.isArray(body.data) ? body.data[0] : null;
   const position = item && Number.isInteger(item.position_seconds) && item.position_seconds >= 0
     ? item.position_seconds : null;
-  const log = core.todayLog([{ at: now, position, source }, ...readLog()], Date.now());
+  const log = core.todayLog([{ at: now, position, source, length }, ...readLog()], Date.now());
   writeJson(localStorage, KEY_LOG, log);
   state.log = log;
   state.live = true;
-  setFeedback("ok", "set", { position });
+  setFeedback("ok", "set", { position, length });
   flashTitle();
 }
 
@@ -644,6 +655,7 @@ function renderMarker() {
     if (f.code === "set") {
       text = `✓ ${t("Marker gesetzt")}`;
       if (f.params.position !== null) text += ` – ${t("Stelle")} ${core.formatPosition(f.params.position)}`;
+      if (f.params.length) text += ` · ${t("Clip-Länge")} ${core.formatClipLength(f.params.length)}`;
     } else {
       text = t(MESSAGES[f.code] || MESSAGES.twitch, f.params);
     }
@@ -660,9 +672,23 @@ function renderMarker() {
     const li = el("li", "mk-log-item");
     li.appendChild(el("span", "mk-log-time", timeText(entry.at)));
     if (entry.position !== null) li.appendChild(el("span", "mk-log-pos", `${t("Stelle")} ${core.formatPosition(entry.position)}`));
+    if (entry.length) li.appendChild(el("span", "mk-log-length", `${t("Clip-Länge")} ${core.formatClipLength(entry.length)}`));
     li.appendChild(el("span", "mk-log-source", t(entry.source === "obs" ? "Per Tastenkürzel" : "Per Knopf")));
     list.appendChild(li);
   });
+}
+
+function renderLength() {
+  document.querySelectorAll('input[name="mk-length"]').forEach((input) => {
+    input.checked = Number(input.value) === state.length;
+  });
+}
+
+function onLengthChange(event) {
+  const input = event.target;
+  if (!input || input.name !== "mk-length" || !input.checked) return;
+  state.length = core.cleanClipLength(input.value);
+  try { localStorage.setItem(KEY_LENGTH, String(state.length)); } catch { /* Speicher gesperrt: gilt bis zum Neuladen */ }
 }
 
 function renderFieldErrors() {
@@ -676,6 +702,7 @@ function render() {
   renderStatus();
   renderTwitch();
   renderObs();
+  renderLength();
   renderMarker();
   renderFieldErrors();
 }
@@ -692,9 +719,11 @@ async function init() {
   document.getElementById("mk-obs-form").addEventListener("submit", onObsSubmit);
   document.getElementById("mk-obs-disconnect").addEventListener("click", disconnectObs);
   document.getElementById("mk-set").addEventListener("click", () => setMarker("button"));
+  document.getElementById("mk-length").addEventListener("change", onLengthChange);
   document.addEventListener("sge:language", render);
   window.addEventListener("storage", (event) => {
     if (event.key === KEY_LOG) { state.log = readLog(); render(); }
+    if (event.key === KEY_LENGTH) { state.length = storedLength(); render(); }
   });
   if (saved) connectObs(saved);
 
@@ -717,5 +746,5 @@ init().catch(() => {
 
 // Für Tests: Zustand lesen, ohne Token oder Passwort preiszugeben.
 window.SGE_MARKER = {
-  status: () => ({ twitch: Boolean(state.twitch), obs: state.obs, live: state.live, busy: state.busy }),
+  status: () => ({ twitch: Boolean(state.twitch), obs: state.obs, live: state.live, busy: state.busy, length: state.length }),
 };

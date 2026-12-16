@@ -6,9 +6,10 @@ from html import escape
 from pathlib import Path
 
 from .evaluation import EvaluationReport
+from .export import chosen_length
 from .fusion import CATEGORY_LABELS, format_hms
 from .hybrid import origin_label
-from .markers import ORIGIN_LABELS
+from .markers import ORIGIN_LABELS, format_clip_length
 from .models import HuntResult
 
 COLORS = {"funny": "#f5b301", "hype": "#9146ff", "shock": "#ff4d6d", "fail": "#7a8599",
@@ -28,7 +29,7 @@ TEXT = {
            "ai_yes": "KI: clipwürdig", "ai_no": "KI: eher nicht", "ai_cut": "KI-Schnitt",
            "hook": "Hook", "caption": "Caption", "ai_model": "KI-Modell",
            "ai_reviewed": "geprüft", "marks": "Markierungen", "skipped": "Übersprungen",
-           "no_marks": "keine"},
+           "no_marks": "keine", "chosen": "gewählt"},
     "en": {"title": "Clip Hunter – result", "mode": "Analysis", "duration": "Length",
            "chat": "Chat", "candidates": "Candidates", "time": "Time", "category": "Type",
            "confidence": "Confidence", "score": "Score", "why": "Why",
@@ -42,7 +43,7 @@ TEXT = {
            "ai_yes": "AI: clip-worthy", "ai_no": "AI: probably not", "ai_cut": "AI cut",
            "hook": "Hook", "caption": "Caption", "ai_model": "AI model",
            "ai_reviewed": "reviewed", "marks": "Marks", "skipped": "Skipped",
-           "no_marks": "none"},
+           "no_marks": "none", "chosen": "chosen"},
 }
 
 STYLE = """
@@ -107,6 +108,11 @@ def render_report(result: HuntResult, *, evaluation: EvaluationReport | None = N
     for item in result.candidates:
         color = COLORS.get(item.category, "#adb5bd")
         time_range = f"{format_hms(item.start_seconds)}–{format_hms(item.end_seconds)}"
+        length = format_clip_length(item.end_seconds - item.start_seconds)
+        chosen = chosen_length(item)
+        length_html = (f'<span class="conf">{t["duration"]}: {length}'
+                       + (f' ({t["chosen"]}: {format_clip_length(chosen)})' if chosen else "")
+                       + "</span>")
         link = (f' · <a href="{escape(item.vod_link)}" target="_blank" rel="noopener noreferrer">'
                 f'{t["open"]}</a>' if item.vod_link else "")
         file_link = ""
@@ -131,7 +137,7 @@ def render_report(result: HuntResult, *, evaluation: EvaluationReport | None = N
                   '</span>')
         rows.append(
             f'<div class="card"><div class="head"><span class="rank">#{item.rank}</span>'
-            f'<strong>{time_range}</strong>{origin}'
+            f'<strong>{time_range}</strong>{length_html}{origin}'
             f'<span class="badge" style="background:{color}">{escape(labels[item.category])}'
             f'</span><span class="conf">{t["confidence"]}: {t[item.confidence]}</span>'
             f'<span class="bar" title="{t["score"]} {item.score}"><i style="width:{item.score}%">'

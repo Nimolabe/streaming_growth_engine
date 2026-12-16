@@ -35,11 +35,16 @@ from .evaluation import (
     evaluate_against_viewer_clips,
     evaluate_time_hits,
 )
-from .export import clip_bounds, export_candidates
+from .export import chosen_length, clip_bounds, export_candidates
 from .fusion import CATEGORY_LABELS, format_hms
 from .hunter import hunt
 from .hybrid import origin_label
-from .markers import Mark, marks_from_stream_markers, marks_from_viewer_clips
+from .markers import (
+    Mark,
+    format_clip_length,
+    marks_from_stream_markers,
+    marks_from_viewer_clips,
+)
 from .models import ChatLogHeader, HuntResult, HuntSettings
 from .report import render_report
 from .sound_events import (
@@ -285,17 +290,19 @@ def _summary(result: HuntResult) -> None:
         _print(f"Markierungen: {counts}")
         for reason in result.marks.skipped:
             _print(f"Übersprungen: {reason}")
-    _print(f"{'#':>3}  {'von':>8}  {'bis':>8}  {'Art':<10} {'Wert':>4}  {'Sicherheit':<10}  "
-           "Herkunft")
+    _print(f"{'#':>3}  {'von':>8}  {'bis':>8}  {'Länge':>8}  {'Art':<10} {'Wert':>4}  "
+           f"{'Sicherheit':<10}  Herkunft")
     for item in result.candidates:
         start, end = clip_bounds(item)
         ai = ""
         if item.ai is not None:
             ai = ("  KI ✓ " if item.ai.clipworthy else "  KI ✗ ") + item.ai.title
+        chosen = chosen_length(item)
+        chosen_text = f" · gewählt {format_clip_length(chosen)}" if chosen else ""
         _print(f"{item.rank:>3}  {format_hms(start):>8}  "
-               f"{format_hms(end):>8}  {labels[item.category]:<10} "
-               f"{item.score:>4}  {item.confidence:<10}  "
-               f"{origin_label(item, result.language)}{ai}")
+               f"{format_hms(end):>8}  {format_clip_length(end - start):>8}  "
+               f"{labels[item.category]:<10} {item.score:>4}  {item.confidence:<10}  "
+               f"{origin_label(item, result.language)}{chosen_text}{ai}")
 
 
 def cmd_analyze(args: argparse.Namespace) -> int:
@@ -643,7 +650,9 @@ def cmd_markers(args: argparse.Namespace) -> int:
     if reason:
         raise CliError(reason)
     for mark in marks:
-        _print(f"  {format_hms(mark.at_seconds):>8}  {mark.description}")
+        length = (f"  (Clip-Länge {format_clip_length(mark.clip_seconds)})"
+                  if mark.clip_seconds else "")
+        _print(f"  {format_hms(mark.at_seconds):>8}  {mark.description}{length}")
     if args.out:
         target = _new_file(args.out, args.overwrite)
         target.write_text(json.dumps([json.loads(mark.model_dump_json()) for mark in marks],

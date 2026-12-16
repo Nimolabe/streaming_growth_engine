@@ -192,6 +192,9 @@ class MarkEvidence(BaseModel):
     description: str = Field(default="", max_length=140)
     at_seconds: float = Field(ge=0)
     views: int = Field(default=0, ge=0)
+    clip_seconds: int | None = Field(
+        default=None, description="Auf der Website gewählte Clip-Länge in Sekunden "
+                                  "(Stream-Marker „SGE <Sekunden>“)")
 
 
 class MarkSummary(BaseModel):
