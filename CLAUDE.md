@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 16.12.2026 (nach dem Merge von #62; PR „Marker: Clip-Länge wählen“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 16.12.2026 (nach dem Merge von #62; PR #63 „Marker: Clip-Länge wählen“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -137,7 +137,7 @@ Anmeldung, `GetStreamStatus`, Ereignisse `ScreenshotSaved` und `StreamStateChang
 `css/marker.css`. Auslöser in OBS ist das eingebaute Tastenkürzel „Screenshot von Ausgabe
 erstellen“ – kein Skript, kein Zusatzprogramm. Tests in `tests/web/test_marker.py` (nachgebautes
 obs-websocket per `route_web_socket`, nachgebaute Twitch-API).
-Seit dem PR „Marker: Clip-Länge wählen“: Auswahl „Clip-Länge“ (`#mk-length`, 30 s · 1 min ·
+Seit #63 („Marker: Clip-Länge wählen“): Auswahl „Clip-Länge“ (`#mk-length`, 30 s · 1 min ·
 1:30 · 2 min · 5 min, Standard 1 min, nur im Browser unter `sge-marker-length`) auf
 `marker.html`; Marker-Beschreibung „SGE <Sekunden>“ (`markerDescription()` in
 `js/marker-core.js`), die Liste „Heute gesetzt“ zeigt die Länge. Der Clip Hunter liest sie
@@ -273,7 +273,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Marker: Clip-Länge wählen** (Branch `feature/marker-cliplaenge`): Auswahl der Clip-Länge auf
+- **#63 Marker: Clip-Länge wählen** (Branch `feature/marker-cliplaenge`): Auswahl der Clip-Länge auf
   `marker.html`, Beschreibung „SGE <Sekunden>“, Clip Hunter schneidet danach. Kein neuer
   Datenbank-Bereich; neuer `localStorage`-Schlüssel `sge-marker-length` (Datenschutz ergänzt).
 - Nach #62 (falls noch nicht geschehen): Redirect-URL `…/marker.html` in der
