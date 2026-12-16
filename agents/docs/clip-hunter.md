@@ -840,6 +840,27 @@ Die ersten drei VODs liefen teils parallel zum Download weiterer VODs. Dazu komm
 des Tons (2–3 Minuten pro VOD) und die Auswertung (wenige Sekunden mit gespeicherter Spur).
 <!-- /GERAEUSCHE-LAUFZEIT -->
 
+## Abdeckung breiter Kandidatenlisten (Vorprüfung für Bild-KI, Dezember 2026)
+
+**Frage:** Landen echte Highlights überhaupt in einer *breiten* Kandidatenliste? Wenn ja, könnte
+eine zweite Stufe (z. B. eine Bild-KI, die wenige Standbilder pro Kandidat ansieht) die Liste
+später sortieren. Wenn nein, lohnt sich so eine Stufe nicht, weil die Highlights schon vorher
+fehlen. Gemessen wird kostenlos und lokal, **ohne Whisper** (die Stimme war in #59 kaum besser
+als Zufall und ist mit 10,5 min pro VOD-Stunde langsam).
+
+- **Signale:** Chat-Reaktionen, Lautstärke, Geräusche (`--sounds`). Zuschauer-Clips und
+  Clip-Links sind **nie** Quelle (zirkulär), Markier-Befehle im Chat (`!clip`, „clip it“)
+  werden getrennt ausgewiesen.
+- **Listenlänge:** N = 20, 30, 50, 75 und 100 Kandidaten pro VOD-Stunde, je Signal einzeln und
+  als **Vereinigung** (reihum der beste noch freie Kandidat jedes Signals, Stellen höchstens
+  20 s auseinander zählen einmal).
+- **Abdeckung:** Anteil der Clip-Momente (zusammengefasste Zuschauer-Clips, ±30 s), neben denen
+  mindestens ein Kandidat liegt. Zufall ist berechnet (gleich viele zufällige Zeitpunkte).
+
+<!-- ABDECKUNG-ERGEBNISSE -->
+*Messung läuft – Ergebnisse folgen pro VOD.*
+<!-- /ABDECKUNG-ERGEBNISSE -->
+
 ## KI-Stufe (optional)
 
 Mit `--ai` sieht sich ein Sprachmodell **nur die besten Kandidaten** an (Standard 8,
