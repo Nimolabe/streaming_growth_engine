@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 14.12.2026 (nach dem Merge von #59; PR #60 „Geräusche des Streamers“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 16.12.2026 (nach dem Merge von #60; PR #61 „Kandidaten-Abdeckung“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -244,6 +244,7 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 | #57 | Clip Hunter „Hybrid“, Teil 1: Markierungen als Hauptsignal (Stream-Marker, Markierungen im Chat, `cut-marks`) |
 | #58 | Clip Hunter „Hybrid“, Teil 2: Stimme des Streamers (Whisper mit Wortzeiten, `transcribe`, `--voice`, `--voice-variants`) |
 | #59 | Clip Hunter: Stimme an 8 echten VODs gemessen (kaum besser als Zufall), unbestätigte Stimme hinter dem Chat, PyAV `<17` für Whisper |
+| #60 | Clip Hunter: Geräusche des Streamers (AudioSet-Klassifikator, `--sounds`), an 8 VODs gemessen (kaum besser als Zufall, Rang hinter dem Chat) |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
@@ -255,15 +256,12 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#60 Geräusche des Streamers (Test A)** (Branch `feature/clip-hunter-geraeusche`): neues
-  optionales Signal `sound_events.py` (Klassifikator für Audio-Events, Extra `.[sounds]`),
-  gemessen an denselben 8 VODs und 74 Momenten wie #59. Ergebnis in `agents/docs/clip-hunter.md`
-  („Geräusche des Streamers“): erkennt Lachen viel öfter als Whisper (327 Stellen statt 6), aber
-  **kaum besser als Zufall** (alle Stellen 7,1 % zu 5,2 %; „nur Geräusche“ Top 15: 6 von 74,
-  Zufall 5,3). Unbestätigte Geräusche stehen hinter dem Chat (davor schlechter: 39 statt 40);
-  Hybrid bleibt bei 40 von 74 (Top 10: 34 statt 32). Laufzeit 1,3 min pro VOD-Stunde.
-  Handbewertung der Top 8 „nur Geräusche“ von VOD 2950868188 offen (Links im PR). Ändert
-  `hybrid.py`/`markers.py` (neue Quelle `sound`), kein Datenbank-Bereich, keine Website.
+- **#61 Messung Kandidaten-Abdeckung** (Branch `docs/messung-kandidaten-abdeckung`, nur Doku):
+  Vorprüfung für einen Test mit Bild-KI. 7 VODs (2946071240 ist auf Twitch gelöscht), 46 Momente,
+  breite Listen aus Chat, Lautstärke und Geräuschen, ohne Whisper. Bei N = 50 pro Stunde findet
+  die Vereinigung 78 % der Momente, Zufall 69 %, ein Raster ohne Signal 100 %. Fazit: Bild-KI als
+  zweite Stufe nach dieser Vorauswahl lohnt sich nicht; wenn überhaupt, als Raster-Test.
+  Kostenschätzung in `agents/docs/clip-hunter.md` („Abdeckung breiter Kandidatenlisten“).
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
   `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
   rechtlich prüfen lassen.
@@ -435,6 +433,8 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   eigenen Stream ein paar Marker setzen (`/marker` oder „Add Stream Marker“) und
   `analyze --twitch-video …` bzw. `cut-marks` laufen lassen. Ging in der Cloud nicht (keine
   eigene Anmeldung).
+- **Entscheidung Bild-KI** (#61): Raster-Test mit Bild-KI ja oder nein, Modell und Budget
+  (Schätzung: Sonnet 5.5 etwa 0,16 $ pro VOD-Stunde, Haiku 5.5 etwa 0,01 $).
 - **Geräusch-Stellen von Hand bewerten** (#60): die Top 8
   „nur Geräusche“ von VOD 2950868188 ansehen (Links im PR) und gut/mittel/schlecht notieren.
 - **Stimm-Stellen von Hand bewerten** (#59): die Top 8
@@ -471,6 +471,9 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   Linux). Nicht getestet: Windows/macOS, GPU, AST oder andere Modelle im Vergleich (AST nur auf
   Geschwindigkeit geprüft), Vergleich mit dem Original-Code des Hubs (bewusst nicht ausgeführt;
   geprüft: Gewichte passen strikt, Mel-Filter wie torchaudio), Handbewertung (offen).
+- Kandidaten-Abdeckung (#61): am 16.12.2026 an 7 VODs gemessen (Linux, CPU, 4 Kerne). Nicht
+  getestet: eine Bild-KI selbst (nur Kosten gerechnet, Preise und Bild-Token-Formel nicht live
+  geprüft), andere Toleranzen als ±30 s, das Video (nur Ton und Chat geladen).
 - Stream-Marker und Device Code Flow nur mit nachgebauter Twitch-API getestet (keine echte
   Anmeldung, Marker fremder Kanäle sind nicht abrufbar). Echt getestet: Get Videos/Get Clips
   und die Chat-Markierungen an 9 kleinen VODs (nur Chat).
@@ -729,6 +732,11 @@ Prüfliste für Website-Änderungen:
     torchaudio nur, wenn installiert. Ein neues Geräusch-Merkmal oder eine andere Sortierung
     (z. B. nach Wahrscheinlichkeit) erst übernehmen, wenn es an **neuen** VODs vorher festgelegt
     messbar über Zufall liegt. Geräusch-Dateien (`--sounds-out`) nicht committen.
+41. Abdeckung langer Kandidatenlisten (#61): Ab etwa 30 Kandidaten pro Stunde trifft schon der
+    Zufall die meisten Clip-Momente (±30 s macht jeden Moment etwa 90 s breit). Abdeckung nie
+    ohne Zufall **und** ein gleichmäßiges Raster daneben berichten – das Raster war dort besser
+    als jede Signal-Vereinigung. VODs können verschwinden (2946071240 am 16.12.2026 gelöscht):
+    für Vergleiche Ton/Chat lokal behalten, nie committen.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
