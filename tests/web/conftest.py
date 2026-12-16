@@ -27,6 +27,7 @@ MAIN_PAGES = [
     "setups.html",
     "guides.html",
     "wochenplan.html",
+    "marker.html",
     "layouts.html",
     "community.html",
     "profil.html",

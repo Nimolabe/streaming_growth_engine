@@ -249,6 +249,47 @@
         { label: { de: "Twitch-Hilfe: Dem Affiliate-Programm beitreten", en: "Twitch Help: Joining the Affiliate Program" }, url: "https://help.twitch.tv/s/article/joining-the-affiliate-program" },
       ],
     },
+    {
+      id: "marker", icon: "📍", minutes: 3,
+      title: { de: "Marker setzen", en: "Setting stream markers" },
+      intro: {
+        de: "Ein Stream-Marker merkt sich die Stelle in deinem Stream, an der gerade etwas passiert ist. Später findest du sie im Video wieder – und der Clip Hunter nimmt markierte Stellen als stärkstes Signal für Clips.",
+        en: "A stream marker remembers the spot in your stream where something just happened. Later you can find it again in the video – and the Clip Hunter treats marked spots as the strongest signal for clips.",
+      },
+      sections: [
+        {
+          h: { de: "Die Regel: Taste drücken, wenn was passiert", en: "The rule: press a key when something happens" },
+          list: [
+            { de: "Lieber einmal zu oft markieren als einmal zu wenig. Ein Marker kurz nach dem Moment reicht – der Clip Hunter schaut auch davor.", en: "Better one marker too many than one too few. A marker shortly after the moment is enough – the Clip Hunter also looks at what came before." },
+            { de: "Marker gehen nur, während du live bist, und nur, wenn deine vergangenen Übertragungen (VODs) gespeichert werden. In den ersten Sekunden nach dem Start lehnt Twitch sie noch ab.", en: "Markers only work while you are live and only if your past broadcasts (VODs) are being stored. Twitch still rejects them during the first few seconds after you go live." },
+          ],
+        },
+        {
+          h: { de: "Weg 1: Tastenkürzel in OBS (unsere Seite)", en: "Option 1: hotkey in OBS (our page)" },
+          steps: [
+            { de: "In OBS unter Werkzeuge → WebSocket-Servereinstellungen den WebSocket-Server einschalten.", en: "In OBS, turn on the WebSocket server under Tools → WebSocket Server Settings." },
+            { de: "Unter Einstellungen → Hotkeys bei „Screenshot von Ausgabe erstellen“ eine Taste festlegen, z. B. F10.", en: "Under Settings → Hotkeys, set a key for “Screenshot Output”, e.g. F10." },
+            { de: "Auf der Seite „Marker setzen“ einmal Twitch und OBS verbinden und die Seite offen lassen. Jeder Druck auf die Taste setzt einen Marker – auch wenn das Spiel im Vordergrund ist.", en: "On the “Set markers” page, connect Twitch and OBS once and keep the page open. Every press of the key sets a marker – even while your game is in the foreground." },
+          ],
+        },
+        { link: { href: "marker.html", label: { de: "Zur Seite „Marker setzen“ →", en: "Go to “Set markers” →" } } },
+        {
+          h: { de: "Weg 2 und 3: direkt bei Twitch", en: "Options 2 and 3: directly on Twitch" },
+          list: [
+            { de: "Stream-Manager: die Schnellaktion „Add Stream Marker“. Fehlt sie, über „+“ im Bereich der Schnellaktionen hinzufügen.", en: "Stream Manager: the “Add Stream Marker” quick action. If it is missing, add it via “+” in the Quick Actions panel." },
+            { de: "Chat: /marker eingeben, optional mit Beschreibung, z. B. /marker clutch. Das geht auch für deine Editoren.", en: "Chat: type /marker, optionally with a description, e.g. /marker clutch. Your editors can do this too." },
+          ],
+        },
+        { tip: { de: "Stream Deck oder Makro-Taste: Leg darauf einfach dasselbe OBS-Tastenkürzel. Dann setzt auch diese Taste über unsere Seite einen Marker.", en: "Stream Deck or macro key: simply assign the same OBS hotkey to it. Then that key also sets a marker through our page." } },
+        { warn: { de: "Bei jedem Druck speichert OBS ein Bild der Ausgabe in deinem Aufnahme-Ordner. Ab und zu aufräumen.", en: "On every press OBS saves an image of the output to your recording folder. Clean it up now and then." } },
+      ],
+      asOf: { de: "Stand: Dezember 2026", en: "As of December 2026" },
+      sources: [
+        { label: { de: "Twitch-Hilfe: Highlights und Stream-Marker", en: "Twitch Help: Creating Highlights and Stream Markers" }, url: "https://help.twitch.tv/s/article/creating-highlights-and-stream-markers" },
+        { label: { de: "Twitch-API: Create Stream Marker", en: "Twitch API: Create Stream Marker" }, url: "https://dev.twitch.tv/docs/api/reference/#create-stream-marker" },
+        { label: { de: "obs-websocket: Protokoll", en: "obs-websocket: protocol" }, url: "https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md" },
+      ],
+    },
   ];
 
   const UI = {

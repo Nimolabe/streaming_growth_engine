@@ -122,6 +122,19 @@ def test_stream_markers_are_parsed_and_invalid_entries_skipped():
     assert all(m.source == "streamer_marker" and m.role == "streamer" for m in marks)
 
 
+def test_website_markers_with_description_sge_count_like_any_stream_marker():
+    """marker.html setzt Marker mit der Beschreibung „SGE“ – keine Sonderbehandlung."""
+    sge, plain = marks_from_stream_markers([
+        {"position_seconds": 3723, "description": "SGE"},
+        {"position_seconds": 3723, "description": ""},
+    ])
+    assert sge.description == "SGE"
+    assert (sge.source, sge.kind, sge.role) == (plain.source, plain.kind, plain.role)
+    assert mark_window(sge, SETTINGS) == mark_window(plain, SETTINGS)
+    (moment,) = group_marks([sge], SETTINGS)
+    assert moment.source == "streamer_marker" and moment.evidence[0].description == "SGE"
+
+
 # ---------- Zusammenfassen und Rangfolge ----------
 def _mark(source, at, **extra):
     extra.setdefault("kind", {"streamer_marker": "marker", "viewer_clip": "clip"}.get(

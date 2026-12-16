@@ -65,6 +65,26 @@ Schlechte Stellen sortierst du beim Ansehen in Sekunden aus, eine nicht markiert
 findet niemand mehr. Ob ein Stream Deck oder ein anderes Werkzeug Marker per Taste setzen
 kann, hängt vom Werkzeug ab (nicht von Twitch dokumentiert, nicht geprüft).
 
+3. **Tastenkürzel in OBS über unsere Website** (`marker.html`, seit Dezember 2026): Die Seite
+   wird einmal mit Twitch (Scope `channel:manage:broadcast`, Implicit Grant) und mit OBS
+   (obs-websocket v5, in OBS ab 28 eingebaut, Port 4455) verbunden. Das in OBS eingebaute
+   Tastenkürzel **„Screenshot von Ausgabe erstellen“** (engl. „Screenshot Output“) löst das
+   obs-websocket-Ereignis `ScreenshotSaved` aus (ab obs-websocket 5.1.0, also OBS 29); die Seite
+   setzt dann per „Create Stream Marker“ einen Marker mit der Beschreibung **„SGE“**. OBS-
+   Tastenkürzel gelten global, also auch mit dem Spiel im Vordergrund. Ein Stream Deck kann
+   einfach dasselbe Tastenkürzel drücken. Nebenwirkung: OBS speichert pro Druck ein Bild im
+   Aufnahme-Ordner. Warum kein OBS-Lua-Skript: Ein Skript kann über obs-websocket kein eigenes
+   Ereignis an Webseiten schicken (`CustomEvent` entsteht nur durch `BroadcastCustomEvent` eines
+   WebSocket-Clients, Vendor-Ereignisse brauchen die C-Schnittstelle) – es müsste selbst wieder
+   einen Screenshot auslösen oder die Szene verändern.
+
+**Marker mit „SGE“ sind ganz normale Stream-Marker:** `marks_from_stream_markers()` wertet die
+Beschreibung nicht aus; Quelle `streamer_marker`, Rang, Schnittfenster (45 s zurück, 10 s vor)
+sind dieselben wie bei `/marker` oder „Add Stream Marker“ (Test
+`test_website_markers_with_description_sge_count_like_any_stream_marker`). Die Beschreibung
+landet nur im Bericht. Zum Lesen braucht der Clip Hunter weiterhin seine eigene Anmeldung
+(`twitch-login`, unten); das Token der Website bleibt im Browser.
+
 Hinweis: `/marker` ist ein Befehl an Twitch, keine Chat-Nachricht – er steht nicht im
 Chat-Mitschnitt. Diese Marker liest der Clip Hunter nur über die Anmeldung (unten). `!mark`
 oder `!highlight` von einem Chat-Bot dagegen stehen im Mitschnitt und zählen ohne Anmeldung.

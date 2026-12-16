@@ -108,6 +108,8 @@ Umgebungsvariablen: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `FIREBASE_SERVIC
 1. **Twitch-Entwicklerkonsole** (https://dev.twitch.tv/console/apps → App → „Verwalten“):
    unter „OAuth-Redirect-URLs“ `https://nimolabe.github.io/streaming_growth_engine/profil.html`
    hinzufügen (für lokale Tests zusätzlich `http://localhost:8000/profil.html`), speichern.
+   Für die Seite „Marker setzen“ zusätzlich
+   `https://nimolabe.github.io/streaming_growth_engine/marker.html` eintragen (gleiche App).
 2. **Firebase-Dienstkonto:** Firebase-Konsole → Zahnrad → Projekteinstellungen →
    Dienstkonten → „Neuen privaten Schlüssel generieren“ → JSON-Datei herunterladen.
 3. **GitHub-Secrets** (Repository → Settings → Secrets and variables → Actions → New

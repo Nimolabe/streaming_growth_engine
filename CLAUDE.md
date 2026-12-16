@@ -127,6 +127,16 @@ Europe/Berlin), berechnet von `nextSelection()` in `js/sotw-core.js`. Hinweis-Li
 `#sotw-optin` direkt unter der Kopfzeile. Sprungmarken `profil.html#twitch-block` und
 `profil.html#sotw-optin` (`js/profil.js`, scrollt erst nach dem Laden der Bereiche). Tests in
 `tests/web/test_streamer_der_woche.py`.
+Seit dem PR „Marker per Tastenkürzel“: `marker.html` (nicht in der Navigation; verlinkt aus dem
+Guide `guides.html#marker`) + `js/marker.js` (Oberfläche, Twitch Implicit Grant mit Scope
+`channel:manage:broadcast`, Rückkehr auf `marker.html`, Token nur im Browser unter
+`sge-marker-twitch`, Prüfung per `/oauth2/validate` beim Laden und stündlich, Get Streams jede
+Minute, Create Stream Marker mit Beschreibung „SGE“, Kurzsperre 10 s auch über Tabs per Web Locks),
+`js/marker-core.js` (reine Logik), `js/obs-client.js` (obs-websocket v5: Hello/Identify mit
+Anmeldung, `GetStreamStatus`, Ereignisse `ScreenshotSaved` und `StreamStateChanged`),
+`css/marker.css`. Auslöser in OBS ist das eingebaute Tastenkürzel „Screenshot von Ausgabe
+erstellen“ – kein Skript, kein Zusatzprogramm. Tests in `tests/web/test_marker.py` (nachgebautes
+obs-websocket per `route_web_socket`, nachgebaute Twitch-API).
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -256,6 +266,9 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
+- **Marker per Tastenkürzel** (Branch `feature/marker-per-tastenkuerzel`): Seite `marker.html`,
+  OBS-Tastenkürzel → Stream-Marker. Kein neuer Datenbank-Bereich. Vor dem Livegang die
+  Redirect-URL `…/marker.html` in der Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - **#61 Messung Kandidaten-Abdeckung** (Branch `docs/messung-kandidaten-abdeckung`, nur Doku):
   Vorprüfung für einen Test mit Bild-KI. 7 VODs (2946071240 ist auf Twitch gelöscht), 46 Momente,
   breite Listen aus Chat, Lautstärke und Geräuschen, ohne Whisper. Bei N = 50 pro Stunde findet
@@ -415,6 +428,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   „Einrichten“): Redirect-URL in der Twitch-Entwicklerkonsole, Firebase-Dienstkonto als
   Secret `FIREBASE_SERVICE_ACCOUNT`, `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` als Repo-Secrets,
   Regeln veröffentlichen, sich selbst unter `admins/<uid> = true` eintragen.
+- **Redirect-URL für „Marker setzen“** in der Twitch-Entwicklerkonsole eintragen (dieselbe App
+  wie die Twitch-Verknüpfung): `https://nimolabe.github.io/streaming_growth_engine/marker.html`.
+  Ohne sie lehnt Twitch die Anmeldung auf `marker.html` ab. Danach einmal echt testen: OBS mit
+  WebSocket-Server, Tastenkürzel „Screenshot von Ausgabe erstellen“, eigener Stream mit VODs.
 - **Impressum und Datenschutzerklärung:** Seiten sind gebaut (#52).
   Offen: echte Angaben in `js/legal-config.js` eintragen (ladungsfähige Anschrift, ggf. c/o oder
   Impressums-Service), Texte von einer fachkundigen Person prüfen lassen, in der Firebase-Konsole
@@ -454,6 +471,11 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   Firebase-Dienstkonto (getestet: Get Users/Streams/Videos echt per `community check`, alles
   andere nachgebaut).
 
+- „Marker setzen“ (`marker.html`): nur mit nachgebautem obs-websocket und nachgebauter
+  Twitch-API getestet. Nicht getestet: echtes OBS (Windows/macOS/Linux), echte Twitch-Anmeldung
+  mit dem Scope `channel:manage:broadcast`, echter Stream, andere Browser als Chromium (Firefox,
+  Safari: `ws://localhost` von einer https-Seite), Abfragen des Browsers zum Zugriff aufs lokale
+  Netzwerk, schlafende Hintergrund-Tabs.
 - KI-Stufe mit einem echten Modell und echtem Whisper (getestet nur mit nachgebautem Server).
 - Kategorie-Check: `watch` über längere Zeit und damit „beste Zeiten“ aus echten Messungen
   (am 26.11.2026 nur einzelne Messungen um etwa 12 Uhr Ortszeit). `measure`, `suggest`,
@@ -737,6 +759,18 @@ Prüfliste für Website-Änderungen:
     ohne Zufall **und** ein gleichmäßiges Raster daneben berichten – das Raster war dort besser
     als jede Signal-Vereinigung. VODs können verschwinden (2946071240 am 16.12.2026 gelöscht):
     für Vergleiche Ton/Chat lokal behalten, nie committen.
+42. Marker per Tastenkürzel: Eine Webseite bekommt keine Tasten, während das Spiel vorn ist –
+    darum der Weg über OBS. Ein OBS-Lua-Skript kann obs-websocket-Clients **kein** eigenes
+    Ereignis schicken (`CustomEvent` nur per `BroadcastCustomEvent` eines Clients, Vendor-Events
+    nur über die C-Schnittstelle). Das eingebaute Kürzel „Screenshot von Ausgabe erstellen“ meldet
+    `ScreenshotSaved` (ab obs-websocket 5.1.0) – Nebenwirkung: ein Bild pro Druck im
+    Aufnahme-Ordner. Twitch hat keinen Scope nur für Marker (`channel:manage:broadcast` erlaubt
+    auch Titel/Kategorie): Das Token liegt anders als bei der Verknüpfung (Fallstrick 22) bewusst
+    im `localStorage`, wird nie geloggt und muss laut Twitch beim Start und stündlich per
+    `/oauth2/validate` geprüft werden. `js/twitch-link.js` nicht auf `marker.html` importieren: Es
+    nimmt beim Laden jedes `#access_token` aus der Adresse. In Tests: Rückkehr von Twitch erst
+    nach einer anderen Seite laden (`page.goto` nur mit neuem Hash lädt nicht neu); Chrome meldet
+    HTTP-Fehler (401/404) selbst als `console.error` („Failed to load resource“).
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
