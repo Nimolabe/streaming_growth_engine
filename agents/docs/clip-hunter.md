@@ -856,9 +856,41 @@ als Zufall und ist mit 10,5 min pro VOD-Stunde langsam).
   20 s auseinander zählen einmal).
 - **Abdeckung:** Anteil der Clip-Momente (zusammengefasste Zuschauer-Clips, ±30 s), neben denen
   mindestens ein Kandidat liegt. Zufall ist berechnet (gleich viele zufällige Zeitpunkte).
+  Zusätzlich ein **Raster**: Kandidaten in festem Abstand über das ganze VOD, ganz ohne Signal.
+  Es zeigt, was eine Liste dieser Länge schon allein durch ihre Dichte schafft.
+- **VODs:** dieselben wie bei der [Stimme](#messung-an-echten-vods-10122026) und den
+  [Geräuschen](#messung-an-echten-vods-14122026), ohne 2946071240: Dieses VOD gibt es auf Twitch
+  nicht mehr (Get Videos findet es nicht, TwitchDownloader: „Invalid VOD“). Damit fehlen dessen
+  28 Momente. Zuschauer-Clips wieder eingefroren (fünf Abfragen, Vereinigung nach Clip-ID):
+  dieselben 46 Momente wie in #59/#60.
+- **Breite Listen (nur für diese Messung, Produkt-Einstellungen unverändert):**
+  - Chat: Schwellen auf 0 (`chat_min_z`, `chat_content_min_score`), also jede Reaktion ein
+    Kandidat, sortiert nach Stärke (Alerts gedämpft wie im Produkt); Clip-Signale aus.
+  - Lautstärke: Anstieg ab 3 dB statt 9 dB, ohne Mindestpegel, bis 120 Spitzen pro Stunde,
+    sortiert nach Anstieg.
+  - Geräusche: oberste 10 % statt oberstes Prozent, Mindestwert 5 % statt 20 %, sortiert nach
+    Wertung.
+- **Kosten der Messung:** 0 € – alles lokal (CPU mit 4 Kernen), kein KI-Anbieter aufgerufen.
 
 <!-- ABDECKUNG-ERGEBNISSE -->
-*Messung läuft – Ergebnisse folgen pro VOD.*
+Stand: **1 von 7 VODs**, 5,0 Stunden Ton, **16 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
+
+| N pro Stunde | Chat-Reaktionen | Lautstärke | Geräusche | **Vereinigung** | Raster (ohne Signal) | Zufall |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 (zusätzlich) | 10 (62 %) (50 statt 51) | 4 (25 %) | 3 (19 %) | 4 (25 %) | 5 (31 %) | 3,5 (22 %) |
+| 20 | 10 (62 %) (50 statt 101) | 7 (44 %) | 6 (38 %) | 9 (56 %) | 9 (56 %) | 6,2 (39 %) |
+| 30 | 10 (62 %) (50 statt 151) | 8 (50 %) | 8 (50 %) | 12 (75 %) | 12 (75 %) | 8,4 (52 %) |
+| 50 | 10 (62 %) (50 statt 252) | 14 (88 %) | 11 (69 %) | 12 (75 %) | 16 (100 %) | 11,3 (71 %) |
+| 75 | 10 (62 %) (50 statt 377) | 15 (94 %) | 14 (88 %) | 15 (94 %) | 16 (100 %) | 13,5 (84 %) |
+| 100 | 10 (62 %) (50 statt 503) | 16 (100 %) | 15 (94 %) (378 statt 503) | 16 (100 %) | 16 (100 %) | 14,6 (91 %) |
+
+Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 0 Stellen, 0 von 16 Momenten.
+
+Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
+
+| VOD | Dauer | Momente | Chatter/Min. | Chat-Stellen | Chat | Lautstärke | Geräusche | Vereinigung | Raster | Zufall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2952813419 | 5,0 h | 16 | 2,0 | 50 | 10 | 14 | 11 | 12 | 16 | 11,3 |
 <!-- /ABDECKUNG-ERGEBNISSE -->
 
 ## KI-Stufe (optional)
