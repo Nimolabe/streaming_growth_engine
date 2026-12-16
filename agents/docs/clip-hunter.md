@@ -873,18 +873,18 @@ als Zufall und ist mit 10,5 min pro VOD-Stunde langsam).
 - **Kosten der Messung:** 0 € – alles lokal (CPU mit 4 Kernen), kein KI-Anbieter aufgerufen.
 
 <!-- ABDECKUNG-ERGEBNISSE -->
-Stand: **5 von 7 VODs**, 24,1 Stunden Ton, **42 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
+Stand: **6 von 7 VODs**, 29,0 Stunden Ton, **45 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
 
 | N pro Stunde | Chat-Reaktionen | Lautstärke | Geräusche | **Vereinigung** | Raster (ohne Signal) | Zufall |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 (zusätzlich) | 18 (43 %) (221 statt 242) | 12 (29 %) | 13 (31 %) | 15 (36 %) | 13 (31 %) | 8,8 (21 %) |
-| 20 | 18 (43 %) (325 statt 483) | 17 (40 %) | 21 (50 %) | 25 (60 %) | 16 (38 %) | 15,7 (37 %) |
-| 30 | 19 (45 %) (390 statt 723) | 22 (52 %) | 25 (60 %) | 30 (71 %) | 32 (76 %) | 21,1 (50 %) |
-| 50 | 20 (48 %) (420 statt 1205) | 30 (71 %) | 33 (79 %) | 32 (76 %) | 42 (100 %) | 28,8 (69 %) |
-| 75 | 20 (48 %) (420 statt 1806) | 40 (95 %) | 39 (93 %) (1633 statt 1806) | 40 (95 %) | 42 (100 %) | 34,5 (82 %) |
-| 100 | 20 (48 %) (420 statt 2407) | 42 (100 %) | 40 (95 %) (1744 statt 2407) | 42 (100 %) | 42 (100 %) | 37,8 (90 %) |
+| 10 (zusätzlich) | 19 (42 %) (271 statt 292) | 14 (31 %) | 14 (31 %) | 17 (38 %) | 14 (31 %) | 9,5 (21 %) |
+| 20 | 20 (44 %) (414 statt 582) | 19 (42 %) | 23 (51 %) | 28 (62 %) | 18 (40 %) | 16,9 (38 %) |
+| 30 | 21 (47 %) (479 statt 872) | 24 (53 %) | 27 (60 %) (858 statt 872) | 33 (73 %) | 35 (78 %) | 22,7 (51 %) |
+| 50 | 22 (49 %) (509 statt 1452) | 33 (73 %) | 35 (78 %) (1340 statt 1452) | 35 (78 %) | 45 (100 %) | 31,0 (69 %) |
+| 75 | 22 (49 %) (509 statt 2177) | 43 (96 %) | 41 (91 %) (1768 statt 2177) | 43 (96 %) | 45 (100 %) | 37,1 (82 %) |
+| 100 | 22 (49 %) (509 statt 2901) | 45 (100 %) | 42 (93 %) (1879 statt 2901) | 45 (100 %) (2889 statt 2901) | 45 (100 %) | 40,5 (90 %) |
 
-Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 2 Stellen, 2 von 42 Momenten.
+Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 5 Stellen, 4 von 45 Momenten.
 
 Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
 
@@ -895,6 +895,7 @@ Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
 | 2950315771 | 4,6 h | 8 | 0,0 | 26 | 0 | 6 | 7 | 5 | 8 | 5,1 |
 | 2949826630 | 6,0 h | 5 | 1,0 | 79 | 2 | 2 | 5 | 4 | 5 | 3,6 |
 | 2950868188 | 4,1 h | 4 | 2,0 | 153 | 4 | 2 | 4 | 4 | 4 | 2,5 |
+| 2952009641 | 4,9 h | 3 | 2,0 | 89 | 2 | 3 | 2 | 3 | 3 | 2,2 |
 <!-- /ABDECKUNG-ERGEBNISSE -->
 
 ## KI-Stufe (optional)
