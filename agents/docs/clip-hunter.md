@@ -840,6 +840,134 @@ Die ersten drei VODs liefen teils parallel zum Download weiterer VODs. Dazu komm
 des Tons (2–3 Minuten pro VOD) und die Auswertung (wenige Sekunden mit gespeicherter Spur).
 <!-- /GERAEUSCHE-LAUFZEIT -->
 
+## Abdeckung breiter Kandidatenlisten (Vorprüfung für Bild-KI, Dezember 2026)
+
+**Frage:** Landen echte Highlights überhaupt in einer *breiten* Kandidatenliste? Wenn ja, könnte
+eine zweite Stufe (z. B. eine Bild-KI, die wenige Standbilder pro Kandidat ansieht) die Liste
+später sortieren. Wenn nein, lohnt sich so eine Stufe nicht, weil die Highlights schon vorher
+fehlen. Gemessen wird kostenlos und lokal, **ohne Whisper** (die Stimme war in #59 kaum besser
+als Zufall und ist mit 10,5 min pro VOD-Stunde langsam).
+
+- **Signale:** Chat-Reaktionen, Lautstärke, Geräusche (`--sounds`). Zuschauer-Clips und
+  Clip-Links sind **nie** Quelle (zirkulär), Markier-Befehle im Chat (`!clip`, „clip it“)
+  werden getrennt ausgewiesen.
+- **Listenlänge:** N = 20, 30, 50, 75 und 100 Kandidaten pro VOD-Stunde, je Signal einzeln und
+  als **Vereinigung** (reihum der beste noch freie Kandidat jedes Signals, Stellen höchstens
+  20 s auseinander zählen einmal).
+- **Abdeckung:** Anteil der Clip-Momente (zusammengefasste Zuschauer-Clips, ±30 s), neben denen
+  mindestens ein Kandidat liegt. Zufall ist berechnet (gleich viele zufällige Zeitpunkte).
+  Zusätzlich ein **Raster**: Kandidaten in festem Abstand über das ganze VOD, ganz ohne Signal.
+  Es zeigt, was eine Liste dieser Länge schon allein durch ihre Dichte schafft.
+- **VODs:** dieselben wie bei der [Stimme](#messung-an-echten-vods-10122026) und den
+  [Geräuschen](#messung-an-echten-vods-14122026), ohne 2946071240: Dieses VOD gibt es auf Twitch
+  nicht mehr (Get Videos findet es nicht, TwitchDownloader: „Invalid VOD“). Damit fehlen dessen
+  28 Momente. Zuschauer-Clips wieder eingefroren (fünf Abfragen, Vereinigung nach Clip-ID):
+  dieselben 46 Momente wie in #59/#60.
+- **Breite Listen (nur für diese Messung, Produkt-Einstellungen unverändert):**
+  - Chat: Schwellen auf 0 (`chat_min_z`, `chat_content_min_score`), also jede Reaktion ein
+    Kandidat, sortiert nach Stärke (Alerts gedämpft wie im Produkt); Clip-Signale aus.
+  - Lautstärke: Anstieg ab 3 dB statt 9 dB, ohne Mindestpegel, bis 120 Spitzen pro Stunde,
+    sortiert nach Anstieg.
+  - Geräusche: oberste 10 % statt oberstes Prozent, Mindestwert 5 % statt 20 %, sortiert nach
+    Wertung.
+- **Kosten der Messung:** 0 € – alles lokal (CPU mit 4 Kernen), kein KI-Anbieter aufgerufen.
+
+<!-- ABDECKUNG-ERGEBNISSE -->
+Stand: **7 von 7 VODs**, 34,2 Stunden Ton, **46 Momente**. Zelle = gefundene Momente (Anteil); in Klammern die Zahl der Kandidaten, wenn ein Signal weniger Stellen liefert, als N verlangt.
+
+| N pro Stunde | Chat-Reaktionen | Lautstärke | Geräusche | **Vereinigung** | Raster (ohne Signal) | Zufall |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 (zusätzlich) | 19 (41 %) (323 statt 344) | 14 (30 %) | 14 (30 %) | 17 (37 %) | 14 (30 %) | 9,7 (21 %) |
+| 20 | 21 (46 %) (511 statt 686) | 19 (41 %) | 23 (50 %) | 28 (61 %) | 18 (39 %) | 17,3 (38 %) |
+| 30 | 22 (48 %) (576 statt 1028) | 25 (54 %) | 28 (61 %) (1014 statt 1028) | 34 (74 %) | 36 (78 %) | 23,2 (50 %) |
+| 50 | 23 (50 %) (606 statt 1712) | 34 (74 %) | 36 (78 %) (1496 statt 1712) | 36 (78 %) | 46 (100 %) | 31,6 (69 %) |
+| 75 | 23 (50 %) (606 statt 2566) | 44 (96 %) | 42 (91 %) (1924 statt 2566) | 44 (96 %) | 46 (100 %) | 37,9 (82 %) |
+| 100 | 23 (50 %) (606 statt 3420) | 46 (100 %) | 43 (93 %) (2035 statt 3420) | 46 (100 %) (3408 statt 3420) | 46 (100 %) | 41,4 (90 %) |
+
+Markier-Befehle im Chat (`!clip`, `!mark`, „clip it“, getrennt, nicht in der Vereinigung): 5 Stellen, 4 von 46 Momenten.
+
+Pro VOD (N = 50 pro Stunde; Chat = alle Chat-Stellen):
+
+| VOD | Dauer | Momente | Chatter/Min. | Chat-Stellen | Chat | Lautstärke | Geräusche | Vereinigung | Raster | Zufall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2952813419 | 5,0 h | 16 | 2,0 | 50 | 10 | 14 | 11 | 12 | 16 | 11,3 |
+| 2952912774 | 4,4 h | 9 | 3,0 | 112 | 4 | 6 | 6 | 7 | 9 | 6,3 |
+| 2950315771 | 4,6 h | 8 | 0,0 | 26 | 0 | 6 | 7 | 5 | 8 | 5,1 |
+| 2949826630 | 6,0 h | 5 | 1,0 | 79 | 2 | 2 | 5 | 4 | 5 | 3,6 |
+| 2950868188 | 4,1 h | 4 | 2,0 | 153 | 4 | 2 | 4 | 4 | 4 | 2,5 |
+| 2952009641 | 4,9 h | 3 | 2,0 | 89 | 2 | 3 | 2 | 3 | 3 | 2,2 |
+| 2945032961 | 5,2 h | 1 | 2,0 | 97 | 1 | 1 | 1 | 1 | 1 | 0,7 |
+<!-- /ABDECKUNG-ERGEBNISSE -->
+
+So sind die Zahlen zu lesen:
+
+<!-- ABDECKUNG-BEWERTUNG -->
+- **Bei N ≈ 50 pro Stunde ist die Hälfte erreicht, aber kaum mehr als Zufall.** Die Vereinigung
+  findet 36 von 46 Momenten (78 %), gleich viele zufällige Stellen 31,6 (69 %). Der Grund: Bei
+  50 Kandidaten pro Stunde liegt im Schnitt alle 72 s einer, und ein Clip-Moment ist mit ±30 s
+  etwa 90 s breit. Da trifft fast jede Liste.
+- **Ein Raster ohne jedes Signal ist besser als die Vereinigung:** ab 30 pro Stunde 36 statt 34,
+  ab 50 pro Stunde alle 46 Momente. Die Signale verteilen ihre Kandidaten ungleichmäßig (Stellen
+  ballen sich), das Raster lässt keine Lücke. Pro Kandidat sind die Signale kaum besser als
+  Zufall: 63 von 1712 Kandidaten der Vereinigung (3,7 %) liegen neben einem Clip-Moment, eine
+  zufällige Stelle zu 3,1 %.
+- **Nur bei kurzen Listen helfen die Signale etwas:** N = 10 pro Stunde: Vereinigung 17, Zufall
+  9,7, Raster 14; N = 20 pro Stunde: 28, Zufall 17,3, Raster 18. Das ist das 1,6- bis 1,8-Fache
+  des Zufalls, findet aber höchstens 61 % der Momente.
+- **Chat:** Selbst ohne jede Schwelle gibt es in diesen kleinen Chats nur 606 Chat-Reaktionen in
+  34 Stunden (etwa 18 pro Stunde, ein VOD ohne aktiven Chat nur 26). Sie treffen 23 von 46
+  Momenten, Zufall für gleich viele Stellen 13,5. Der Chat ist pro Stelle das stärkste Signal,
+  aber er ist schnell aufgebraucht.
+- **Lautstärke und Geräusche** füllen die langen Listen. Sie liegen nur wenige Momente über dem
+  Zufall (N = 50: 34 bzw. 36 zu 31,6). Geräusche liefern bei manchen VODs nicht genug Stellen
+  (1496 statt 1712 bei N = 50).
+- **Markier-Befehle** (`!clip`, `!mark`, „clip it“): nur 5 Stellen in 7 VODs, 4 davon an einem
+  Clip-Moment. Wo sie vorkommen, treffen sie fast immer, aber sie sind selten. Sie sind getrennt
+  gezählt, weil `!clip` oft selbst einen Zuschauer-Clip erzeugt (teilweise zirkulär).
+- **Grenze der Messung:** 46 Momente aus 7 VODs, davon 16 aus einem VOD. Zuschauer-Clips
+  decken nicht alle guten Momente ab. Das gelöschte VOD 2946071240 (28 Momente) fehlt.
+
+**Lohnt sich ein Test mit Bild-KI als zweite Stufe nach dieser Vorauswahl? Nein, nicht in
+dieser Form.** Die Faustregel verlangt bei N ≈ 50 pro Stunde *deutlich* über Zufall und
+mindestens etwa die Hälfte. Die Hälfte ist erreicht (78 %), deutlich über Zufall nicht (69 %),
+und ein Raster ohne Signal schafft 100 %. Die Vorauswahl aus Chat, Lautstärke und Geräuschen
+grenzt bei dieser Breite also nichts Nützliches ein. Eine Bild-KI dahinter wäre in Wahrheit der
+eigentliche Detektor, und dann kann sie das VOD auch gleich im Raster ansehen.
+
+Was daraus folgt (Entscheidung beider Entwickler, nicht gebaut):
+
+- Wenn Bild-KI getestet werden soll, dann **als Raster-Test**: z. B. alle 60–72 s ein Kandidat
+  mit 4 Standbildern, die KI wählt die besten 15 pro VOD aus. Gemessen wie bisher (Top 15 gegen
+  Zuschauer-Clips, Zufall daneben). Ob eine Bild-KI auf 4 Standbildern Highlights erkennt, sagt
+  diese Messung **nicht**; das wäre die eigentliche Frage des Tests.
+- Die Vorauswahl selbst bringt nur bei kurzen Listen (10–20 pro Stunde) etwas. Dafür verliert sie
+  40–60 % der Momente, bevor eine zweite Stufe sie sehen kann.
+- Für kleine Kanäle bleibt der größte Hebel, dass Menschen markieren (Stream-Marker, `!clip`).
+
+**Grobe Kostenschätzung für Stufe 2** (nur gerechnet, kein Anbieter aufgerufen): 50 Kandidaten
+pro VOD-Stunde, je 4 Standbilder plus etwa 300 Token Text (Anweisung, Chat-Auszug) und etwa
+100 Token Antwort. Bild-Token nach der Faustformel der Anthropic-Doku (Breite × Höhe / 750):
+512 × 288 px ≈ 200 Token, 512 × 512 px ≈ 350 Token. Damit pro Kandidat etwa 1100 bzw. 1700 Token
+Eingabe.
+
+| Modell (Preis pro 1 Mio. Token Eingabe/Ausgabe) | pro VOD-Stunde, 512 × 288 | pro VOD-Stunde, 512 × 512 | Test an diesen 34 Stunden (512 × 288) |
+| --- | --- | --- | --- |
+| Claude Haiku 5.5 (0,10 $ / 0,50 $) | etwa 0,01 $ | etwa 0,01 $ | etwa 0,30 $ |
+| Claude Sonnet 5.5 (2 $ / 10 $) | etwa 0,16 $ | etwa 0,22 $ | etwa 5,50 $ |
+| Claude Opus 5.5 (4 $ / 20 $) | etwa 0,32 $ | etwa 0,44 $ | etwa 11 $ |
+
+Über die Batch-API kostet alles die Hälfte (Ergebnis dauert dann bis zu 24 Stunden). Preise laut
+Preisliste vom November 2026; Preise und Bild-Token-Formel vor einem echten Test auf der
+Anbieterseite prüfen. Andere Anbieter wurden nicht verglichen. Kostenlos wäre ein lokales
+Bildmodell über Ollama, ungetestet und auf einer CPU vermutlich langsam. Dazu kommt: Für
+Standbilder braucht es das Video, nicht nur den Ton (bei 480p grob 0,5–1 GB pro Stunde Download).
+<!-- /ABDECKUNG-BEWERTUNG -->
+
+**Laufzeit** (4 CPU-Kerne, ohne GPU): Download von Chat und Ton mit TwitchDownloaderCLI 1.56.7
+etwa 1–2 Minuten pro VOD. Geräusche 314–714 s pro VOD (1,2–2,4 min pro VOD-Stunde; das erste VOD
+lief parallel zu den Downloads). Lautstärke unter 2 Minuten pro VOD. Die Auswertung selbst dauert
+unter 1 Sekunde.
+
 ## KI-Stufe (optional)
 
 Mit `--ai` sieht sich ein Sprachmodell **nur die besten Kandidaten** an (Standard 8,
