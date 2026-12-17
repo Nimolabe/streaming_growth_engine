@@ -17,7 +17,7 @@ llm = ["openai>=2,<4"]
 whisper = ["faster-whisper>=1.0,<2", "av>=11,<17"]
 # Geräusche des Streamers (Lachen, Schreien …): AudioSet-Klassifikator CNN8-RNN (Apache-2.0),
 # Gewichte von huggingface.co in fester Revision, läuft auf der CPU (etwa 1–2 min pro VOD-Stunde).
-sounds = ["torch>=2.1,<3", "numpy>=1.24,<3", "safetensors>=0.4,<1", "huggingface_hub>=0.20,<2"]
+sounds = ["torch>=2.1,<3", "numpy>=1.24,<3", "safetensors>=0.4,<1", "huggingface_hub>=0.20,<3"]
 community = ["google-auth[requests]>=2.20,<3", "tzdata; sys_platform == 'win32'"]
 
 [tool.setuptools.packages.find]
