@@ -6,7 +6,14 @@ Chat, Lautstärke) als schwache Zusatzsignale. Findet die Automatik eine markier
 ebenfalls, wird sie nicht doppelt gezeigt, sondern stützt die Markierung.
 """
 from .fusion import twitch_vod_link
-from .markers import ORIGIN_LABELS, SCORE_RANGE, SOURCE_RANK, MarkGroup, snap_to_pauses
+from .markers import (
+    ORIGIN_LABELS,
+    SCORE_RANGE,
+    SOURCE_RANK,
+    MarkGroup,
+    format_clip_length,
+    snap_to_pauses,
+)
 from .models import ClipCandidate, HuntSettings, Language, MarkEvidence
 
 # Ohne Markierung zählen Chat und Lautstärke nur noch halb (Messung Dezember 2026).
@@ -37,6 +44,10 @@ def mark_reason(evidence: MarkEvidence, language: Language) -> str:
                       else "Marked by you (stream marker)"))
         if evidence.description:
             text += f": „{evidence.description}“" if de else f": “{evidence.description}”"
+        if evidence.clip_seconds:
+            length = format_clip_length(evidence.clip_seconds)
+            text += (f" – Clip-Länge auf der Website gewählt: {length}" if de
+                     else f" – clip length chosen on the website: {length}")
         return text + "."
     if evidence.source == "viewer_clip":
         if de:
@@ -71,6 +82,12 @@ def _cut_reason(group: MarkGroup, settings: HuntSettings, snapped: bool,
     if group.source == "viewer_clip":
         text = ("Schnitt nach dem Zeitraum der Zuschauer-Clips" if language == "de"
                 else "Cut follows the viewer clips")
+    elif group.source == "streamer_marker" and group.evidence[0].clip_seconds:
+        before = format_clip_length(group.evidence[0].clip_seconds)
+        after = round(settings.mark_after_seconds)
+        text = (f"Schnitt: gewählte Clip-Länge ({before}) vor bis {after} s nach dem Marker"
+                if language == "de"
+                else f"Cut: chosen clip length ({before}) before to {after} s after the marker")
     elif group.source in {"streamer_marker", "chat_command"}:
         before, after = round(settings.mark_before_seconds), round(settings.mark_after_seconds)
         text = (f"Schnitt: {before} s vor bis {after} s nach der Markierung (Marker werden "

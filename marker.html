@@ -101,11 +101,23 @@
       <section class="mk-step box" id="mk-marker" aria-labelledby="mk-marker-title">
         <h2 id="mk-marker-title">3. Marker setzen</h2>
         <p class="mk-hint">Im Stream drückst du einfach dein Tastenkürzel in OBS. Der Knopf hier ist der Rückfall, falls OBS nicht verbunden ist. Nach jedem Marker gilt eine Sperre von 10 Sekunden gegen Doppeldrücke.</p>
+        <fieldset class="mk-length" id="mk-length">
+          <legend class="mk-length-title">Clip-Länge</legend>
+          <p class="mk-hint" id="mk-length-hint">Wie viel vor deinem Tastendruck soll in den Clip? Dazu kommen etwa 10 Sekunden danach. Gilt für jeden folgenden Marker – per Tastenkürzel und per Knopf.</p>
+          <div class="mk-segments" translate="no">
+            <label class="mk-segment"><input type="radio" name="mk-length" value="30"><span>30 s</span></label>
+            <label class="mk-segment"><input type="radio" name="mk-length" value="60" checked><span>1 min</span></label>
+            <label class="mk-segment"><input type="radio" name="mk-length" value="90"><span>1:30</span></label>
+            <label class="mk-segment"><input type="radio" name="mk-length" value="120"><span>2 min</span></label>
+            <label class="mk-segment"><input type="radio" name="mk-length" value="300"><span>5 min</span></label>
+          </div>
+          <p class="mk-hint mk-shorts">YouTube Shorts dürfen höchstens 3 Minuten lang sein (YouTube-Hilfe, Stand Dezember 2026). Ein 5-Minuten-Clip passt nur als normales Video oder muss für Shorts gekürzt werden. Die Grenze von TikTok prüfst du am besten direkt in der App.</p>
+        </fieldset>
         <button type="button" class="btn mk-big" id="mk-set">Marker setzen</button>
         <p class="mk-feedback" id="mk-feedback" translate="no" role="status" aria-live="polite"></p>
         <h3 class="mk-log-title">Heute gesetzt</h3>
         <ol class="mk-log" id="mk-log" translate="no"></ol>
-        <p class="mk-hint">Twitch zeigt deine Marker im Video-Produzenten an. Der Clip Hunter liest sie über „Get Stream Markers“ – Marker dieser Seite tragen die Beschreibung „SGE“.</p>
+        <p class="mk-hint">Twitch zeigt deine Marker im Video-Produzenten an. Der Clip Hunter liest sie über „Get Stream Markers“ – Marker dieser Seite tragen die Beschreibung „SGE“ mit der Clip-Länge in Sekunden, z. B. „SGE 90“.</p>
         <a class="guide-link" href="guides.html#marker">Alle Wege, Marker zu setzen →</a>
       </section>
     </div>

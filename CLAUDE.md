@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 16.12.2026 (nach dem Merge von #60; PR #61 „Kandidaten-Abdeckung“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 16.12.2026 (nach dem Merge von #62; PR #63 „Marker: Clip-Länge wählen“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -137,6 +137,11 @@ Anmeldung, `GetStreamStatus`, Ereignisse `ScreenshotSaved` und `StreamStateChang
 `css/marker.css`. Auslöser in OBS ist das eingebaute Tastenkürzel „Screenshot von Ausgabe
 erstellen“ – kein Skript, kein Zusatzprogramm. Tests in `tests/web/test_marker.py` (nachgebautes
 obs-websocket per `route_web_socket`, nachgebaute Twitch-API).
+Seit #63 („Marker: Clip-Länge wählen“): Auswahl „Clip-Länge“ (`#mk-length`, 30 s · 1 min ·
+1:30 · 2 min · 5 min, Standard 1 min, nur im Browser unter `sge-marker-length`) auf
+`marker.html`; Marker-Beschreibung „SGE <Sekunden>“ (`markerDescription()` in
+`js/marker-core.js`), die Liste „Heute gesetzt“ zeigt die Länge. Der Clip Hunter liest sie
+(`website_clip_seconds()` in `agents/…/clip_hunter/markers.py`) und schneidet so weit zurück.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -255,6 +260,8 @@ obs-websocket per `route_web_socket`, nachgebaute Twitch-API).
 | #58 | Clip Hunter „Hybrid“, Teil 2: Stimme des Streamers (Whisper mit Wortzeiten, `transcribe`, `--voice`, `--voice-variants`) |
 | #59 | Clip Hunter: Stimme an 8 echten VODs gemessen (kaum besser als Zufall), unbestätigte Stimme hinter dem Chat, PyAV `<17` für Whisper |
 | #60 | Clip Hunter: Geräusche des Streamers (AudioSet-Klassifikator, `--sounds`), an 8 VODs gemessen (kaum besser als Zufall, Rang hinter dem Chat) |
+| #61 | Doku: Kandidaten-Abdeckung breiter Listen an 7 VODs (Vorprüfung Bild-KI: lohnt sich als zweite Stufe nicht) |
+| #62 | Marker per Tastenkürzel: `marker.html`, OBS-Tastenkürzel „Screenshot von Ausgabe erstellen“ → Twitch-Stream-Marker „SGE“, Guide „Marker setzen“ |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
@@ -266,15 +273,11 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#62 Marker per Tastenkürzel** (Branch `feature/marker-per-tastenkuerzel`): Seite `marker.html`,
-  OBS-Tastenkürzel → Stream-Marker. Kein neuer Datenbank-Bereich. Vor dem Livegang die
-  Redirect-URL `…/marker.html` in der Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
-- **#61 Messung Kandidaten-Abdeckung** (Branch `docs/messung-kandidaten-abdeckung`, nur Doku):
-  Vorprüfung für einen Test mit Bild-KI. 7 VODs (2946071240 ist auf Twitch gelöscht), 46 Momente,
-  breite Listen aus Chat, Lautstärke und Geräuschen, ohne Whisper. Bei N = 50 pro Stunde findet
-  die Vereinigung 78 % der Momente, Zufall 69 %, ein Raster ohne Signal 100 %. Fazit: Bild-KI als
-  zweite Stufe nach dieser Vorauswahl lohnt sich nicht; wenn überhaupt, als Raster-Test.
-  Kostenschätzung in `agents/docs/clip-hunter.md` („Abdeckung breiter Kandidatenlisten“).
+- **#63 Marker: Clip-Länge wählen** (Branch `feature/marker-cliplaenge`): Auswahl der Clip-Länge auf
+  `marker.html`, Beschreibung „SGE <Sekunden>“, Clip Hunter schneidet danach. Kein neuer
+  Datenbank-Bereich; neuer `localStorage`-Schlüssel `sge-marker-length` (Datenschutz ergänzt).
+- Nach #62 (falls noch nicht geschehen): Redirect-URL `…/marker.html` in der
+  Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
   `streamerOfWeek`); vor dem Livegang Angaben in `js/legal-config.js` eintragen und Texte
   rechtlich prüfen lassen.
@@ -476,6 +479,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   mit dem Scope `channel:manage:broadcast`, echter Stream, andere Browser als Chromium (Firefox,
   Safari: `ws://localhost` von einer https-Seite), Abfragen des Browsers zum Zugriff aufs lokale
   Netzwerk, schlafende Hintergrund-Tabs.
+- Clip-Länge („SGE <Sekunden>“): nur mit nachgebauter Twitch-API und Clip Hunter mit
+  nachgebauten Markern getestet; kein echter Marker mit Beschreibung „SGE 90“ in einem echten VOD
+  gelesen und geschnitten. Die Grenze von YouTube Shorts (3 Minuten) ist an der YouTube-Hilfe
+  geprüft (16.12.2026); die von TikTok nicht (Seite in der Cloud-Umgebung nicht erreichbar).
 - KI-Stufe mit einem echten Modell und echtem Whisper (getestet nur mit nachgebautem Server).
 - Kategorie-Check: `watch` über längere Zeit und damit „beste Zeiten“ aus echten Messungen
   (am 26.11.2026 nur einzelne Messungen um etwa 12 Uhr Ortszeit). `measure`, `suggest`,
@@ -771,6 +778,12 @@ Prüfliste für Website-Änderungen:
     nimmt beim Laden jedes `#access_token` aus der Adresse. In Tests: Rückkehr von Twitch erst
     nach einer anderen Seite laden (`page.goto` nur mit neuem Hash lädt nicht neu); Chrome meldet
     HTTP-Fehler (401/404) selbst als `console.error` („Failed to load resource“).
+43. Clip-Länge der Marker: Die erlaubten Längen stehen zweimal – `CLIP_LENGTHS` in
+    `js/marker-core.js` und `WEBSITE_CLIP_SECONDS` in `agents/…/clip_hunter/markers.py`. Nur beide
+    zusammen ändern. Ob Markierungen derselbe Moment sind, entscheidet das Standardfenster (sonst
+    verschluckt ein 5-Minuten-Clip alle Markierungen davor); für den Schnitt gilt die gewählte
+    Länge plus `mark_after`, nicht `mark_max_seconds` (90 s). Plattform-Grenzen (Shorts, TikTok)
+    nur mit offizieller Quelle nennen und mit Stand versehen.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.

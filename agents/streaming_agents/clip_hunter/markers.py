@@ -17,6 +17,12 @@ Stimme und Geräusche stehen nur vor den Chat-Reaktionen, wenn der Chat sie best
 
 Ein Marker wird meist *nach* dem Moment gesetzt. Darum reicht das Schnittfenster eines Markers
 standardmäßig 45 s zurück und 10 s nach vorn; Zuschauer-Clips behalten ihren eigenen Zeitraum.
+
+Marker der Website „Marker setzen“ (``marker.html``) tragen die Beschreibung „SGE <Sekunden>“,
+z. B. „SGE 90“: Der Streamer hat dort die Clip-Länge gewählt (30, 60, 90, 120 oder 300 s). Dann
+reicht das Fenster genau so weit zurück (bis ``mark_after_seconds`` nach dem Marker), und die
+Höchstlänge beim Zusammenfassen wächst mit. „SGE“ ohne Zahl (ältere Marker) und andere
+Beschreibungen nutzen das Standardfenster.
 """
 import re
 from dataclasses import dataclass, field
@@ -26,6 +32,33 @@ from pydantic import BaseModel, Field
 
 from .models import ChatLog, HuntSettings, MarkEvidence, MarkSource
 from .reactions import clip_signal
+
+# Clip-Längen, die die Website „Marker setzen“ anbietet (muss zu js/marker-core.js passen).
+WEBSITE_CLIP_SECONDS: tuple[int, ...] = (30, 60, 90, 120, 300)
+_WEBSITE_DESCRIPTION = re.compile(r"SGE ([1-9][0-9]{0,2})")
+
+
+def website_clip_seconds(description: str | None) -> int | None:
+    """Gewählte Clip-Länge aus der Marker-Beschreibung „SGE <Sekunden>“ – sonst ``None``.
+
+    Nur genau „SGE“, ein Leerzeichen und einer der erlaubten Werte zählt; alles andere
+    (auch „SGE“ ohne Zahl, „SGE 45“ oder „sge 90“) nutzt das Standardfenster.
+    """
+    match = _WEBSITE_DESCRIPTION.fullmatch((description or "").strip())
+    if not match:
+        return None
+    seconds = int(match.group(1))
+    return seconds if seconds in WEBSITE_CLIP_SECONDS else None
+
+
+def format_clip_length(seconds: float) -> str:
+    """„30 s“, „1 min“, „1:30 min“, „2 min“, „5 min“ (gleich auf Deutsch und Englisch)."""
+    total = max(0, round(seconds))
+    if total < 60:
+        return f"{total} s"
+    minutes, rest = divmod(total, 60)
+    return f"{minutes}:{rest:02d} min" if rest else f"{minutes} min"
+
 
 # Kleinere Zahl = höherer Rang.
 SOURCE_RANK: dict[str, int] = {"streamer_marker": 0, "viewer_clip": 1, "chat_command": 2,
@@ -74,6 +107,9 @@ class Mark(BaseModel):
     views: int = Field(default=0, ge=0)
     strength: float = Field(default=0.5, ge=0, le=1,
                             description="Nur für Stimme: Stärke der Reaktion")
+    clip_seconds: int | None = Field(
+        default=None, description="Auf der Website gewählte Clip-Länge (nur Stream-Marker "
+                                  "mit Beschreibung „SGE <Sekunden>“)")
 
 
 def marks_from_stream_markers(markers: list[dict]) -> list[Mark]:
@@ -86,9 +122,10 @@ def marks_from_stream_markers(markers: list[dict]) -> list[Mark]:
             continue
         if position < 0:
             continue
+        description = str(item.get("description") or "")[:140]
         marks.append(Mark(source="streamer_marker", kind="marker", at_seconds=position,
-                          role="streamer",
-                          description=str(item.get("description") or "")[:140]))
+                          role="streamer", description=description,
+                          clip_seconds=website_clip_seconds(description)))
     return marks
 
 
@@ -157,9 +194,16 @@ def chat_marks(log: ChatLog, settings: HuntSettings, vod_start: float,
     return marks
 
 
-def mark_window(mark: Mark, settings: HuntSettings) -> tuple[float, float]:
+def mark_window(mark: Mark, settings: HuntSettings, *,
+                chosen: bool = True) -> tuple[float, float]:
+    """Schnittfenster einer Markierung. ``chosen=False`` ignoriert eine auf der Website
+    gewählte Clip-Länge (nur zum Erkennen desselben Moments)."""
     if mark.start_seconds is not None and mark.end_seconds is not None:
         return mark.start_seconds, mark.end_seconds
+    if chosen and mark.clip_seconds:
+        # Länge vom Streamer gewählt: so weit zurück, wie gewünscht.
+        return (max(0.0, mark.at_seconds - mark.clip_seconds),
+                mark.at_seconds + settings.mark_after_seconds)
     if mark.source in {"voice", "sound"}:
         # Stimme und Geräusche reagieren fast sofort – wie bei Chat und Lautstärke.
         return (max(0.0, mark.at_seconds - settings.pre_roll_seconds),
@@ -186,11 +230,13 @@ class MarkGroup:
 
 
 def _same_moment(group: list[Mark], mark: Mark, settings: HuntSettings) -> bool:
-    start, end = mark_window(mark, settings)
+    # Mit dem Standardfenster: Ein gewählter 5-Minuten-Clip soll nicht alle Markierungen der
+    # letzten 5 Minuten zu einem Moment verschlucken.
+    start, end = mark_window(mark, settings, chosen=False)
     for other in group:
         if abs(other.at_seconds - mark.at_seconds) <= settings.mark_merge_seconds:
             return True
-        other_start, other_end = mark_window(other, settings)
+        other_start, other_end = mark_window(other, settings, chosen=False)
         overlap = min(end, other_end) - max(start, other_start)
         if overlap > 0.5 * min(end - start, other_end - other_start):
             return True
@@ -235,10 +281,32 @@ def _evidence(source: str, marks: list[Mark]) -> MarkEvidence:
     kinds = sorted({mark.kind for mark in marks})
     users = {mark.user for mark in marks if mark.user}
     description = next((mark.description for mark in marks if mark.description), "")
+    chosen = max((mark.clip_seconds for mark in marks if mark.clip_seconds), default=None)
     return MarkEvidence(source=source, count=len(marks), people=len(users) or None,
                         roles=roles, kinds=kinds, description=description,
+                        clip_seconds=chosen,
                         at_seconds=round(min(mark.at_seconds for mark in marks), 1),
                         views=sum(mark.views for mark in marks))
+
+
+def chosen_clip_seconds(marks: list[Mark]) -> int | None:
+    """Längste auf der Website gewählte Clip-Länge dieser Markierungen (oder ``None``)."""
+    return max((mark.clip_seconds for mark in marks if mark.clip_seconds), default=None)
+
+
+def max_mark_seconds(marks: list[Mark], settings: HuntSettings) -> float:
+    """Höchstlänge eines Clips aus Markierungen.
+
+    Ohne gewählte Länge gilt ``mark_max_seconds`` (Standard 90 s). Hat der Streamer auf der
+    Website eine Länge gewählt, gilt sie plus ``mark_after_seconds`` – sonst würde ein gewählter
+    5-Minuten-Clip auf 90 s gekürzt. Mehrere Tastendrücke desselben Moments dürfen bis zu
+    ``mark_merge_seconds`` mehr ergeben, nie mehr als 300 s plus ``mark_after_seconds``.
+    """
+    chosen = chosen_clip_seconds(marks)
+    if not chosen:
+        return settings.mark_max_seconds
+    return (min(chosen + settings.mark_merge_seconds, max(WEBSITE_CLIP_SECONDS))
+            + settings.mark_after_seconds)
 
 
 def group_marks(marks: list[Mark], settings: HuntSettings,
@@ -265,10 +333,13 @@ def group_marks(marks: list[Mark], settings: HuntSettings,
         all_windows = [mark_window(mark, settings) for mark in cluster]
         wide_start = min(w[0] for w in all_windows)
         wide_end = max(w[1] for w in all_windows)
-        if wide_end - wide_start <= settings.mark_max_seconds:
+        longest = max_mark_seconds(primary, settings)
+        # Eine gewählte Länge bleibt, wie der Streamer sie wollte: keine Erweiterung durch
+        # andere Quellen.
+        if not chosen_clip_seconds(primary) and wide_end - wide_start <= longest:
             start, end = wide_start, wide_end
-        if end - start > settings.mark_max_seconds:
-            start = end - settings.mark_max_seconds
+        if end - start > longest:
+            start = end - longest
         if end - start < settings.min_clip_seconds:
             end = start + settings.min_clip_seconds
         if duration is not None:

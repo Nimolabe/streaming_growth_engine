@@ -14,7 +14,7 @@ haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
 
 | Rang | Quelle | Woher | Anmeldung nötig? | Schnitt |
 | --- | --- | --- | --- | --- |
-| 1 | **Stream-Marker** („von dir markiert“) | Twitch: Get Stream Markers | ja, als Streamer (einmal `twitch-login --save`) | 45 s davor bis 10 s danach |
+| 1 | **Stream-Marker** („von dir markiert“) | Twitch: Get Stream Markers | ja, als Streamer (einmal `twitch-login --save`) | 45 s davor bis 10 s danach; mit Beschreibung „SGE <Sekunden>“ von `marker.html` die gewählte Länge (30–300 s) davor |
 | 2 | **Zuschauer-Clips** („von Zuschauern geclippt“) | Twitch: Get Clips mit `vod_offset` | nein (App-Zugang `TWITCH_CLIENT_ID`/`-SECRET`) | Zeitraum der Clips |
 | 3 | **Markierungen im Chat** („im Chat markiert“) | Chat-Mitschnitt oder TwitchDownloader-Datei: `!mark`, `!marker`, `!highlight`, `!clip`, „clip it/clip that“, Clip-Links *dieses* Kanals | nein | 45 s davor bis 10 s danach |
 | 4 | **Stimme des Streamers** („deine Stimme“) | Lachen, Ausrufe, Flüche, Wiederholungen, schnelles/lautes Sprechen im eigenen Ton (Whisper, lokal) – siehe [Stimme des Streamers](#stimme-des-streamers-strategie-hybrid-teil-2). Nur **vom Chat bestätigt** auf diesem Rang, sonst hinter den Chat-Reaktionen | nein | 20 s davor bis 10 s danach |
@@ -29,7 +29,9 @@ haben. Darum gilt seit Dezember 2026 (Standard, abschaltbar mit `--no-marks`):
   Clip-Links des Clip-Bots schon (sie zeigen, dass gerade jemand geclippt hat).
 - **Zusammenfassen:** Markierungen, die höchstens 20 s auseinanderliegen oder deren Fenster
   sich zur Hälfte überdecken, sind ein Moment. Der Schnitt folgt der stärksten Quelle; andere
-  Quellen dürfen ihn verlängern, solange der Clip höchstens 90 s lang wird. Mehrere Quellen
+  Quellen dürfen ihn verlängern, solange der Clip höchstens 90 s lang wird (`mark_max_seconds`).
+  Ausnahme: Stream-Marker mit gewählter Clip-Länge („SGE <Sekunden>“, siehe unten) – dort gilt
+  die gewählte Länge plus `mark_after`, andere Quellen verlängern nicht. Mehrere Quellen
   am selben Moment heben die Wertung.
 - **Schnittfenster:** Ein Marker wird meist *nach* dem Moment gesetzt. Darum reicht das
   Fenster 45 s zurück und 10 s nach vorn (`--mark-before`, `--mark-after`). Mit Ton werden
@@ -70,7 +72,8 @@ kann, hängt vom Werkzeug ab (nicht von Twitch dokumentiert, nicht geprüft).
    (obs-websocket v5, in OBS ab 28 eingebaut, Port 4455) verbunden. Das in OBS eingebaute
    Tastenkürzel **„Screenshot von Ausgabe erstellen“** (engl. „Screenshot Output“) löst das
    obs-websocket-Ereignis `ScreenshotSaved` aus (ab obs-websocket 5.1.0, also OBS 29); die Seite
-   setzt dann per „Create Stream Marker“ einen Marker mit der Beschreibung **„SGE“**. OBS-
+   setzt dann per „Create Stream Marker“ einen Marker mit der Beschreibung **„SGE <Sekunden>“**,
+   z. B. „SGE 90“ (gewählte Clip-Länge, siehe unten; ältere Marker: nur „SGE“). OBS-
    Tastenkürzel gelten global, also auch mit dem Spiel im Vordergrund. Ein Stream Deck kann
    einfach dasselbe Tastenkürzel drücken. Nebenwirkung: OBS speichert pro Druck ein Bild im
    Aufnahme-Ordner. Warum kein OBS-Lua-Skript: Ein Skript kann über obs-websocket kein eigenes
@@ -78,12 +81,35 @@ kann, hängt vom Werkzeug ab (nicht von Twitch dokumentiert, nicht geprüft).
    WebSocket-Clients, Vendor-Ereignisse brauchen die C-Schnittstelle) – es müsste selbst wieder
    einen Screenshot auslösen oder die Szene verändern.
 
-**Marker mit „SGE“ sind ganz normale Stream-Marker:** `marks_from_stream_markers()` wertet die
-Beschreibung nicht aus; Quelle `streamer_marker`, Rang, Schnittfenster (45 s zurück, 10 s vor)
-sind dieselben wie bei `/marker` oder „Add Stream Marker“ (Test
-`test_website_markers_with_description_sge_count_like_any_stream_marker`). Die Beschreibung
-landet nur im Bericht. Zum Lesen braucht der Clip Hunter weiterhin seine eigene Anmeldung
-(`twitch-login`, unten); das Token der Website bleibt im Browser.
+**Clip-Länge von der Website („SGE <Sekunden>“, seit Dezember 2026):** Auf `marker.html`
+wählt der Streamer, wie viel *vor* dem Tastendruck in den Clip soll: 30 s, 1 min, 1:30, 2 min
+oder 5 min (Standard 1 min; gespeichert nur im Browser unter `sge-marker-length`). Die Wahl
+gilt für jeden folgenden Marker und steht in der Marker-Beschreibung als Zahl in Sekunden
+(„SGE 30“, „SGE 60“, „SGE 90“, „SGE 120“, „SGE 300“; Twitch erlaubt höchstens 140 Zeichen).
+
+- `website_clip_seconds()` in `markers.py` liest genau „SGE“, ein Leerzeichen und einen der
+  Werte 30/60/90/120/300 (Leerzeichen am Rand egal). Alles andere – „SGE“ ohne Zahl (ältere
+  Marker), „SGE 45“, „sge 90“, „SGE 090“, eigene Beschreibungen wie „Clutch“ – nutzt das
+  Standardfenster (45 s zurück, 10 s vor). Die Liste steht zweimal: `WEBSITE_CLIP_SECONDS` in
+  `markers.py` und `CLIP_LENGTHS` in `js/marker-core.js`.
+- **Fenster:** gewählte Sekunden vor dem Marker bis `mark_after_seconds` danach (Standard
+  10 s), am Anfang des VODs ab 0, am Ende höchstens bis zum Ende des VODs.
+- **Zusammenfassen:** Ob zwei Markierungen derselbe Moment sind, entscheidet weiterhin das
+  *Standardfenster* – sonst würde ein 5-Minuten-Clip alle Markierungen der letzten 5 Minuten
+  verschlucken. Für den Schnitt gilt aber die gewählte Länge: Die bisherige Höchstlänge
+  `mark_max_seconds` (90 s) würde einen 2- oder 5-Minuten-Clip abschneiden. Darum ist die
+  Höchstlänge für solche Marker die gewählte Länge plus `mark_after` (mehrere Drücke desselben
+  Moments bis zu `mark_merge_seconds` mehr, nie über 300 s + `mark_after`). Andere Quellen
+  (Chat, Zuschauer-Clips) verlängern einen Clip mit gewählter Länge nicht – der Streamer hat
+  die Länge bewusst gewählt.
+- **KI-Stufe:** Die gewählte Länge gewinnt gegen den KI-Schnitt (der höchstens
+  `max_clip_seconds` lang ist); der Bericht zeigt den KI-Vorschlag trotzdem an.
+- **Anzeige:** `markers` zeigt „(Clip-Länge 1:30 min)“, `analyze`/`cut-marks` eine Spalte
+  „Länge“ und „gewählt 1:30 min“, der Bericht „Länge: 1:40 min (gewählt: 1:30 min)“ und die
+  Begründung „Schnitt: gewählte Clip-Länge (1:30 min) vor bis 10 s nach dem Marker“.
+- Sonst sind SGE-Marker ganz normale Stream-Marker (Quelle `streamer_marker`, gleicher Rang).
+  Zum Lesen braucht der Clip Hunter weiterhin seine eigene Anmeldung (`twitch-login`, unten);
+  das Token der Website bleibt im Browser.
 
 Hinweis: `/marker` ist ein Befehl an Twitch, keine Chat-Nachricht – er steht nicht im
 Chat-Mitschnitt. Diese Marker liest der Clip Hunter nur über die Anmeldung (unten). `!mark`

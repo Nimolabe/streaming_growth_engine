@@ -19,9 +19,18 @@ _ORIGIN_SLUGS = {"streamer_marker": "marker", "viewer_clip": "zuschauerclip",
                  "chat_command": "chatmarke"}
 
 
+def chosen_length(candidate: ClipCandidate) -> int | None:
+    """Auf der Website gewählte Clip-Länge des Stream-Markers dieses Kandidaten (oder None)."""
+    return next((evidence.clip_seconds for evidence in candidate.marks
+                 if evidence.source == "streamer_marker" and evidence.clip_seconds), None)
+
+
 def clip_bounds(candidate: ClipCandidate, use_ai_cut: bool = True) -> tuple[float, float]:
-    """Schnitt eines Kandidaten – mit KI-Stufe deren Vorschlag, sonst die Erkennung."""
-    if use_ai_cut and candidate.ai is not None:
+    """Schnitt eines Kandidaten – mit KI-Stufe deren Vorschlag, sonst die Erkennung.
+
+    Hat der Streamer die Clip-Länge selbst gewählt (Marker „SGE <Sekunden>“), gilt sein
+    Schnitt; die KI-Stufe darf ihn nicht auf ihre Höchstlänge kürzen."""
+    if use_ai_cut and candidate.ai is not None and not chosen_length(candidate):
         return candidate.ai.start_seconds, candidate.ai.end_seconds
     return candidate.start_seconds, candidate.end_seconds
 
