@@ -22,3 +22,9 @@ updates:
       - "abhängigkeiten"
     commit-message:
       prefix: "Abhängigkeiten"
+    ignore:
+      # PyAV bewusst auf <17 begrenzt (#59): Ab Version 17 fehlt „metadata_errors“, das
+      # faster-whisper 1.2 übergibt – jede echte Transkription scheitert. Die CI merkt das nicht
+      # (Whisper ist in den Tests nachgebaut). Erst anheben, wenn faster-whisper PyAV 17+
+      # unterstützt und das an echtem Ton getestet ist (siehe geschlossenen PR #64).
+      - dependency-name: "av"
