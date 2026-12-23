@@ -250,7 +250,7 @@
       ],
     },
     {
-      id: "marker", icon: "📍", minutes: 3,
+      id: "marker", icon: "📍", minutes: 4,
       title: { de: "Marker setzen", en: "Setting stream markers" },
       intro: {
         de: "Ein Stream-Marker merkt sich die Stelle in deinem Stream, an der gerade etwas passiert ist. Später findest du sie im Video wieder – und der Clip Hunter nimmt markierte Stellen als stärkstes Signal für Clips.",
@@ -290,6 +290,15 @@
         },
         { tip: { de: "Stream Deck oder Makro-Taste: Leg darauf einfach dasselbe OBS-Tastenkürzel. Dann setzt auch diese Taste über unsere Seite einen Marker.", en: "Stream Deck or macro key: simply assign the same OBS hotkey to it. Then that key also sets a marker through our page." } },
         { warn: { de: "Bei jedem Druck speichert OBS ein Bild der Ausgabe in deinem Aufnahme-Ordner. Ab und zu aufräumen.", en: "On every press OBS saves an image of the output to your recording folder. Clean it up now and then." } },
+        {
+          h: { de: "Und danach: fertige Clips", en: "And then: finished clips" },
+          steps: [
+            { de: "Nach dem Stream auf der Seite „Marker setzen“ unter „Heute gesetzt“ auf „Als Datei speichern“ klicken.", en: "After the stream, click “Save as file” under “Set today” on the “Set markers” page." },
+            { de: "Das VOD herunterladen, z. B. mit der App TwitchDownloader in 720p.", en: "Download the VOD, e.g. with the TwitchDownloader app in 720p." },
+            { de: "Der Clip Hunter macht aus jedem Marker einen fertigen Clip: Hochformat für TikTok, Shorts und Reels, Untertitel im TikTok-Stil, dazu Titel, Hook und Hashtags zum Kopieren.", en: "The Clip Hunter turns every marker into a finished clip: vertical for TikTok, Shorts and Reels, TikTok-style subtitles, plus title, hook and hashtags to copy." },
+          ],
+        },
+        { tip: { de: "Ehrlich gesagt: Das läuft im Moment lokal auf deinem Rechner über die Kommandozeile (kostenlos, nichts wird hochgeladen). Automatisch nach dem Stream kommt erst mit eigenem Server.", en: "To be honest: right now this runs locally on your computer via the command line (free, nothing is uploaded). Automatically after the stream comes once we have our own server." } },
       ],
       asOf: { de: "Stand: Dezember 2026", en: "As of December 2026" },
       sources: [
@@ -297,6 +306,7 @@
         { label: { de: "Twitch-API: Create Stream Marker", en: "Twitch API: Create Stream Marker" }, url: "https://dev.twitch.tv/docs/api/reference/#create-stream-marker" },
         { label: { de: "obs-websocket: Protokoll", en: "obs-websocket: protocol" }, url: "https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md" },
         { label: { de: "YouTube-Hilfe: Shorts mit drei Minuten", en: "YouTube Help: Understand three-minute YouTube Shorts" }, url: "https://support.google.com/youtube/answer/15424877" },
+        { label: { de: "Anleitung: fertige Clips mit dem Clip Hunter (GitHub)", en: "Guide: finished clips with the Clip Hunter (GitHub, German)" }, url: "https://github.com/Nimolabe/streaming_growth_engine/blob/main/agents/docs/clip-hunter.md#fertige-clips" },
       ],
     },
   ];

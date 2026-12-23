@@ -87,3 +87,7 @@
   .mk-segments { gap: .3rem; }
   .mk-segment span { font-size: .88rem; padding: .4rem .1rem; }
 }
+.mk-export { margin-top: .8rem; display: grid; gap: .3rem; justify-items: start; }
+.mk-export[hidden] { display: none; }
+.mk-export-status { color: var(--text-dim); font-size: .88rem; min-height: 0; margin: 0; }
+.mk-export-status:empty { display: none; }
