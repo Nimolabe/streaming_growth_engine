@@ -11,6 +11,7 @@ VODs. Darum werden standardmäßig nur die *relevanten Abschnitte* transkribiert
 Markierungen und Chat-/Audio-Kandidaten); ``--voice-scope all`` nimmt das ganze VOD in
 Stücken von 10 Minuten. Das Transkript lässt sich speichern und wiederverwenden.
 """
+import inspect
 import json
 import re
 import tempfile
@@ -119,10 +120,16 @@ def _collapse(word: str) -> str:
     return _ELONGATED.sub(r"\1", word)
 
 
+def is_hallucination(segment: SpeechSegment) -> bool:
+    """Von Whisper in Stille erfundene Sätze („Thanks for watching“, „Untertitel im Auftrag
+    …“) oder Abschnitte, die laut Whisper wahrscheinlich keine Sprache sind."""
+    return bool(_HALLUCINATIONS.search(segment.text)) or segment.no_speech_prob > 0.6
+
+
 def segment_cues(segment: SpeechSegment) -> list[tuple[float, str]]:
     """Reaktionen in einem Abschnitt als (Sekunde, Art). Ohne Wortzeiten zählt die Mitte."""
     text = segment.text
-    if _HALLUCINATIONS.search(text) or segment.no_speech_prob > 0.6:
+    if is_hallucination(segment):
         return []
     middle = (segment.start + segment.end) / 2
     words = segment.words or [Word(start=middle, end=middle, text=part)
@@ -313,9 +320,31 @@ class WhisperWords:
                                  "werden (beim ersten Mal wird es heruntergeladen).") from exc
         self._model = model
 
+    def hint_options(self, words: Iterable[str] | None) -> dict[str, str]:
+        """Eigene Wortliste (Kanalname, Spielbegriffe) als Erkennungshilfe.
+
+        faster-whisper ab 1.0.2 kennt ``hotwords`` (Hinweise für jedes Fenster, ohne den Stil
+        des ersten Satzes vorzugeben); ältere Versionen nur ``initial_prompt``. Was die
+        installierte Version kann, steht in ihrer Signatur.
+        """
+        hint = ", ".join(word.strip() for word in (words or []) if word.strip())[:600]
+        if not hint:
+            return {}
+        try:
+            parameters = inspect.signature(self._model.transcribe).parameters
+        except (TypeError, ValueError):
+            return {}
+        if "hotwords" in parameters:
+            return {"hotwords": hint}
+        if "initial_prompt" in parameters:
+            return {"initial_prompt": hint}
+        return {}
+
     def transcribe(self, recording: str | Path, sections: list[tuple[float, float]],
-                   progress: Callable[[str], None] | None = None) -> Transcript:
+                   progress: Callable[[str], None] | None = None,
+                   hint_words: Iterable[str] | None = None) -> Transcript:
         require_ffmpeg()
+        options = self.hint_options(hint_words)
         source = check_media_path(recording)
         segments: list[SpeechSegment] = []
         language = self.language
@@ -335,7 +364,8 @@ class WhisperWords:
                     raise MediaError("Tonausschnitt für die Stimme fehlgeschlagen.") from exc
                 try:
                     parts, info = self._model.transcribe(
-                        str(wav), word_timestamps=True, vad_filter=True, language=language)
+                        str(wav), word_timestamps=True, vad_filter=True, language=language,
+                        **options)
                     parts = list(parts)
                 except Exception as exc:  # Fehler innerhalb der Bibliothek
                     raise VoiceError("Die Transkription ist fehlgeschlagen.") from exc
