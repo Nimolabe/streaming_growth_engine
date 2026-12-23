@@ -156,6 +156,152 @@ Schneidet nur die markierten Stellen (alle Quellen, höchstens 100) als MP4, mit
 im Hochformat 9:16. Der Dateiname nennt die Herkunft (`clip_01_marker_…`,
 `clip_02_zuschauerclip_…`, `clip_03_chatmarke_…`). Vorhandene Dateien werden nie überschrieben.
 
+## Fertige Clips
+
+Ein Befehl macht aus VOD-Video und Markierungen **fertige Clips** für TikTok, YouTube Shorts und
+Reels: Hochformat 1080 × 1920, Untertitel im TikTok-Stil (das gesprochene Wort farbig), dazu
+Titel, Hook und Hashtags zum Kopieren. Es bleibt bei „Hybrid“: Menschen markieren, der Clip
+Hunter erledigt den Rest. **Ohne Markierungen gibt es keine Clips** – geratene Stellen werden
+nie als „fertige Clips“ ausgegeben (dafür gibt es `analyze`).
+
+```bash
+python -m streaming_agents.clip_hunter make-clips --video vod.mp4 \
+    --marks-file sge-marker-2026-12-23.json --out-dir clips --game CS2 --hook-overlay
+```
+
+### Schritt für Schritt unter Windows
+
+Läuft komplett auf deinem Rechner, kostenlos; nichts wird hochgeladen.
+
+1. **Einmal einrichten** (PowerShell):
+   - Python 3.11 oder neuer: `winget install Python.Python.3.12`
+   - FFmpeg mit libass: `winget install Gyan.FFmpeg`, danach ein neues Fenster öffnen.
+     Prüfen: `ffmpeg -hide_banner -filters | findstr " ass "` muss eine Zeile zeigen.
+   - Im Ordner `agents` dieses Repos: `py -m pip install -e ".[whisper]"`
+     (faster-whisper für die Untertitel; das Modell lädt beim ersten Mal, „small“ etwa 0,5 GB).
+2. **Während des Streams markieren**: auf [marker.html](https://nimolabe.github.io/streaming_growth_engine/marker.html)
+   Twitch und OBS verbinden, Clip-Länge wählen, im Spiel das OBS-Tastenkürzel drücken.
+3. **Nach dem Stream**: auf derselben Seite unter „Heute gesetzt“ auf **„Als Datei speichern“**
+   klicken. Im Download-Ordner liegt jetzt `sge-marker-JJJJ-MM-TT.json` (Stellen, Clip-Längen,
+   Uhrzeiten, Spiel, Kanalname – kein Token).
+4. **VOD herunterladen**: in der App **TwitchDownloader** den Reiter „VOD Download“ öffnen, den
+   Link des VODs einfügen, Qualität **720p** (oder 720p60) wählen und herunterladen, z. B. nach
+   `Videos\vod.mp4`. 720p reicht für Hochformat und rechnet deutlich schneller als 1080p.
+5. **Clips machen** (eine Zeile, im Ordner `agents`):
+
+   ```powershell
+   py -m streaming_agents.clip_hunter make-clips --video "$HOME\Videos\vod.mp4" --marks-file "$HOME\Downloads\sge-marker-2026-12-23.json" --out-dir "$HOME\Videos\clips" --hook-overlay
+   ```
+
+   Mit Facecam: `--template facecam-oben --layout-url "<Link aus dem Layout-Baukasten>"`.
+   Mehrere Streams an einem Tag stehen in derselben Datei: dann `--stream 1` oder `--stream 2`.
+6. **Ansehen**: `Videos\clips\bericht.html` im Browser öffnen – Vorschau, Länge, Herkunft,
+   Titel/Hook/Hashtags mit Kopier-Knopf, Rechenzeit pro Clip.
+7. **Untertitel korrigieren**: `clip_01_marker.srt` im Editor öffnen, Wörter verbessern
+   (Zeiten nicht ändern müssen), speichern, dann neu rendern:
+
+   ```powershell
+   py -m streaming_agents.clip_hunter make-clips --rerender clip_01 --out-dir "$HOME\Videos\clips"
+   ```
+
+   Geänderte `.srt` → neue `.ass` (Wortzeiten werden gleichmäßig auf die Einblendung verteilt).
+   Wer die Farbe oder einzelne Zeiten genauer will, ändert direkt die `.ass`; sie gilt dann so.
+   Mit `--template zoom` beim Neu-Rendern lässt sich auch die Vorlage wechseln.
+
+Ehrlich: Unter Windows ist das **nicht getestet** (gebaut und geprüft unter Linux, siehe
+„Grenzen“ unten). Pfade mit Leerzeichen und Laufwerksbuchstaben stehen nie im Filtergraph von
+FFmpeg – gerendert wird in einem Arbeitsordner, in dem nur `sub.ass` und `fonts` liegen.
+
+### Woher die Markierungen kommen
+
+Alle Wege zählen, mit derselben Rangfolge wie beim Hybrid (eigene Marker zuerst):
+
+| Weg | Option | Anmeldung |
+| --- | --- | --- |
+| Datei von marker.html („Als Datei speichern“) | `--marks-file datei.json [--stream N]` | nein |
+| Von Hand | `--at 0:03:12` oder `--at 0:03:12/90` (mehrfach möglich) | nein |
+| Eigene Stream-Marker bei Twitch | `--twitch-video ID [--login]` | ja (Device Code) |
+| Chat-Markierungen (`!mark`, „clip it“, Clip-Links) | `--chat chat.json` | nein |
+| Zuschauer-Clips | mit `--twitch-video` (aus mit `--no-viewer-clips`) | App-Zugang |
+
+`--at` funktioniert wie ein Marker: Die Zeit ist der Moment des Markierens, der Clip endet kurz
+danach (`--mark-after`, Standard 10 s). `/90` heißt: 90 Sekunden davor mitnehmen.
+Die Clip-Länge aus der Datei („SGE 90“) gilt genauso. Clips heißen `clip_01_marker`,
+`clip_02_hand`, `clip_03_zuschauerclip`, `clip_04_chatmarke`.
+
+### Vorlagen
+
+| Vorlage | Bild | Facecam nötig |
+| --- | --- | --- |
+| `unscharf` (Standard) | Gameplay mittig in voller Breite, darüber/darunter dieselbe Szene vergrößert und unscharf | nein |
+| `zoom` | Ausschnitt aus der Bildmitte, füllt das Hochformat | nein |
+| `facecam-oben` | Facecam oben (640 px, ein Drittel), Gameplay darunter (zwei Drittel), beides zugeschnitten | ja |
+| `facecam-kreis` | Gameplay füllt das Bild, Facecam als Kreis mit weißem Rand oben links | ja |
+
+Die Facecam kommt aus dem **Layout-Baukasten** (`--layout-url`, ein Teilen- oder Overlay-Link
+oder nur `cam=tr&cs=m`; Geometrie wie `camRect()` in `js/layout-core.js`, auf die Videogröße
+umgerechnet, ein Paritätstest prüft beide) oder **von Hand** (`--facecam x,y,Breite,Höhe` in
+Pixeln des Videos). Ohne Facecam lehnt `make-clips` die Facecam-Vorlagen freundlich ab und
+empfiehlt `unscharf`. Ausgabe: H.264 + AAC, `-preset veryfast`, 30 oder 60 fps wie die Quelle,
+Lautheit auf −14 LUFS normalisiert (`loudnorm`, Spitze −1,5 dBTP).
+
+### Untertitel
+
+- Wortzeiten mit faster-whisper, **nur für die Clip-Abschnitte** (nicht das ganze VOD).
+  Modell `--whisper-model` (Standard `small`), Sprache `--voice-language auto|de|en`.
+- Eigene Wortliste `--words woerter.txt` (eine Zeile oder Komma pro Begriff: Kanalname,
+  Spielbegriffe). faster-whisper ab 1.0.2 bekommt sie als `hotwords` (geprüft: 1.2.1 kennt
+  `hotwords` und `initial_prompt`), ältere Versionen als `initial_prompt`.
+- 2–4 Wörter gleichzeitig, Schrift **Anton** aus `fonts/anton` (SIL Open Font License 1.1,
+  unverändert, Lizenz in `fonts/anton/OFL.txt`) per `fontsdir`, weiß mit dunklem Rand, das
+  gesprochene Wort farbig (`--highlight gelb|grün|pink|cyan|orange|rot|lila|#RRGGBB`,
+  Standard gelb).
+- **Sichere Fläche** (Konstanten in `subtitles.py`): Unterkante der Untertitel bei y = 1280
+  (unten liegen Beschreibung, Musikzeile und Shorts-Titel), rechts 190 px Abstand (Like-/
+  Kommentar-Knöpfe), links 90 px, oben ab 260 px (Reiter der Apps). Das sind Erfahrungswerte,
+  keine offizielle Pixelangabe der Plattformen.
+- Von Whisper in Stille erfundene Sätze („Thanks for watching“, „Untertitel im Auftrag …“)
+  und Abschnitte mit hoher Wahrscheinlichkeit für „keine Sprache“ werden verworfen
+  (`is_hallucination()` in `voice.py`). Keine Sprache im Clip → keine Untertitel, mit Hinweis.
+- Ist faster-whisper nicht installiert, entstehen die Clips ohne Untertitel, mit Hinweis.
+  Ohne Untertitel absichtlich: `--no-subtitles`. Fertiges Transkript: `--transcript t.json`.
+- Neben jedem Clip liegen `.ass` (zum Einbrennen) und `.srt` (zum Korrigieren oder für CapCut).
+
+### Titel, Hook und Hashtags
+
+Pro Clip `clip_XX_….txt` und gesammelt im Bericht. Ohne KI nach Regeln:
+
+- **Hook** (höchstens 60 Zeichen): die auffälligste Aussage im Clip (Ausrufe wie „no way“,
+  „oh mein Gott“, Ausrufezeichen, Lachen; nah am Marker bevorzugt). Ohne Sprache die eigene
+  Marker-Beschreibung, sonst ein allgemeiner Vorschlag (mit Hinweis).
+- **3 Titel** (höchstens 100 Zeichen), mit Spiel/Kategorie aus `--game` oder der Marker-Datei
+  (Get Streams liefert sie während des Streams; Get Videos kennt keine Kategorie).
+  Kurzformen über die Aliasse des Kategorie-Checks: `--game CS2` → „Counter-Strike“,
+  Hashtags `#counterstrike #cs2`.
+- **5–8 Hashtags**: Spiel, `#twitch #streamer #gaming`, Sprache (`#deutsch`/`#english`),
+  dann `#clips #highlights #fyp`.
+- **Glücksspiel wird nie unterstützt**: Eine Glücksspiel-Kategorie bricht freundlich ab,
+  Glücksspiel-Begriffe kommen in keinen Titel, Hook oder Hashtag (auch nicht von der KI).
+- `--ai`: dieselbe KI-Stufe wie bei `analyze` (`SGE_CLIP_AI_*`, Standard Ollama lokal) schlägt
+  Titel, Hook, Beschreibung und Hashtags vor; Antworten werden geprüft und gekürzt, Lücken
+  füllen die Regeln. Ist der Server weg, laufen die Regeln weiter.
+- `--hook-overlay`: Hook in den ersten 2,6 Sekunden oben einblenden (nie über der Facecam).
+
+### Ausgabe pro Clip
+
+`clip_XX_<herkunft>.mp4` (fertig), `.ass`, `.srt`, `.txt`, `.jpg` (Vorschaubild kurz vor dem
+Marker) und `.json` (Einstellungen für `--rerender`), dazu `bericht.html` (Deutsch/Englisch
+umschaltbar). Die Rechenzeit pro Clip wird ausgegeben. Vorhandene Dateien werden nur mit
+`--overwrite` ersetzt. Clips über 3 Minuten bekommen den Hinweis „zu lang für YouTube Shorts“.
+
+**Datenschutz:** `.ass`, `.srt` und `.txt` enthalten gesprochene Sätze – nur eigene Streams
+verarbeiten und diese Dateien nicht ins Repo legen.
+
+**Gemessen (synthetisch, 23.12.2026, Linux, 4 Kerne, ohne GPU):** ein 24-s-Clip aus einem
+720p60-Testvideo rendert in etwa 10–14 s (`facecam-kreis` etwa 12 s), Whisper `tiny` für die
+Abschnitte dazu wenige Sekunden. Ein echtes VOD und Whisper `small` sind langsamer – die
+Ausgabe zeigt die Zeit pro Clip.
+
 ### Messung: Zuschauer-Clips sind Quelle *und* Messlatte
 
 `evaluate` zeigt die Treffer jetzt auch **nach Herkunft**. Vorsicht beim Lesen:
@@ -528,7 +674,10 @@ Ein abgebrochener Mitschnitt bleibt lesbar, denn eine halbe letzte Zeile wird ü
   Schüsse oder Musik.
 - Lachen wie „KEKW/LUL“ über einen Witz im Chat (nicht über den Stream) lässt sich am Text
   nicht unterscheiden.
-- Das Hochformat ist ein einfacher Mittenausschnitt. Facecam-Layouts und Untertitel fehlen noch.
+- `cut-marks --vertical` ist ein einfacher Mittenausschnitt. Facecam-Vorlagen, Untertitel und
+  Texte macht `make-clips` (Abschnitt „Fertige Clips“). Dort nur synthetisch getestet: Testbild
+  mit Sinuston bzw. Sprachsynthese (flite), Whisper `tiny`, Linux – kein echtes VOD, keine echte
+  Stimme, kein Windows/macOS, kein Upload auf TikTok/Shorts/Reels (sichere Fläche geschätzt).
 - Den Chat vergangener VODs gibt Twitch nicht offiziell heraus. Entweder **live**
   mitschneiden oder nachträglich mit TwitchDownloader holen (inoffiziell, siehe oben).
 

@@ -655,6 +655,7 @@ def make_clips(clips: list[PlannedClip], probe: VideoProbe, options: MakeOptions
 
 def write_report(results: list[ClipResult], out_dir: Path, notes: list[str],
                  language: str) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / "bericht.html"
     write_text(target, render_report(results, out_dir=out_dir, notes=notes, language=language))
     return target
