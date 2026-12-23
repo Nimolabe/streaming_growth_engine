@@ -29,6 +29,7 @@ from .ai_stage import AiError, OpenAICompatibleModel, WhisperTranscriber, review
 from .audio_signal import MediaError, probe_media
 from .benchmark import BenchmarkError, evaluate, load_lightor
 from .chat_log import ChatLogError, ChatLogWriter
+from .clip_texts import resolve_game
 from .evaluation import (
     EvaluationReport,
     TimeHitReport,
@@ -39,8 +40,23 @@ from .export import chosen_length, clip_bounds, export_candidates
 from .fusion import CATEGORY_LABELS, format_hms
 from .hunter import hunt
 from .hybrid import origin_label
+from .make_clips import (
+    MakeClipsError,
+    MakeOptions,
+    find_job,
+    load_job,
+    load_marks_file,
+    make_clips,
+    parse_at,
+    plan_clips,
+    read_word_list,
+    rerender,
+    transcript_sections,
+    write_report,
+)
 from .markers import (
     Mark,
+    chat_marks,
     format_clip_length,
     marks_from_stream_markers,
     marks_from_viewer_clips,
@@ -55,6 +71,7 @@ from .sound_events import (
     load_sounds,
     save_sounds,
 )
+from .subtitles import SubtitleError, parse_color
 from .twitch_api import HelixClient, TwitchApiError, VideoInfo, ViewerClip, parse_video_id
 from .twitch_auth import (
     TwitchLoginRequired,
@@ -69,6 +86,16 @@ from .twitch_auth import (
 )
 from .twitch_irc import ChannelNameError, TwitchChatRecorder, normalize_channel
 from .twitchdownloader import load_chat_file, read_twitchdownloader
+from .vertical import (
+    DEFAULT_TEMPLATE,
+    FACECAM_TEMPLATES,
+    TEMPLATES,
+    LayoutError,
+    facecam_from_layout,
+    missing_facecam_message,
+    parse_facecam,
+    probe_video,
+)
 from .voice import (
     StoredTranscript,
     Transcript,
@@ -702,6 +729,132 @@ def cmd_cut_marks(args: argparse.Namespace) -> int:
     return 0
 
 
+def _facecam(args: argparse.Namespace, width: int, height: int):
+    if args.layout_url and args.facecam:
+        raise CliError("Bitte entweder --layout-url oder --facecam angeben, nicht beides.")
+    if args.layout_url:
+        return facecam_from_layout(args.layout_url, width, height)
+    if args.facecam:
+        return parse_facecam(args.facecam, width, height)
+    return None
+
+
+def cmd_make_clips(args: argparse.Namespace) -> int:
+    out_dir = Path(args.out_dir).expanduser()
+    if args.rerender:
+        facecam = None
+        if args.layout_url or args.facecam:
+            job = load_job(find_job(out_dir, args.rerender))
+            probe = probe_video(job.video)
+            facecam = _facecam(args, probe.width, probe.height)
+        output, _ = rerender(out_dir, args.rerender, template=args.template, facecam=facecam,
+                             progress=_print)
+        _print(f"Gespeichert: {output}")
+        return 0
+    if not args.video:
+        raise CliError("Bitte --video angeben (die VOD-Datei, z. B. aus TwitchDownloader).")
+    template = args.template or DEFAULT_TEMPLATE
+    color = parse_color(args.highlight)
+    game, alias = resolve_game(args.game)
+    probe = probe_video(args.video)
+    facecam = _facecam(args, probe.width, probe.height)
+    if template in FACECAM_TEMPLATES and facecam is None:
+        raise CliError(missing_facecam_message(template))
+    settings = HuntSettings(language=args.lang, max_candidates=50,
+                            **({"mark_before_seconds": args.mark_before}
+                               if args.mark_before is not None else {}),
+                            **({"mark_after_seconds": args.mark_after}
+                               if args.mark_after is not None else {}))
+    notes: list[str] = []
+    marks: list[Mark] = []
+    if args.marks_file:
+        data = load_marks_file(args.marks_file, args.stream)
+        marks += data.marks
+        _print(f"Marker aus der Datei: {len(data.marks)}"
+               + (f" (Kanal {data.channel}" + (f", Start {data.started_at})"
+                                               if data.started_at else ")")
+                  if data.channel else ""))
+        if not game and data.game:
+            game, alias = resolve_game(data.game)
+    for value in args.at or []:
+        marks.append(parse_at(value))
+    if args.at:
+        _print(f"Von Hand angegeben: {len(args.at)}")
+    video_id = parse_video_id(args.twitch_video) if args.twitch_video else None
+    if video_id:
+        found, skipped = _collect_marks(args, video_id, None,
+                                        viewer_clips=not args.no_viewer_clips)
+        marks += found
+        notes += [f"Übersprungen: {reason}" for reason in skipped]
+    if args.chat:
+        chat_log = _read_chat(args.chat, args.bots)
+        if _has_vod_start(chat_log):
+            vod_start = chat_log.header.started_at
+        elif video_id:
+            vod_start = HelixClient.from_env().get_video(video_id).started_at
+        else:
+            raise CliError("Für Markierungen aus einem eigenen Chat-Mitschnitt wird die "
+                           "Startzeit des VODs gebraucht: --twitch-video angeben oder die "
+                           "Chat-Datei aus TwitchDownloader nutzen.")
+        found = chat_marks(chat_log, settings, vod_start, probe.duration)
+        _print(f"Markierungen im Chat: {len(found)}")
+        marks += found
+    if not marks:
+        _print("Keine Markierungen gefunden – darum keine Clips. Fertige Clips entstehen nur "
+               "aus Stellen, die Menschen markiert haben: --marks-file (marker.html → „Als "
+               "Datei speichern“), --twitch-video (eigene Stream-Marker) oder --at 0:03:12.")
+        return 0
+    late = sum(1 for mark in marks if mark.at_seconds > probe.duration + 5)
+    if late:
+        notes.append(f"{late} Markierung(en) liegen hinter dem Ende des Videos "
+                     f"({format_hms(probe.duration)}) – passt das Video zu den Markern?")
+        _print(notes[-1])
+    clips = plan_clips(marks, settings, probe.duration, args.max_clips)
+    if not clips:
+        _print("Keine Markierung liegt im Video – darum keine Clips.")
+        return 0
+    _print(f"{len(clips)} Clips geplant (Vorlage „{template}“, {probe.width}×{probe.height}, "
+           f"{probe.fps:.0f} fps).")
+    if not game:
+        notes.append("Spiel unbekannt – mit --game angeben, dann passen Titel und Hashtags "
+                     "besser." if args.lang == "de" else
+                     "Game unknown – pass --game for better titles and hashtags.")
+    transcript = None
+    if args.no_subtitles:
+        pass
+    elif args.transcript:
+        transcript = load_transcript(args.transcript)
+    else:
+        language = None if args.voice_language == "auto" else args.voice_language
+        sections = transcript_sections(clips)
+        minutes = sum(end - start for start, end in sections) / 60
+        try:
+            whisper = WhisperWords(args.whisper_model, language)
+            _print(f"Untertitel: {minutes:.1f} Minuten Ton werden lokal transkribiert "
+                   f"(Whisper „{args.whisper_model}“, nur die Clip-Abschnitte) …")
+            transcript = whisper.transcribe(args.video, sections, progress=_print,
+                                            hint_words=read_word_list(args.words))
+        except VoiceError as exc:
+            notes.append(f"Ohne Untertitel: {exc}")
+            _print(notes[-1])
+    ai_model = OpenAICompatibleModel.from_env(args.ai_model) if args.ai else None
+    if ai_model is not None and not ai_model.is_local:
+        _print("Hinweis: Das Sprachmodell läuft nicht auf diesem Rechner – Transkript-Auszüge "
+               f"werden an {ai_model.base_url} gesendet (dort können Kosten entstehen).")
+    options = MakeOptions(video=Path(args.video).expanduser(), out_dir=out_dir,
+                          template=template, facecam=facecam, color=color, language=args.lang,
+                          game=game, alias=alias, hook_overlay=args.hook_overlay,
+                          overwrite=args.overwrite, subtitles=not args.no_subtitles)
+    began = time.perf_counter()
+    results, more = make_clips(clips, probe, options, transcript=transcript,
+                               ai_model=ai_model, progress=_print)
+    notes += more
+    report = write_report(results, out_dir, notes, args.lang)
+    _print(f"{len(results)} fertige Clips in {out_dir.resolve()} "
+           f"({time.perf_counter() - began:.1f} s). Bericht: {report}")
+    return 0
+
+
 def _voice_variant_results(args, chat_log, vod_start, settings: HuntSettings,
                            transcript: Transcript, video: VideoInfo | None
                            ) -> dict[str, HuntResult]:
@@ -993,6 +1146,46 @@ def build_parser() -> argparse.ArgumentParser:
     cut.add_argument("--overwrite", action="store_true")
     cut.set_defaults(handler=cmd_cut_marks)
 
+    make = sub.add_parser(
+        "make-clips", help="Fertige Hochformat-Clips mit Untertiteln, Titel, Hook und Hashtags")
+    make.add_argument("--video", help="VOD-Datei (z. B. 720p aus TwitchDownloader)")
+    make.add_argument("--out-dir", required=True, help="Zielordner für Clips und bericht.html")
+    make.add_argument("--marks-file", help="Datei von marker.html („Als Datei speichern“)")
+    make.add_argument("--stream", type=int, help="Welcher Stream der Marker-Datei (1, 2, …)")
+    make.add_argument("--at", action="append", metavar="ZEIT[/SEK]",
+                      help="Stelle von Hand, z. B. 0:03:12 oder 0:03:12/90 (mehrfach möglich)")
+    make.add_argument("--twitch-video", help="Twitch-VOD-ID: eigene Stream-Marker, Zuschauer-Clips")
+    make.add_argument("--chat", help="Chat (.jsonl oder TwitchDownloader-.json) für Markierungen")
+    make.add_argument("--bots", help="Weitere Bot-Namen, kommagetrennt")
+    make.add_argument("--template", choices=TEMPLATES,
+                      help="Vorlage (Standard: unscharf)")
+    make.add_argument("--layout-url", help="Link aus dem Layout-Baukasten (Lage der Facecam)")
+    make.add_argument("--facecam", help="Facecam von Hand: x,y,Breite,Höhe in Pixeln des Videos")
+    make.add_argument("--highlight", default="gelb",
+                      help="Farbe des gesprochenen Worts: gelb, grün, pink, cyan, orange … "
+                           "oder #RRGGBB")
+    make.add_argument("--words", help="Wortliste (Kanalname, Spielbegriffe) für Whisper")
+    make.add_argument("--whisper-model", default="small",
+                      help="Whisper-Modell: tiny, base, small (Standard), medium, large-v3")
+    make.add_argument("--voice-language", choices=["auto", "de", "en"], default="auto",
+                      help="Sprache im Stream für Whisper")
+    make.add_argument("--transcript", help="Fertiges Transkript statt neu zu transkribieren")
+    make.add_argument("--no-subtitles", action="store_true", help="Ohne Untertitel")
+    make.add_argument("--game", help="Spiel/Kategorie für Titel und Hashtags (z. B. CS2)")
+    make.add_argument("--lang", choices=["de", "en"], default="de",
+                      help="Sprache für Titel, Hook, Hashtags und Hinweise")
+    make.add_argument("--ai", action="store_true",
+                      help="Texte zusätzlich von der KI-Stufe (Standard: Ollama lokal)")
+    make.add_argument("--ai-model", help="Modellname (sonst SGE_CLIP_AI_MODEL bzw. qwen2.5:7b)")
+    make.add_argument("--hook-overlay", action="store_true",
+                      help="Hook in den ersten Sekunden oben einblenden")
+    make.add_argument("--max-clips", type=int, help="Höchstens so viele Clips (beste zuerst)")
+    make.add_argument("--rerender", metavar="CLIP",
+                      help="Einen Clip nach Korrektur der .ass/.srt neu rendern (z. B. clip_01)")
+    _mark_args(make)
+    make.add_argument("--overwrite", action="store_true")
+    make.set_defaults(handler=cmd_make_clips)
+
     bench = sub.add_parser("benchmark",
                            help="Chat-Erkennung an echten Streams messen (LIGHTOR-Datensatz)")
     bench.add_argument("--lightor", required=True,
@@ -1012,7 +1205,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.handler(args)
     except (CliError, ChatLogError, MediaError, TwitchApiError, ChannelNameError,
             BenchmarkError, AiError, VoiceError, SoundError, ValidationError,
-            ValueError) as exc:
+            MakeClipsError, LayoutError, SubtitleError, ValueError) as exc:
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         if isinstance(exc, ValidationError):
             message = "Ungültige Einstellung: " + "; ".join(

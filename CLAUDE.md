@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 16.12.2026 (nach dem Merge von #62; PR #63 „Marker: Clip-Länge wählen“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 23.12.2026 (nach dem Merge von #63, #65, #66; PR #67 „Fertige Clips“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -142,6 +142,12 @@ Seit #63 („Marker: Clip-Länge wählen“): Auswahl „Clip-Länge“ (`#mk-le
 `marker.html`; Marker-Beschreibung „SGE <Sekunden>“ (`markerDescription()` in
 `js/marker-core.js`), die Liste „Heute gesetzt“ zeigt die Länge. Der Clip Hunter liest sie
 (`website_clip_seconds()` in `agents/…/clip_hunter/markers.py`) und schneidet so weit zurück.
+Seit dem PR „Fertige Clips“: Knopf „Als Datei speichern“ (`#mk-export`) unter „Heute gesetzt“ auf
+`marker.html` – lädt eine JSON-Datei herunter (Format `sge-marker-datei`, Version 1,
+`exportData()` in `js/marker-core.js`): Kanalname, Datum, je Stream `started_at` und `game` (aus
+Get Streams) und pro Marker `position_seconds`, `clip_seconds`, Uhrzeit. Nie ein Token. Gelesen
+von `make-clips --marks-file`. Das Protokoll `sge-marker-log` speichert dafür zusätzlich Streamstart
+und Spiel. Guide „Marker setzen“ mit Abschnitt „Und danach: fertige Clips“.
 
 **Wichtige Mechanismen der Website:**
 - **i18n (`js/i18n.js`):** Eine Map Deutsch→Englisch. Übersetzt werden **nur Textknoten mit
@@ -188,7 +194,12 @@ Seit #63 („Marker: Clip-Länge wählen“): Auswahl „Clip-Länge“ (`#mk-le
   Streamers“ `sound_events.py` (AudioSet-Klassifikator CNN8-RNN, Apache-2.0, nur Gewichte von
   huggingface.co in fester Revision, Architektur nachgebaut; Lachen/Schreien/Jubeln/Keuchen
   gegen den eigenen Normalwert des VODs, Quelle `sound`), CLI `sounds`, `--sounds`,
-  `--sounds-file`, `--sounds-out`, `evaluate --sound-variants`, Extra `.[sounds]`),
+  `--sounds-file`, `--sounds-out`, `evaluate --sound-variants`, Extra `.[sounds]`; seit dem PR
+  „Fertige Clips“ CLI `make-clips`: `make_clips.py` (Marker-Datei, `--at`, Plan nach Hybrid-Rangfolge,
+  Rendern, `bericht.html`, `--rerender`), `vertical.py` (Vorlagen `unscharf`/`zoom`/`facecam-oben`/
+  `facecam-kreis`, `camRect()` aus `js/layout-core.js` nachgebaut, Paritätstest per Node),
+  `subtitles.py` (2–4 Wörter, ASS mit farbigem Wort, SRT, sichere Fläche als Konstanten),
+  `clip_texts.py` (Titel/Hook/Hashtags nach Regeln, optional `--ai`, Glücksspiel nie)),
   `category_check/`, `content_strategist/`
   (Content Strategist Variante A seit #30, ersetzt v2/v3: `genres.py` mit 9 Genres,
   `formats.py` mit Formaten pro Genre, `planner.py` für den Wochenplan mit Zeitbudget und
@@ -262,6 +273,8 @@ Seit #63 („Marker: Clip-Länge wählen“): Auswahl „Clip-Länge“ (`#mk-le
 | #60 | Clip Hunter: Geräusche des Streamers (AudioSet-Klassifikator, `--sounds`), an 8 VODs gemessen (kaum besser als Zufall, Rang hinter dem Chat) |
 | #61 | Doku: Kandidaten-Abdeckung breiter Listen an 7 VODs (Vorprüfung Bild-KI: lohnt sich als zweite Stufe nicht) |
 | #62 | Marker per Tastenkürzel: `marker.html`, OBS-Tastenkürzel „Screenshot von Ausgabe erstellen“ → Twitch-Stream-Marker „SGE“, Guide „Marker setzen“ |
+| #63 | Marker: Clip-Länge wählen (30 s bis 5 min, Beschreibung „SGE <Sekunden>“), Clip Hunter schneidet danach. Am 23.12.2026 vom Nutzer echt getestet: funktioniert |
+| #65, #66 | Dependabot: huggingface-hub-Bereich; PyAV (`av`) nicht mehr vorschlagen (Fallstrick 37) |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
 | #37–#39 | Redesign im iOS-Stil (hell, matt) – am 29.11.2026 auf Wunsch des Nutzers, mit dem Kumpel abgesprochen, vollständig zurückgenommen (#40). Die Website hat wieder das vorherige dunkle Design. Ein neues Redesign nur nach gemeinsamer Entscheidung beider Entwickler. |
 
@@ -273,9 +286,10 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#63 Marker: Clip-Länge wählen** (Branch `feature/marker-cliplaenge`): Auswahl der Clip-Länge auf
-  `marker.html`, Beschreibung „SGE <Sekunden>“, Clip Hunter schneidet danach. Kein neuer
-  Datenbank-Bereich; neuer `localStorage`-Schlüssel `sge-marker-length` (Datenschutz ergänzt).
+- **#67 Fertige Clips** (Branch `feature/fertige-clips`): `make-clips` macht aus VOD und Markierungen
+  Hochformat-Clips mit Untertiteln, Titel, Hook und Hashtags; `marker.html` „Als Datei speichern“.
+  Kein neuer Datenbank-Bereich, kein neuer Speicher-Schlüssel (`sge-marker-log` speichert mehr,
+  Datenschutz ergänzt).
 - Nach #62 (falls noch nicht geschehen): Redirect-URL `…/marker.html` in der
   Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
@@ -453,6 +467,10 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   eigenen Stream ein paar Marker setzen (`/marker` oder „Add Stream Marker“) und
   `analyze --twitch-video …` bzw. `cut-marks` laufen lassen. Ging in der Cloud nicht (keine
   eigene Anmeldung).
+- **Fertige Clips echt testen** (nach dem PR „Fertige Clips“): nach einem eigenen Stream auf
+  `marker.html` „Als Datei speichern“, VOD mit TwitchDownloader in 720p laden, unter Windows nach
+  `agents/docs/clip-hunter.md` → „Fertige Clips“ `make-clips` laufen lassen, Clips auf dem Handy
+  ansehen (Untertitel nicht unter den App-Knöpfen?), eine `.srt` korrigieren und `--rerender`.
 - **Entscheidung Bild-KI** (#61): Raster-Test mit Bild-KI ja oder nein, Modell und Budget
   (Schätzung: Sonnet 5.5 etwa 0,16 $ pro VOD-Stunde, Haiku 5.5 etwa 0,01 $).
 - **Geräusch-Stellen von Hand bewerten** (#60): die Top 8
@@ -479,6 +497,11 @@ Fakten mit „Stand: November 2026“ und offizieller Quelle. Affiliate seit Jun
   mit dem Scope `channel:manage:broadcast`, echter Stream, andere Browser als Chromium (Firefox,
   Safari: `ws://localhost` von einer https-Seite), Abfragen des Browsers zum Zugriff aufs lokale
   Netzwerk, schlafende Hintergrund-Tabs.
+- Fertige Clips (`make-clips`): nur synthetisch getestet (Testbild + Sinuston bzw. Sprachsynthese
+  flite, Whisper `tiny`, Linux, 4 Kerne, ohne GPU). Nicht getestet: echtes VOD, echte Stimme,
+  Whisper `small` und größer, Windows/macOS (Anleitung für Windows ungeprüft), Upload auf
+  TikTok/Shorts/Reels (sichere Fläche sind Erfahrungswerte), KI-Texte mit echtem Ollama,
+  „Als Datei speichern“ mit echtem Twitch (nur nachgebaute API) und in Firefox/Safari.
 - Clip-Länge („SGE <Sekunden>“): nur mit nachgebauter Twitch-API und Clip Hunter mit
   nachgebauten Markern getestet; kein echter Marker mit Beschreibung „SGE 90“ in einem echten VOD
   gelesen und geschnitten. Die Grenze von YouTube Shorts (3 Minuten) ist an der YouTube-Hilfe
@@ -784,6 +807,15 @@ Prüfliste für Website-Änderungen:
     verschluckt ein 5-Minuten-Clip alle Markierungen davor); für den Schnitt gilt die gewählte
     Länge plus `mark_after`, nicht `mark_max_seconds` (90 s). Plattform-Grenzen (Shorts, TikTok)
     nur mit offizieller Quelle nennen und mit Stand versehen.
+44. Fertige Clips (`make-clips`): Nie geratene Stellen als „fertige Clips“ ausgeben – ohne
+    Markierung kein Clip. Untertitel/Hook-Ränder stehen nur in `subtitles.py`/`vertical.py`
+    (Erfahrungswerte, keine offizielle Pixelangabe). Pfade nie in den FFmpeg-Filtergraph schreiben
+    (Windows: `C:` und `\` zerlegen ihn) – gerendert wird in einem Arbeitsordner mit `sub.ass` und
+    `fonts/`. `geq` pro Bild ist langsam (Kreis: 44 s statt 12 s): Masken einmal als Bild
+    berechnen. faster-whisper kennt `hotwords` erst ab 1.0.2, darum per Signatur prüfen. Die
+    Marker-Datei von `marker.html` und `load_marks_file()` gehören zusammen (Test per Node);
+    Glücksspiel-Begriffe werden auch aus KI-Texten gefiltert. `.ass`/`.srt`/`.txt` enthalten
+    gesprochene Sätze: nie committen.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
@@ -806,7 +838,9 @@ Prüfwerkzeugen umsetzen.**
   - „Streamer mit gleichem Spiel / ähnlicher Zeit finden“.
   - Quest „Profil anlegen“.
   - Keine Geld- oder Sachgeschenke.
-- **Clip-Stile und Feinschnitt** (nach dem echten Clip-Hunter-Test):
+- ✅ (PR „Fertige Clips“, 23.12.2026: vier Vorlagen, Facecam aus dem Layout-Baukasten,
+  `.srt` zum Weiterbearbeiten; offen: Start/Ende pro Clip nur über `--at …/Länge`)
+  **Clip-Stile und Feinschnitt** (nach dem echten Clip-Hunter-Test):
   - 3–4 Hochformat-Vorlagen: Facecam oben/Gameplay unten, unscharfer Hintergrund, Zoom,
     Facecam-Kreis.
   - Facecam-Position automatisch aus dem Layout-Baukasten übernehmen.
@@ -831,7 +865,7 @@ Prüfwerkzeugen umsetzen.**
   Rang hinter dem Chat) **Test A: Geräusche des Streamers** (Lachen, Schreien, Jubeln per
   AudioSet-Klassifikator statt Whisper).
 
-- **Kleine Hilfe auf der Website: „Marker setzen“** (Guide-Abschnitt; nur notiert am
+- ✅ (#62, erweitert im PR „Fertige Clips“) **Kleine Hilfe auf der Website: „Marker setzen“** (Guide-Abschnitt; nur notiert am
   10.12.2026, nicht bauen ohne Auftrag): kurz erklären, wie man während des Streams einen
   Stream-Marker setzt (Stream Manager „Add Stream Marker“, `/marker`), warum das dem Clip Hunter
   am meisten hilft, und „Taste drücken, wenn was passiert“. Quelle: offizielle Twitch-Hilfe.
@@ -841,7 +875,8 @@ Prüfwerkzeugen umsetzen.**
 - Trend Scout auf Basis der Kategorie-Messungen (welche Kategorien wachsen?).
 - Import von Twitch-Analytics-Exporten für den Growth Analyst. Braucht eine echte
   Beispieldatei, weil das Format nicht verifiziert ist.
-- **TikTok-Untertitel für Clip-Exporte** (vom Nutzer beschlossen; umsetzen erst nach dem
+- ✅ (PR „Fertige Clips“, 23.12.2026: `make-clips`, nur synthetisch getestet)
+  **TikTok-Untertitel für Clip-Exporte** (vom Nutzer beschlossen; umsetzen erst nach dem
   echten Test des Clip Hunters):
   - Wort-für-Wort-Untertitel per Whisper, lokal und mit Zeitstempel pro Wort.
   - Beim Hochformat-Export mit FFmpeg eingebrannt: große fette Schrift (z. B. Anton aus

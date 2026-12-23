@@ -94,12 +94,14 @@ CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
 
 class TwitchFake:
     def __init__(self, context, login="anna_tv", user_id="4711", scopes=(SCOPE,), validate_status=200,
-                 live=True, marker_status=200, position=3723):
+                 live=True, marker_status=200, position=3723, game="VALORANT",
+                 started_at="2026-12-23T17:00:00Z"):
         self.login, self.user_id, self.scopes = login, user_id, list(scopes)
         self.validate_status = validate_status
         self.live = live
         self.marker_status = marker_status
         self.position = position
+        self.game, self.started_at = game, started_at
         self.authorize: list[str] = []
         self.validated: list[str] = []
         self.revoked: list[str] = []
@@ -148,7 +150,8 @@ class TwitchFake:
                                                   "description": "SGE", "position_seconds": self.position}]})
         elif "/helix/streams" in request.url:
             self.streams.append(request.url)
-            data = [{"id": "1", "user_id": self.user_id, "type": "live"}] if self.live else []
+            data = [{"id": "1", "user_id": self.user_id, "type": "live", "game_name": self.game,
+                     "started_at": self.started_at}] if self.live else []
             self._json(route, 200, {"data": data})
         else:
             route.fulfill(status=404, body="")
@@ -663,9 +666,13 @@ def test_guide_marker_section(context, base_url, language):
     text = guide.text_content()
     expected = {
         "de": ["Marker setzen", "Add Stream Marker", "/marker", "Screenshot von Ausgabe erstellen",
-               "Stream Deck", "VODs", "Clip-Länge wählen", "„SGE 90“", "bis zu 3 Minuten"],
+               "Stream Deck", "VODs", "Clip-Länge wählen", "„SGE 90“", "bis zu 3 Minuten",
+               "Und danach: fertige Clips", "„Als Datei speichern“", "TwitchDownloader",
+               "Kommandozeile", "eigenem Server"],
         "en": ["Setting stream markers", "Add Stream Marker", "/marker", "Screenshot Output",
-               "Stream Deck", "VODs", "Choosing the clip length", "“SGE 90”", "up to 3 minutes"],
+               "Stream Deck", "VODs", "Choosing the clip length", "“SGE 90”", "up to 3 minutes",
+               "And then: finished clips", "“Save as file”", "TwitchDownloader", "command line",
+               "our own server"],
     }[language]
     for part in expected:
         assert part in text, part
@@ -812,5 +819,123 @@ def test_axe_length_choice(make_context, base_url, language):
     page.locator(".mk-segment", has_text="5 min").click()
     page.click("#mk-set")
     feedback(page, "set")
+    blocking, _ = audit(page, "marker.html")
+    assert blocking == [], "\n".join(blocking)
+
+
+# ---------- Als Datei speichern (für make-clips --marks-file) ----------
+
+def set_marker_by_button(page, twitch):
+    page.click("#mk-set")
+    feedback(page, "set")
+    return len(twitch.markers)
+
+
+def download_export(page) -> tuple[str, dict]:
+    with page.expect_download() as info:
+        page.click("#mk-export-btn")
+    download = info.value
+    text = Path(download.path()).read_text(encoding="utf-8")
+    return download.suggested_filename, text
+
+
+def test_export_hidden_without_markers(context, base_url):
+    page, errors = open_marker(context, base_url)
+    page.wait_for_function("() => document.querySelector('#mk-log .mk-log-empty')")
+    assert page.locator("#mk-export").is_hidden()
+    assert errors == []
+
+
+def test_export_file_has_markers_and_no_token(context, base_url):
+    twitch = TwitchFake(context, position=192)
+    seed_token(context)
+    # Ein früherer Marker von heute (ohne Stream-Angaben) und einer ohne Stelle
+    context.add_init_script(
+        "if (!sessionStorage.getItem('__mkLog')) { const now = Date.now();"
+        " localStorage.setItem('sge-marker-log', JSON.stringify(["
+        "  {at: now - 60000, position: 75, source: 'obs', length: 90},"
+        "  {at: now - 50000, position: null, source: 'button', length: 60}]));"
+        " sessionStorage.setItem('__mkLog', '1'); }")
+    page, errors = open_marker(context, base_url)
+    wait_status(page, twitch=True, live=True)
+    assert page.locator("#mk-export").is_visible()
+    assert set_marker_by_button(page, twitch) == 1
+    name, text = download_export(page)
+    assert re.fullmatch(r"sge-marker-\d{4}-\d{2}-\d{2}\.json", name)
+    assert TOKEN not in text and "token" not in text.lower() and "password" not in text.lower()
+    data = json.loads(text)
+    assert data["format"] == "sge-marker-datei" and data["version"] == 1
+    assert data["channel"] == "anna_tv"
+    assert [s["started_at"] for s in data["streams"]] == ["2026-12-23T17:00:00Z", None]
+    live, earlier = data["streams"]
+    assert live["game"] == "VALORANT"
+    assert [(m["position_seconds"], m["clip_seconds"], m["source"]) for m in live["markers"]] == [
+        (192, 60, "button")]
+    assert [(m["position_seconds"], m["clip_seconds"]) for m in earlier["markers"]] == [(75, 90)]
+    assert re.fullmatch(r"\d{2}:\d{2}:\d{2}", live["markers"][0]["time_local"])
+    assert page.locator("#mk-export-status").text_content() == "Datei gespeichert."
+    assert errors == []
+
+
+def test_export_game_name_from_twitch_is_text(context, base_url):
+    twitch = TwitchFake(context, game=XSS, started_at="kein Datum")
+    seed_token(context)
+    page, errors = open_marker(context, base_url)
+    wait_status(page, twitch=True, live=True)
+    set_marker_by_button(page, twitch)
+    _, text = download_export(page)
+    stream = json.loads(text)["streams"][0]
+    assert stream["started_at"] is None and stream["game"] == XSS[:80]
+    assert page.evaluate("window.__xss") is None and errors == []
+
+
+def test_export_in_english(context, base_url):
+    twitch = TwitchFake(context)
+    seed_token(context)
+    page, errors = open_marker(context, base_url, language="en")
+    wait_status(page, twitch=True, live=True)
+    set_marker_by_button(page, twitch)
+    box = page.locator("#mk-export")
+    assert page.locator("#mk-export-btn").text_content().strip() == "Save as file"
+    download_export(page)
+    assert page.locator("#mk-export-status").text_content() == "File saved."
+    text = box.inner_text()
+    assert "turns every marker into a finished clip" in text and "no access key" in text
+    for german in ["Datei", "Für den", "Zugangsschlüssel", "gespeichert"]:
+        assert german not in text, german
+    page.select_option("[data-sge-language]", "de")
+    assert page.locator("#mk-export-status").text_content() == "Datei gespeichert."
+    assert errors == []
+
+
+@pytest.mark.parametrize("width", [390, 360])
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_export_fits_on_phone(make_context, base_url, width, language):
+    context = make_context(viewport={"width": width, "height": 844}, is_mobile=True, has_touch=True)
+    twitch = TwitchFake(context)
+    seed_token(context)
+    page, errors = open_marker(context, base_url, language=language)
+    wait_status(page, twitch=True, live=True)
+    set_marker_by_button(page, twitch)
+    button = page.locator("#mk-export-btn")
+    button.scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    box = button.bounding_box()
+    assert box and box["x"] >= 0 and box["x"] + box["width"] <= width
+    widths = page.evaluate("({ s: document.documentElement.scrollWidth,"
+                           " c: document.documentElement.clientWidth })")
+    assert widths["s"] <= widths["c"], widths
+    assert errors == []
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_axe_export(make_context, base_url, language):
+    context = make_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+    twitch = TwitchFake(context)
+    seed_token(context)
+    page, _ = open_marker(context, base_url, language=language)
+    wait_status(page, twitch=True, live=True)
+    set_marker_by_button(page, twitch)
+    download_export(page)
     blocking, _ = audit(page, "marker.html")
     assert blocking == [], "\n".join(blocking)

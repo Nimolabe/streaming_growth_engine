@@ -137,6 +137,10 @@ const EN = {
   "Per Tastenkürzel": "via hotkey",
   "Per Knopf": "via button",
   "Noch keine Marker heute.": "No markers today yet.",
+  "Als Datei speichern": "Save as file",
+  "Für den Clip Hunter auf deinem Rechner: Mit „make-clips --marks-file“ wird aus jedem Marker ein fertiger Clip. Die Datei enthält nur Stellen, Clip-Längen, Uhrzeiten, Spiel und Kanalnamen – keinen Zugangsschlüssel.":
+    "For the Clip Hunter on your computer: “make-clips --marks-file” turns every marker into a finished clip. The file only contains positions, clip lengths, times, game and channel name – no access key.",
+  "Datei gespeichert.": "File saved.",
 };
 const i18n = window.SGE_I18N;
 i18n?.add?.(EN);
@@ -223,6 +227,7 @@ const state = {
   feedback: null, // { kind: ok|info|error, code, params, position }
   log: readLog(),
   length: storedLength(), // gewählte Clip-Länge in Sekunden (gilt für jeden folgenden Marker)
+  stream: null, // { startedAt, game } des laufenden Streams laut Get Streams
 };
 let obsClient = null;
 let reconnectTimer = null;
@@ -346,7 +351,11 @@ async function checkLive() {
   let body = null;
   try { body = await response.json(); } catch { body = null; }
   const data = body && Array.isArray(body.data) ? body.data : null;
-  state.live = data ? data.some((s) => s && s.type === "live") : null;
+  const live = data ? data.find((s) => s && s.type === "live") : null;
+  state.live = data ? Boolean(live) : null;
+  if (data) {
+    state.stream = live ? { startedAt: core.cleanStreamStart(live.started_at), game: core.cleanGame(live.game_name) } : null;
+  }
   render();
 }
 
@@ -436,7 +445,9 @@ async function sendMarker(source, now, length) {
   const item = body && Array.isArray(body.data) ? body.data[0] : null;
   const position = item && Number.isInteger(item.position_seconds) && item.position_seconds >= 0
     ? item.position_seconds : null;
-  const log = core.todayLog([{ at: now, position, source, length }, ...readLog()], Date.now());
+  const stream = state.stream ? state.stream.startedAt : null;
+  const game = state.stream ? state.stream.game : null;
+  const log = core.todayLog([{ at: now, position, source, length, stream, game }, ...readLog()], Date.now());
   writeJson(localStorage, KEY_LOG, log);
   state.log = log;
   state.live = true;
@@ -663,6 +674,8 @@ function renderMarker() {
     feedback.className = `mk-feedback is-${f.kind}`;
     feedback.dataset.code = f.code;
   }
+  const exportBox = document.getElementById("mk-export");
+  if (exportBox) exportBox.hidden = !state.log.some((entry) => entry.position !== null);
   list.replaceChildren();
   if (!state.log.length) {
     list.appendChild(el("li", "mk-log-empty", t("Noch keine Marker heute.")));
@@ -676,6 +689,26 @@ function renderMarker() {
     li.appendChild(el("span", "mk-log-source", t(entry.source === "obs" ? "Per Tastenkürzel" : "Per Knopf")));
     list.appendChild(li);
   });
+}
+
+// ---------- Als Datei speichern (für make-clips --marks-file) ----------
+function exportMarkers() {
+  const now = Date.now();
+  const data = core.exportData(readLog(), state.twitch ? state.twitch.login : null, now);
+  const blob = new Blob([JSON.stringify(data, null, 1) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = core.exportFileName(now);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const status = document.getElementById("mk-export-status");
+  if (status) {
+    status.dataset.msg = "Datei gespeichert.";
+    status.textContent = t("Datei gespeichert.");
+  }
 }
 
 function renderLength() {
@@ -692,7 +725,7 @@ function onLengthChange(event) {
 }
 
 function renderFieldErrors() {
-  document.querySelectorAll(".mk-field-error").forEach((node) => {
+  document.querySelectorAll(".mk-field-error, #mk-export-status").forEach((node) => {
     if (node.dataset.msg) node.textContent = t(node.dataset.msg);
   });
 }
@@ -720,6 +753,7 @@ async function init() {
   document.getElementById("mk-obs-disconnect").addEventListener("click", disconnectObs);
   document.getElementById("mk-set").addEventListener("click", () => setMarker("button"));
   document.getElementById("mk-length").addEventListener("change", onLengthChange);
+  document.getElementById("mk-export-btn").addEventListener("click", exportMarkers);
   document.addEventListener("sge:language", render);
   window.addEventListener("storage", (event) => {
     if (event.key === KEY_LOG) { state.log = readLog(); render(); }

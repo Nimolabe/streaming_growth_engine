@@ -118,7 +118,9 @@ python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.j
 python -m streaming_agents.clip_hunter analyze --video vod.m4a --chat vod_chat.json --sounds
 # Alle markierten Stellen direkt als Clips schneiden (auch Hochformat)
 python -m streaming_agents.clip_hunter cut-marks --video vod.mp4 --chat vod_chat.json \
-    --twitch-video 2345678901 --out-dir clips --vertical
+    --twitch-video 2345678901 --out-dir clips --vertical# Fertige Clips: Hochformat mit Untertiteln, Titel, Hook und Hashtags (Datei von marker.html)
+python -m streaming_agents.clip_hunter make-clips --video vod.mp4 \
+    --marks-file sge-marker-2026-12-23.json --out-dir clips --hook-overlay
 ```
 
 An 100 echten Twitch-Streams gemessen enthalten etwa **zwei von drei** vorgeschlagenen

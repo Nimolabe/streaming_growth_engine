@@ -92,6 +92,24 @@ export function localDay(ms) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Format der Datei von „Als Datei speichern“ (gelesen von make-clips --marks-file). */
+export const EXPORT_FORMAT = "sge-marker-datei";
+export const EXPORT_VERSION = 1;
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
+const CONTROL_RE = new RegExp("[\\u0000-\\u001f\\u007f\\u2028\\u2029]", "g");
+
+/** Streamstart aus Get Streams („started_at“, ISO 8601) – sonst null. */
+export function cleanStreamStart(value) {
+  const text = String(value ?? "").trim();
+  return ISO_RE.test(text) && !Number.isNaN(Date.parse(text)) ? text : null;
+}
+
+/** Spiel/Kategorie aus Get Streams („game_name“): ohne Steuerzeichen, höchstens 80 Zeichen. */
+export function cleanGame(value) {
+  const text = String(value ?? "").replace(CONTROL_RE, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  return text || null;
+}
+
 /** Nur gültige Einträge von heute (Ortszeit), neueste zuerst, höchstens 100. */
 export function todayLog(entries, now) {
   const day = localDay(now);
@@ -104,6 +122,9 @@ export function todayLog(entries, now) {
       source: e.source === "obs" ? "obs" : "button",
       // ältere Einträge (vor der Clip-Länge) haben keine Länge
       length: CLIP_LENGTHS.includes(e.length) ? e.length : null,
+      // Stream, in dem der Marker gesetzt wurde (Start laut Get Streams) und sein Spiel
+      stream: cleanStreamStart(e.stream),
+      game: cleanGame(e.game),
     }))
     .sort((a, b) => b.at - a.at)
     .slice(0, 100);
@@ -161,4 +182,48 @@ export function parseRedirect(hash, search) {
   if (h.has("access_token")) return { token: h.get("access_token") || "", state: h.get("state") || "" };
   if (q.has("error") && q.has("state")) return { error: q.get("error") || "error", state: q.get("state") || "" };
   return null;
+}
+
+function localTime(ms) {
+  const d = new Date(ms);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+/**
+ * Inhalt der Datei für den Clip Hunter: nur Marker mit Stelle, nach Stream gruppiert.
+ * Enthält nie ein Token – nur Kanalname, Datum, Streamstart, Spiel, Stelle, Clip-Länge, Uhrzeit.
+ */
+export function exportData(entries, login, now) {
+  const groups = new Map();
+  todayLog(entries, now).filter((e) => e.position !== null).forEach((e) => {
+    const key = e.stream || "";
+    if (!groups.has(key)) groups.set(key, { started_at: e.stream, game: e.game, markers: [] });
+    const group = groups.get(key);
+    if (!group.game && e.game) group.game = e.game;
+    group.markers.push({
+      position_seconds: e.position,
+      clip_seconds: e.length,
+      set_at: new Date(e.at).toISOString(),
+      time_local: localTime(e.at),
+      source: e.source,
+    });
+  });
+  const streams = [...groups.values()]
+    .map((g) => ({ ...g, markers: g.markers.sort((a, b) => a.position_seconds - b.position_seconds) }))
+    .sort((a, b) => (a.started_at === null) - (b.started_at === null)
+      || String(a.started_at).localeCompare(String(b.started_at)));
+  const name = String(login ?? "").toLowerCase();
+  return {
+    format: EXPORT_FORMAT,
+    version: EXPORT_VERSION,
+    exported_at: new Date(now).toISOString(),
+    date: localDay(now),
+    channel: /^[a-z0-9_]{1,25}$/.test(name) ? name : null,
+    streams,
+  };
+}
+
+/** Dateiname, z. B. „sge-marker-2026-12-23.json“. */
+export function exportFileName(now) {
+  return `sge-marker-${localDay(now)}.json`;
 }
