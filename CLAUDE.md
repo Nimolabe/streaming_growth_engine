@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 23.12.2026 (nach dem Merge von #63, #65, #66; PR „Fertige Clips“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 23.12.2026 (nach dem Merge von #63, #65, #66; PR #67 „Fertige Clips“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -286,7 +286,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Fertige Clips** (Branch `feature/fertige-clips`): `make-clips` macht aus VOD und Markierungen
+- **#67 Fertige Clips** (Branch `feature/fertige-clips`): `make-clips` macht aus VOD und Markierungen
   Hochformat-Clips mit Untertiteln, Titel, Hook und Hashtags; `marker.html` „Als Datei speichern“.
   Kein neuer Datenbank-Bereich, kein neuer Speicher-Schlüssel (`sge-marker-log` speichert mehr,
   Datenschutz ergänzt).
