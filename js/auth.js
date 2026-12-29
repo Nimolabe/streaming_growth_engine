@@ -126,7 +126,10 @@ async function initFirebase() {
       document.dispatchEvent(new CustomEvent("sge:auth", { detail: window.sgeAuth }));
     });
   } catch (err) {
-    console.error("Firebase konnte nicht geladen werden:", err);
+    // Blockiert (Werbeblocker, Firmen-Netz) oder offline: kein Absturz, Seiten melden es freundlich.
+    console.warn("Firebase konnte nicht geladen werden:", err);
+    window.sgeAuthError = err;
+    document.dispatchEvent(new CustomEvent("sge:auth-error", { detail: { error: err } }));
   }
 }
 

@@ -102,6 +102,17 @@ def cases() -> list[dict]:
                            current_rank="Gold", streams_per_week=3, week_number=2))
     add("rang-reise-en", base(("Rocket League",), rank_goal="Champion", current_rank="Diamond",
                               language="en", mood="ambitious"))
+    # Serien-Zähler pro Spiel (Kleinkram Dezember 2026: vorher zweimal „Tag 1“)
+    add("serie-pro-spiel", base(("Valorant",), cs.W_ALL, streams_per_week=5, hours_per_week=30))
+    add("serie-pro-spiel-rang-en", base(("League of Legends", "Minecraft"), cs.W_ALL,
+                                        streams_per_week=7, hours_per_week=40, language="en",
+                                        rank_goal="Platinum", week_number=2))
+    # Stimmung passt nicht zum Format (Kleinkram Dezember 2026)
+    add("stimmung-unpassend-funny", base(("Valorant",), cs.W_ALL, mood="funny",
+                                         streams_per_week=5, hours_per_week=30))
+    add("stimmung-unpassend-ambitious-en", base(("Balatro", "League of Legends"), cs.W_ALL,
+                                                mood="ambitious", streams_per_week=6,
+                                                hours_per_week=30, language="en"))
     add("befehle", base(("Fortnite",), commands=["!discord", "!insta", "!discord"]))
     add("befehle-lange-namen", base(("Warhammer 40,000: Darktide – Ultimate Edition Deluxe",),
                                     commands=["!discord", "!youtube_kanal", "!merch"],

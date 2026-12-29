@@ -94,7 +94,9 @@
     // Startseite: Abschluss-Bereich für angemeldete Nutzer (index.html, js/cta-home.js)
     "Willkommen in":"Welcome to", "Dein Account ist bereit. Vervollständige dein Profil, damit andere Streamer dich finden.":"Your account is ready. Complete your profile so other streamers can find you.", "Zu meinem Profil →":"Go to my profile →",
     // Streamer der Woche als Event (index.html Hero, community.html Banner)
-    "Neu: Werde Streamer der Woche":"New: become Streamer of the Week", "Streamer der Woche – mach mit":"Streamer of the Week – join in", "Jede Woche stellen wir einen Streamer aus der Community auf der Startseite vor. So kommst du dafür infrage.":"Every week we feature one streamer from the community on the home page. Here is how you can be chosen."
+    "Neu: Werde Streamer der Woche":"New: become Streamer of the Week", "Streamer der Woche – mach mit":"Streamer of the Week – join in", "Jede Woche stellen wir einen Streamer aus der Community auf der Startseite vor. So kommst du dafür infrage.":"Every week we feature one streamer from the community on the home page. Here is how you can be chosen.",
+    // Community: Datenbank nicht erreichbar (Kleinkram Dezember 2026)
+    "Die Community ist gerade nicht erreichbar. Prüfe deine Verbindung oder einen Werbeblocker und versuche es noch einmal.":"The community can't be reached right now. Check your connection or ad blocker and try again.", "Erneut versuchen":"Try again"
   }));
   // Remember original text nodes so switching back is lossless.
   const originals = new WeakMap();
@@ -185,10 +187,20 @@
     translateRoot();
   }
   document.addEventListener("DOMContentLoaded", init);
+  // Die Seiten laden i18n.js am Ende von <body>: Der Inhalt darüber ist schon da. Gleich übersetzen,
+  // nicht erst bei DOMContentLoaded (das wartet auf Modul-Skripte) – sonst zeichnet der Browser
+  // erst Deutsch und springt dann auf Englisch (Layout-Verschiebung, Lighthouse „CLS“).
+  if (document.body) translateRoot();
+  // Startseite: Der Einstieg wartet auf die richtige Sprache (index.html, „intro-ready“).
+  window.__sgeI18nDone = true;
+  if (window.__sgeIntroCheck) window.__sgeIntroCheck();
   // Seiten können eigene Übersetzungen anmelden (z. B. setups-i18n.js), statt alles hier zu sammeln.
   function add(entries) {
     Object.entries(entries || {}).forEach(([de, en]) => english.set(de, en));
     if (document.body) translateRoot();
+  // Startseite: Der Einstieg wartet auf die richtige Sprache (index.html, „intro-ready“).
+  window.__sgeI18nDone = true;
+  if (window.__sgeIntroCheck) window.__sgeIntroCheck();
   }
   window.SGE_I18N = { t: key => language === "en" ? (english.get(key) || key) : key, add, setLanguage, getLanguage: () => language, getCountry: () => country, setCountry, refresh: translateRoot };
 })();

@@ -472,27 +472,25 @@ def build_plan(request: StrategyRequest,
             timing_reason=_timing_reason(game, slot, stream, request, game_snaps[game]),
         ))
 
-    # Titel: Zähler laufen über die Wochen weiter (Woche 2 beginnt dort, wo Woche 1 aufhörte),
-    # und dasselbe Format bekommt in einer Woche nie zweimal denselben Haupttitel.
+    # Titel: Der Serien-Zähler („Tag {n}“, „Road to Platin | Tag {k}“) ist der wievielte Stream
+    # dieses SPIELS – zwei Formate desselben Spiels hießen sonst beide „Tag 1“. Er läuft über die
+    # Wochen weiter (Woche 2 beginnt dort, wo Woche 1 aufhörte), und dasselbe Format bekommt in
+    # einer Woche nie zweimal denselben Haupttitel.
     totals: dict[str, int] = defaultdict(int)
     for entry in streams:
-        totals[entry.format_id] += 1
-    ranked_total = sum(1 for entry in streams if _rank_stream(entry, genres, request))
+        totals[entry.game] += 1
     seen: dict[str, int] = defaultdict(int)
     used_main: dict[str, set[str]] = defaultdict(set)
-    ranked_seen = 0
     for index, entry in enumerate(streams):
-        seen[entry.format_id] += 1
-        counter = (request.week_number - 1) * totals[entry.format_id] + seen[entry.format_id]
-        if _rank_stream(entry, genres, request):
-            ranked_seen += 1
+        seen[entry.game] += 1
+        counter = (request.week_number - 1) * totals[entry.game] + seen[entry.game]
         # Ansätze wechseln sich über die Woche ab; dasselbe Format nie mit gleichem Haupttitel.
         for shift in range(3):
             options = build_titles(
                 entry.format_id, genres[entry.game], entry.game, lang, counter=counter,
                 start_minute=week_minute(entry.stream), mood=request.mood,
                 rank_goal=request.rank_goal, current_rank=request.current_rank,
-                rank_counter=(request.week_number - 1) * ranked_total + max(ranked_seen, 1),
+                rank_counter=counter,
                 first_time=request.first_time, rotation=index + shift,
                 commands=request.commands)
             if options[0].text not in used_main[entry.format_id]:

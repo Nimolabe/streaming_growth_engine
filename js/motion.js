@@ -91,22 +91,20 @@
     lenis.scrollTo(target, { offset: -70, duration: 1.4 });
   });
 
-  intro();
+  // Seite mit Sprungmarke geöffnet (z. B. index.html#streamer-der-woche): motion.js kommt erst
+  // nach dem Laden, und Lenis würde das weiche Scrollen des Browsers dorthin abbrechen.
+  if (lenis && location.hash.length > 1) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) lenis.scrollTo(target, { offset: -70, duration: 1.4 });
+  }
   liveStream();
   scenes();
-  window.addEventListener("load", () => ScrollTrigger.refresh());
+  // motion.js kommt erst nach dem Laden der Seite (index.html) – dann gleich neu messen.
+  if (document.readyState === "complete") requestAnimationFrame(() => ScrollTrigger.refresh());
+  else window.addEventListener("load", () => ScrollTrigger.refresh());
 
-  // ---------- Einstieg ----------
-  function intro() {
-    const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-    tl.fromTo(nav, { autoAlpha: 0, y: -20 }, { autoAlpha: 1, y: 0, duration: .8, clearProps: "transform" }, .2)
-      .fromTo(".hero h1 .line > span", { autoAlpha: 1, yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: .12 }, .15)
-      .fromTo(".hero [data-hero]", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: .9, stagger: .08 }, .45)
-      .fromTo(".stream", { autoAlpha: 0, y: 60, rotateY: -22, rotateX: 10 },
-        { autoAlpha: 1, y: 0, rotateY: -9, rotateX: 3, duration: 1.6, ease: "expo.out" }, .35)
-      .from(".stream-hud > *", { autoAlpha: 0, y: -10, duration: .5, stagger: .1 }, 1.1)
-      .from(".page-home .scroll-cue", { autoAlpha: 0, duration: .8 }, 1.4);
-  }
+  // Der Einstieg (Navigation, Überschrift, Hero-Text, Stream-Fenster) ist eine CSS-Animation in
+  // css/style.css – er wartet nicht auf dieses Skript, das erst nach dem Laden der Seite kommt.
 
   // ---------- Live-Effekte im Stream-Fenster ----------
   function liveStream() {
@@ -141,7 +139,12 @@
     // Hero: Stream-Fenster richtet sich beim Wegscrollen auf, Text gleitet nach oben
     const heroST = { trigger: ".hero", start: "top top", end: "bottom top", scrub: true };
     gsap.to(".hero-content", { yPercent: -18, autoAlpha: .2, ease: "none", scrollTrigger: heroST });
-    gsap.to(".stream", { rotateY: 0, rotateX: 0, scale: 1.06, yPercent: -6, ease: "none", scrollTrigger: heroST });
+    // Startwerte fest: Beim Laden kann die CSS-Einstiegsanimation noch laufen (sonst läse GSAP
+    // eine Zwischenlage). Desktop mit Perspektive wie in css/style.css, am Handy ohne.
+    const flat = window.matchMedia("(max-width: 960px)").matches;
+    gsap.fromTo(".stream",
+      { rotateY: -9, rotateX: 3, scale: 1, yPercent: 0, y: 0, transformPerspective: flat ? 0 : 1400 },
+      { rotateY: 0, rotateX: 0, scale: 1.06, yPercent: -6, ease: "none", immediateRender: false, scrollTrigger: heroST });
     gsap.to(".hero-glow", { opacity: .3, ease: "none", scrollTrigger: heroST });
     gsap.to(".page-home .scroll-cue", { autoAlpha: 0, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "15% top", scrub: true } });
 
