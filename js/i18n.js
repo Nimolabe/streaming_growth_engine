@@ -187,10 +187,20 @@
     translateRoot();
   }
   document.addEventListener("DOMContentLoaded", init);
+  // Die Seiten laden i18n.js am Ende von <body>: Der Inhalt darüber ist schon da. Gleich übersetzen,
+  // nicht erst bei DOMContentLoaded (das wartet auf Modul-Skripte) – sonst zeichnet der Browser
+  // erst Deutsch und springt dann auf Englisch (Layout-Verschiebung, Lighthouse „CLS“).
+  if (document.body) translateRoot();
+  // Startseite: Der Einstieg wartet auf die richtige Sprache (index.html, „intro-ready“).
+  window.__sgeI18nDone = true;
+  if (window.__sgeIntroCheck) window.__sgeIntroCheck();
   // Seiten können eigene Übersetzungen anmelden (z. B. setups-i18n.js), statt alles hier zu sammeln.
   function add(entries) {
     Object.entries(entries || {}).forEach(([de, en]) => english.set(de, en));
     if (document.body) translateRoot();
+  // Startseite: Der Einstieg wartet auf die richtige Sprache (index.html, „intro-ready“).
+  window.__sgeI18nDone = true;
+  if (window.__sgeIntroCheck) window.__sgeIntroCheck();
   }
   window.SGE_I18N = { t: key => language === "en" ? (english.get(key) || key) : key, add, setLanguage, getLanguage: () => language, getCountry: () => country, setCountry, refresh: translateRoot };
 })();

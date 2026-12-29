@@ -482,12 +482,47 @@ html.lenis, html.lenis body { height: auto; scroll-behavior: auto; }
 .page-home .cta > :not(.cta-level) { position: relative; z-index: 1; }
 .page-home .cta h2 { font-size: clamp(2.2rem, 6vw, 4.4rem); letter-spacing: -.02em; }
 
-/* Startzustände für die Animationen (nur mit JavaScript und erlaubter Bewegung) */
-.motion .page-home .nav, .motion .hero [data-hero], .motion .hero h1 .line > span, .motion .stream { visibility: hidden; }
+/* Einstieg der Startseite als CSS-Animation (nur mit JavaScript und erlaubter Bewegung, Klasse
+   „motion“ aus dem Kopf von index.html). Vorher lief er in GSAP und Navigation, Hero-Text und
+   Stream-Fenster blieben unsichtbar, bis gsap.min.js geladen war (Lighthouse „LCP“). Jetzt startet
+   er mit dem ersten Bild; GSAP lädt erst nach dem Laden der Seite und macht nur die Effekte beim
+   Scrollen. Gleiche Bewegung, Kurven und Zeiten wie vorher (power4.out, expo.out).
+   Nur Keyframe-Animationen mit „backwards“ (danach gelten wieder die normalen Werte und GSAP) –
+   keine CSS-Transition auf transform an GSAP-Elementen (Fallstrick 3). */
+@keyframes intro-nav { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes intro-line { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@keyframes intro-rise { from { opacity: .01; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes intro-drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes intro-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-stream {
+  from { opacity: .01; transform: perspective(1400px) translateY(60px) rotateY(-22deg) rotateX(10deg); }
+  to { opacity: 1; transform: perspective(1400px) translateY(0) rotateY(-9deg) rotateX(3deg); }
+}
+@keyframes intro-stream-flat {
+  from { opacity: .01; transform: translateY(60px) rotateY(-22deg) rotateX(10deg); }
+  to { opacity: 1; transform: translateY(0) rotateY(-9deg) rotateX(3deg); }
+}
+.motion:not(.intro-ready) .page-home .nav, .motion:not(.intro-ready) .hero-content,
+.motion:not(.intro-ready) .stream, .motion:not(.intro-ready) .page-home .scroll-cue { visibility: hidden; }
+.motion.intro-ready .page-home .nav { animation: intro-nav .8s cubic-bezier(.165, .84, .44, 1) .2s backwards; }
+.motion.intro-ready .hero h1 .line > span { animation: intro-line 1.1s cubic-bezier(.165, .84, .44, 1) .15s backwards; }
+.motion.intro-ready .hero h1 .line:nth-child(2) > span { animation-delay: .27s; }
+.motion.intro-ready .hero [data-hero] { animation: intro-rise .9s cubic-bezier(.165, .84, .44, 1) .45s backwards; }
+.motion.intro-ready .hero .lead[data-hero] { animation-delay: .53s; }
+.motion.intro-ready .hero .hero-actions[data-hero] { animation-delay: .61s; }
+.motion.intro-ready .hero .sotw-hero-link[data-hero] { animation-delay: .69s; }
+.motion.intro-ready .hero .stats[data-hero] { animation-delay: .77s; }
+.motion.intro-ready .stream { animation: intro-stream 1.6s cubic-bezier(.19, 1, .22, 1) .35s backwards; }
+.motion.intro-ready .stream-hud > * { animation: intro-drop .5s cubic-bezier(.165, .84, .44, 1) 1.1s backwards; }
+.motion.intro-ready .stream-hud > :nth-child(2) { animation-delay: 1.2s; }
+.motion.intro-ready .page-home .scroll-cue { animation: intro-fade .8s cubic-bezier(.165, .84, .44, 1) 1.4s backwards; }
+.motion .stream-follow { visibility: hidden; } /* blendet motion.js per GSAP ein */
 
 @media (max-width: 960px) {
   .page-home .hero { grid-template-columns: 1fr; padding-top: 6.5rem; }
   .stream { transform: none; }
+  .motion .stream { transform: rotateY(-9deg) rotateX(3deg); }
+  .motion.intro-ready .stream { animation-name: intro-stream-flat; }
   .quest-pin { grid-template-columns: 1fr; gap: 1.5rem; }
   .quest-head { position: static; padding: 0; }
   .quest-head .section-title { margin-bottom: 1rem; }

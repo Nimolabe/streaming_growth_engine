@@ -6,15 +6,29 @@
   <title>Streaming Growth Engine</title>
   <meta name="description" content="Dein Start als Streamer: Tipps, Tools und Community für neue Streamer.">
   <meta name="theme-color" content="#0b0a12">
+  <!-- Nur die Schrift der Hero-Überschrift vorab laden: Sonst springt der Text darunter, wenn sie
+       ankommt (Lighthouse „CLS“). Alle anderen Schriften kommen normal über css/fonts.css. -->
+  <link rel="preload" href="fonts/space-grotesk/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <script>
-    // Animationen nur vorbereiten, wenn JavaScript läuft und Bewegung erlaubt ist.
-    // Falls die Skripte nicht laden, wird nach kurzer Zeit alles sichtbar geschaltet.
-    document.documentElement.classList.add("js");
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("motion");
-      setTimeout(function () { if (!window.__motionReady) document.documentElement.classList.remove("motion"); }, 3000);
-    }
+    // Animationen nur vorbereiten, wenn JavaScript läuft und Bewegung erlaubt ist. Der Einstieg ist
+    // eine CSS-Animation (css/style.css) und braucht kein weiteres Skript. Er startet („intro-ready“),
+    // sobald die Schriften des Hero geladen sind und i18n.js die Sprache gesetzt hat – sonst springt
+    // der Text beim Schriftwechsel oder beim Wechsel Deutsch → Englisch (Lighthouse „CLS“).
+    // Spätestens nach 1,5 s geht es auch ohne beides los.
+    (function () {
+      var root = document.documentElement;
+      root.classList.add("js");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.classList.add("motion");
+      var fonts = false;
+      var go = function () { root.classList.add("intro-ready"); };
+      window.__sgeIntroCheck = function () { if (fonts && window.__sgeI18nDone) go(); };
+      setTimeout(go, 1500);
+      var loaded = function () { fonts = true; window.__sgeIntroCheck(); };
+      if (!document.fonts || !document.fonts.load) return loaded();
+      Promise.all(['700 1em "Space Grotesk"', '500 1em "Space Grotesk"', "400 1em Inter"].map(function (font) { return document.fonts.load(font); })).then(loaded, loaded);
+    })();
   </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/sotw.css">
@@ -271,13 +285,28 @@
     </div>
   </div>
 
-  <script src="js/vendor/gsap.min.js"></script>
-  <script src="js/vendor/ScrollTrigger.min.js"></script>
-  <script src="js/vendor/lenis.min.js"></script>
   <script src="js/main.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/quests.js"></script>
-  <script src="js/motion.js"></script>
+  <script>
+    // GSAP, ScrollTrigger und Lenis (zusammen etwa 140 KB) erst nach dem Laden der Seite holen: Sie
+    // machen nur Effekte beim Scrollen und sollen das erste Bild nicht aufhalten (Lighthouse).
+    // Bei „Bewegung reduzieren“ reicht motion.js allein. Lädt eine Datei nicht, bleibt alles ruhig.
+    (function () {
+      var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var files = (reduce ? [] : ["js/vendor/gsap.min.js", "js/vendor/ScrollTrigger.min.js", "js/vendor/lenis.min.js"]).concat("js/motion.js");
+      function load() {
+        files.forEach(function (src) {
+          var script = document.createElement("script");
+          script.src = src;
+          script.async = false; // Reihenfolge einhalten
+          script.onerror = function () { document.documentElement.classList.remove("motion"); };
+          document.body.appendChild(script);
+        });
+      }
+      if (document.readyState === "complete") load(); else window.addEventListener("load", load, { once: true });
+    })();
+  </script>
   <script type="module" src="js/auth.js"></script>
   <script type="module" src="js/waitlist.js"></script>
   <script type="module" src="js/sotw-home.js"></script>
