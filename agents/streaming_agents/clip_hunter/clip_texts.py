@@ -30,6 +30,10 @@ _LAUGH = re.compile(r"\b(?:ha){2,}h?\b|\bhaha\w*\b|\blol\b|\blmao\b", re.IGNOREC
 _SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
 _CLAUSE = re.compile(r"[^,;:–]+")
 _TAG_CHARS = re.compile(r"[^0-9a-zäöüß]+")
+# Ein Emoji samt Hautton, Variationszeichen und ZWJ-Folgen (👩‍💻) zählt als eines.
+_EMOJI_BASE = "\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\U0001f000-\U0001faff"
+_EMOJI = re.compile(
+    f"[{_EMOJI_BASE}](?:[\ufe0f\U0001f3fb-\U0001f3ff]|\u200d[{_EMOJI_BASE}])*")
 
 GENERIC_HOOKS = {
     "de": ["Warte bis zum Ende 😳", "Damit hat keiner gerechnet", "Genau dafür streame ich"],
@@ -85,6 +89,40 @@ def shorten(text: str, limit: int) -> str:
         return text
     cut = text[:limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-–|")
     return (cut or text[:limit - 1]) + "…"
+
+
+def strip_emojis(text: str) -> str:
+    return " ".join(_EMOJI.sub(" ", text or "").replace("\ufe0f", "").split())
+
+
+def finish_title(text: str, limit: int = MAX_TITLE) -> str:
+    """Höchstens ein Emoji pro Titel, und zwar am Ende (das letzte, das vorkam) – so steht nie
+    „😳 😳“ hintereinander und kein Emoji mitten im Satz."""
+    emojis = _EMOJI.findall(text or "")
+    body = strip_emojis(text).rstrip(" |-–")
+    if not emojis:
+        return shorten(body, limit)
+    if not body:
+        return ""
+    return shorten(body, limit - len(emojis[-1]) - 1) + " " + emojis[-1]
+
+
+def _same_text(first: str, second: str) -> bool:
+    """Gleich bis auf Emojis, Leerzeichen und Groß-/Kleinschreibung."""
+    return strip_emojis(first).casefold().rstrip(" .!?…") == \
+        strip_emojis(second).casefold().rstrip(" .!?…")
+
+
+def _pick_titles(candidates: list[str], hook: str) -> list[str]:
+    titles: list[str] = []
+    for candidate in candidates:
+        title = finish_title(candidate)
+        if (title and not has_gambling(title) and not _same_text(title, hook)
+                and not any(_same_text(title, other) for other in titles)):
+            titles.append(title)
+        if len(titles) == 3:
+            break
+    return titles
 
 
 def _score_sentence(sentence: str, center: float | None, at: float) -> float:
@@ -180,10 +218,8 @@ def rule_texts(*, language: str, number: int, transcript: Transcript | None, sta
                      if de else "No spoken sentence in the clip – the hook is a generic idea.")
     label = game
     candidates: list[str] = []
-    if statement and game:
-        candidates.append(f"{hook} | {game}")
-    elif statement:
-        candidates.append(hook)
+    if statement:
+        candidates.append(f"{hook} | {game or 'Twitch'}")
     if own:
         candidates.append(f"{own} | {game}" if game else own)
     if game:
@@ -191,16 +227,9 @@ def rule_texts(*, language: str, number: int, transcript: Transcript | None, sta
                           else f"My {label} moment of the day 🎮")
         candidates.append(f"Das ist gerade wirklich passiert 😂 ({label})" if de
                           else f"This really just happened 😂 ({label})")
-    candidates += [f"{hook} 😳", ("Live auf Twitch passiert 🎥" if de
-                                 else "Happened live on Twitch 🎥"),
-                   generic[number % len(generic)]]
-    titles: list[str] = []
-    for candidate in candidates:
-        title = shorten(candidate, MAX_TITLE)
-        if title and title not in titles and not has_gambling(title):
-            titles.append(title)
-        if len(titles) == 3:
-            break
+    candidates += [("Live auf Twitch passiert 🎥" if de else "Happened live on Twitch 🎥"),
+                   *generic[number % len(generic):], *generic[:number % len(generic)]]
+    titles = _pick_titles(candidates, hook)
     return ClipTexts(titles=titles, hook=hook,
                      hashtags=build_hashtags(game, alias, "de" if de else "en"), notes=notes)
 
@@ -217,13 +246,9 @@ def merge_ai(texts: ClipTexts, data: dict, *, game: str | None, alias: str | Non
     raw_titles = data.get("titles")
     if not isinstance(raw_titles, list):
         raw_titles = [data.get("title")]
-    titles = [title for title in (clean(item, MAX_TITLE) for item in raw_titles[:5]) if title]
-    for title in texts.titles:
-        if len(titles) >= 3:
-            break
-        if title not in titles:
-            titles.append(title)
     hook = clean(data.get("hook"), MAX_HOOK) or texts.hook
+    titles = _pick_titles([clean(item, MAX_TITLE) for item in raw_titles[:5]]
+                          + texts.titles + [texts.hook], hook)
     tags = build_hashtags(game, alias, language)[:4]
     raw_tags = data.get("hashtags")
     if isinstance(raw_tags, str):

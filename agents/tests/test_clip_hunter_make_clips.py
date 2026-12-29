@@ -22,10 +22,12 @@ from streaming_agents.clip_hunter.clip_texts import (
     MAX_TAGS,
     MAX_TITLE,
     MIN_TAGS,
+    finish_title,
     has_gambling,
     merge_ai,
     resolve_game,
     rule_texts,
+    strip_emojis,
 )
 from streaming_agents.clip_hunter.markers import Mark
 from streaming_agents.clip_hunter.models import HuntSettings
@@ -330,6 +332,47 @@ def test_rule_texts_without_speech_use_description_or_generic():
     generic = rule_texts(language="de", number=1, transcript=None, start=0, end=30, anchor=None,
                          game=None, alias=None, description="SGE 90")
     assert generic.hook and generic.notes and len(generic.titles) == 3
+
+
+EMOJI_RE = re.compile("[\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\U0001f000-\U0001faff]")
+
+
+def _check_title_rules(titles: list[str], hook: str) -> None:
+    for title in titles:
+        emojis = EMOJI_RE.findall(title)
+        assert len(emojis) <= 1, title
+        if emojis:
+            assert title.endswith(emojis[0]), title
+        assert strip_emojis(title).casefold() != strip_emojis(hook).casefold(), (title, hook)
+    assert len(set(titles)) == len(titles)
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+@pytest.mark.parametrize("game", [None, "VALORANT"])
+@pytest.mark.parametrize("description", [None, "clutch 1v4 😳", "SGE 60"])
+@pytest.mark.parametrize("speech", [None, "Oh mein Gott, no way! 😳"])
+def test_titles_one_emoji_at_end_never_hook(language, game, description, speech):
+    """Kleinkram Dezember 2026: „Warte bis zum Ende 😳 😳“ – Hook mit Emoji plus angehängtes
+    Emoji. Jetzt höchstens ein Emoji am Ende und kein Titel gleich dem Hook."""
+    data = transcript((5.0, speech)) if speech else None
+    for number in (1, 2, 3, 4):
+        texts = rule_texts(language=language, number=number, transcript=data, start=0, end=30,
+                           anchor=5, game=game, alias=None, description=description)
+        assert len(texts.titles) == 3
+        _check_title_rules(texts.titles, texts.hook)
+        ai = merge_ai(texts, {"titles": [texts.hook, "😂😂 Krass 🔥 Moment 🔥🔥"]},
+                      game=game, alias=None, language=language)
+        assert len(ai.titles) == 3 and "Krass Moment 🔥" in ai.titles
+        _check_title_rules(ai.titles, ai.hook)
+
+
+def test_finish_title_keeps_last_emoji_and_limit():
+    assert finish_title("Warte bis zum Ende 😳 😳") == "Warte bis zum Ende 😳"
+    assert finish_title("Das ist passiert 😂 (Valorant)") == "Das ist passiert (Valorant) 😂"
+    assert finish_title("👩‍💻 Coden 🎮") == "Coden 🎮"
+    assert finish_title("😳") == ""
+    long = finish_title("wort " * 40 + "🎮")
+    assert len(long) <= MAX_TITLE and long.endswith("… 🎮")
 
 
 def test_long_hook_is_shortened_at_word():
