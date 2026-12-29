@@ -929,3 +929,29 @@ def test_gambling_refusal_in_cli_and_api(capsys):
     response = client.post("/api/v1/content/strategy", json=body | {"games": ["Slots", "Valorant"]})
     assert response.status_code == 200
     assert [game["name"] for game in response.json()["games"]] == ["Valorant"]
+
+
+# ---------------------------------------------------------------- Kleinkram Dezember 2026
+SERIES = re.compile(r"\b(?:Tag|Day) (\d+)\b")
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+@pytest.mark.parametrize("games", [("Valorant",), ("League of Legends",), ("Rocket League",),
+                                   ("EA Sports FC 27",), ("Valorant", "Minecraft")])
+@pytest.mark.parametrize("rank_goal", [None, "Platin"])
+@pytest.mark.parametrize("streams", [3, 5, 7])
+def test_series_counter_never_repeats_within_a_week(language, games, rank_goal, streams):
+    """Vorher: zwei Valorant-Streams mit verschiedenen Formaten hießen beide „… | Tag 1 | …“,
+    weil der Zähler pro Format lief. Jetzt zählt er pro Spiel durch."""
+    for week in (1, 2):
+        plan = build_plan(request(games, W_ALL, streams_per_week=streams, hours_per_week=40,
+                                  language=language, rank_goal=rank_goal, week_number=week))
+        days: dict[str, list[int]] = {}
+        for stream in plan.streams:
+            for match in SERIES.finditer(stream.title):
+                days.setdefault(stream.game, []).append(int(match.group(1)))
+        for game, numbers in days.items():
+            assert len(numbers) == len(set(numbers)), (game, numbers)
+            assert numbers == sorted(numbers), (game, numbers)
+            if week == 2:
+                assert min(numbers) > 1, (game, numbers)

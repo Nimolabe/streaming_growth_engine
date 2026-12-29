@@ -1010,24 +1010,22 @@ export function buildPlan(rawRequest, data) {
     });
   });
 
-  // Titel: Zähler laufen über die Wochen weiter; dasselbe Format nie mit gleichem Haupttitel.
+  // Titel: Der Serien-Zähler („Tag {n}“/„Tag {k}“) ist der wievielte Stream dieses SPIELS und
+  // läuft über die Wochen weiter; dasselbe Format nie mit gleichem Haupttitel.
   const totals = new Map();
-  for (const entry of streams) totals.set(entry.format_id, (totals.get(entry.format_id) || 0) + 1);
-  const rankedTotal = streams.filter((entry) => isRankStream(entry, genres, request, data)).length;
+  for (const entry of streams) totals.set(entry.game, (totals.get(entry.game) || 0) + 1);
   const seen = new Map();
   const usedMain = new Map();
-  let rankedSeen = 0;
   streams.forEach((entry, index) => {
-    seen.set(entry.format_id, (seen.get(entry.format_id) || 0) + 1);
-    const counter = (request.week_number - 1) * totals.get(entry.format_id) + seen.get(entry.format_id);
-    if (isRankStream(entry, genres, request, data)) rankedSeen += 1;
+    seen.set(entry.game, (seen.get(entry.game) || 0) + 1);
+    const counter = (request.week_number - 1) * totals.get(entry.game) + seen.get(entry.game);
     if (!usedMain.has(entry.format_id)) usedMain.set(entry.format_id, new Set());
     let options;
     for (let shift = 0; shift < 3; shift += 1) {
       options = buildTitles(entry.format_id, genres.get(entry.game), entry.game, lang, {
         counter, startMinute: weekMinute(entry.stream), mood: request.mood,
         rankGoal: request.rank_goal, currentRank: request.current_rank,
-        rankCounter: (request.week_number - 1) * rankedTotal + Math.max(rankedSeen, 1),
+        rankCounter: counter,
         firstTime: request.first_time, rotation: index + shift, commands: request.commands,
       }, data);
       if (!usedMain.get(entry.format_id).has(options[0].text)) break;
