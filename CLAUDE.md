@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 29.12.2026 (nach dem Merge von #68; PR „Setups und Guides ohne Layout-Verschiebung“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 29.12.2026 (nach dem Merge von #68; PR #69 „Setups und Guides ohne Layout-Verschiebung“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -288,7 +288,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Setups und Guides ohne Layout-Verschiebung** (Branch `fix/cls-setups-guides`): `main.main-js`
+- **#69 Setups und Guides ohne Layout-Verschiebung** (Branch `fix/cls-setups-guides`): `main.main-js`
   mit `min-height: 100vh` (`css/setups.css`), Guides sofort aufbauen, Schriften vorladen; Lighthouse-CLS
   0,17–0,21 → 0–0,02. Test `tests/web/test_page_layout_shift.py`. Kein neuer Datenbank-Bereich, kein
   neuer Speicher-Schlüssel.
