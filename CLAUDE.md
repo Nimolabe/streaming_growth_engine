@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 29.12.2026 (nach dem Merge von #67; PR #68 „Kleinkram Dezember“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 29.12.2026 (nach dem Merge von #68; PR „Setups und Guides ohne Layout-Verschiebung“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -274,6 +274,7 @@ und Spiel. Guide „Marker setzen“ mit Abschnitt „Und danach: fertige Clips�
 | #61 | Doku: Kandidaten-Abdeckung breiter Listen an 7 VODs (Vorprüfung Bild-KI: lohnt sich als zweite Stufe nicht) |
 | #62 | Marker per Tastenkürzel: `marker.html`, OBS-Tastenkürzel „Screenshot von Ausgabe erstellen“ → Twitch-Stream-Marker „SGE“, Guide „Marker setzen“ |
 | #67 | Fertige Clips: `make-clips` (Hochformat-Vorlagen, Untertitel, Titel/Hook/Hashtags, `bericht.html`, `--rerender`), `marker.html` „Als Datei speichern“ |
+| #68 | Kleinkram Dezember: Clip-Titel ohne doppelte Emojis und nie gleich dem Hook, „Tag N“ pro Spiel, `UNFIT_MOODS`, Community mit „Erneut versuchen“, Startseite schneller (Einstieg als CSS-Animation, GSAP nach `load`) |
 | #63 | Marker: Clip-Länge wählen (30 s bis 5 min, Beschreibung „SGE <Sekunden>“), Clip Hunter schneidet danach. Am 23.12.2026 vom Nutzer echt getestet: funktioniert |
 | #65, #66 | Dependabot: huggingface-hub-Bereich; PyAV (`av`) nicht mehr vorschlagen (Fallstrick 37) |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
@@ -287,11 +288,10 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#68 Kleinkram Dezember** (Branch `fix/kleinkram-dezember`): Clip-Titel ohne doppelte Emojis und nie
-  gleich dem Hook; Serien-Zähler „Tag N“ pro Spiel; Stimmungs-Titel nur passend zum Format
-  (`UNFIT_MOODS`); Community-Seite mit „Erneut versuchen“, wenn Firebase nicht erreichbar ist;
-  Startseite schneller (Einstieg als CSS-Animation, GSAP nach `load`). Kein neuer Datenbank-Bereich,
-  kein neuer Speicher-Schlüssel.
+- **Setups und Guides ohne Layout-Verschiebung** (Branch `fix/cls-setups-guides`): `main.main-js`
+  mit `min-height: 100vh` (`css/setups.css`), Guides sofort aufbauen, Schriften vorladen; Lighthouse-CLS
+  0,17–0,21 → 0–0,02. Test `tests/web/test_page_layout_shift.py`. Kein neuer Datenbank-Bereich, kein
+  neuer Speicher-Schlüssel.
 - Nach #62 (falls noch nicht geschehen): Redirect-URL `…/marker.html` in der
   Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
@@ -841,6 +841,18 @@ Prüfliste für Website-Änderungen:
     `UNFIT_MOODS` (`titles.py`, exportiert als `unfit`); die Genre-Stimmungstitel nennen kein „Ranked“
     (das gibt es nur über `RANKED_MOOD` bei Ranked-Formaten). Clip-Titel (`clip_texts.py`): höchstens
     ein Emoji, am Ende (`finish_title`), nie gleich dem Hook.
+48. Setups/Guides und Lighthouse-CLS (Dezember 2026): Seiten, deren Inhalt per JavaScript entsteht,
+    zeichnet Chrome bei langsamem Netz zuerst **ohne** Inhalt – der Footer stand dann mitten im Bild und
+    wurde weggeschoben (CLS 0,17–0,21; Lighthouse nennt als Ursache fälschlich „Web font loaded“).
+    Abhilfe ohne Designänderung: `<main class="main-js">` (`min-height: 100vh` in `css/setups.css`;
+    der fertige Inhalt ist überall höher, `test_reserved_height_changes_nothing_visible` prüft das) und
+    klassische Seiten-Skripte am Ende von `<body>` sofort rendern lassen, nicht bei `DOMContentLoaded`
+    (wartet auf alle Module, auch `auth.js`/Firebase). Neue Seiten mit JS-Inhalt genauso bauen. Ursachen
+    findet man im Lighthouse-Trace (`-GA`, Ereignis `LayoutShift` mit `impacted_nodes` und
+    Bildschirmfotos), lokal per `PerformanceObserver` erst mit **über 0,5 s** verzögertem Skript – darunter
+    wartet Chrome mit dem ersten Zeichnen. Rest: Selten (etwa 1 von 4 Läufen) wird beim ersten Bild noch
+    die Ersatzschrift genutzt (≈ 0,02, „gut“ liegt unter 0,1); deshalb laden beide Seiten Space Grotesk 700
+    und Inter 400/500 vor.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.

@@ -2,6 +2,12 @@
    Setups-Seite
    ============================================================ */
 
+/* ---------- Platz für Inhalte aus JS (Setups, Guides) ----------
+   Die Inhalte entstehen erst per JavaScript. Ohne Mindesthöhe stand der Footer beim ersten
+   Zeichnen mitten im Bild und wurde danach weggeschoben (Lighthouse: CLS 0,18–0,22). Der
+   fertige Inhalt ist auf allen Bildschirmen höher als 100vh, sichtbar ändert sich nichts. */
+.main-js { min-height: 100vh; }
+
 /* ---------- Kopfbereich & Tabs ---------- */
 .page-head { max-width: 1200px; margin: 0 auto; padding: 4rem 5% 1.5rem; }
 .page-head h1 { font-family: var(--font-head); font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; margin-bottom: 1rem; }

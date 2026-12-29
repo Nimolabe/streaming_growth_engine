@@ -434,7 +434,10 @@
   }
 
   document.addEventListener("sge:language", render);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", first);
-  else first();
+  // Sofort aufbauen (das Skript steht nach #guides am Ende von <body>), nicht erst bei
+  // DOMContentLoaded: Das wartet auf alle Module (auth.js mit Firebase) und kam nach dem ersten
+  // Zeichnen.
+  if (document.getElementById("guides")) first();
+  else document.addEventListener("DOMContentLoaded", first);
   window.SGE_GUIDES = GUIDES; // für Tests und spätere Erweiterungen
 })();
