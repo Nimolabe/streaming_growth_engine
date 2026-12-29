@@ -13,34 +13,67 @@ const meCta = document.getElementById("me-cta");
 const empty = document.getElementById("community-empty");
 const emptyJoin = empty.querySelector("[data-community-join]");
 const emptyMe = empty.querySelector("[data-community-me]");
+const retry = document.getElementById("results-retry");
 
 // Bis zu so vielen Profilen sagt die Seite ehrlich, dass die Community gerade startet.
 const SMALL_COMMUNITY = 6;
 
+// So lange darf das Laden dauern, dann kommt die Meldung mit „Erneut versuchen“ (z. B. wenn ein
+// Werbeblocker Firebase blockiert und die Anfrage nie antwortet).
+const LOAD_TIMEOUT_MS = 8000;
+const UNREACHABLE = "Die Community ist gerade nicht erreichbar. Prüfe deine Verbindung oder einen Werbeblocker und versuche es noch einmal.";
+
 let app = null;
 let latest = null;
 let requestId = 0;
+let failed = null; // Text der letzten Fehlermeldung (für den Sprachwechsel)
+
+function withTimeout(promise) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Zeitüberschreitung")), LOAD_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function showFailure(text, err) {
+  if (err) console.warn("Community konnte nicht geladen werden:", err);
+  failed = text;
+  status.textContent = T(text);
+  retry.hidden = false;
+  empty.hidden = true;
+}
+
+function clearFailure() {
+  failed = null;
+  retry.hidden = true;
+}
 
 function render(profiles) {
   list.innerHTML = profiles.map(profileCard).join("");
 }
 
 async function showLatest() {
+  const id = ++requestId;
+  clearFailure();
   title.textContent = T("Neu dabei");
   title.hidden = false;
   status.textContent = T("Wird geladen …");
   empty.hidden = true;
   try {
-    latest = latest || (await latestProfiles(app, 12));
+    latest = latest || (await withTimeout(latestProfiles(app, 12)));
+    if (id !== requestId) return;
     render(latest);
     status.textContent = "";
     empty.hidden = latest.length >= SMALL_COMMUNITY;
     title.hidden = latest.length === 0; // keine Überschrift „Neu dabei“ über einer leeren Liste
   } catch (err) {
-    // z. B. PERMISSION_DENIED, solange die Regeln nicht veröffentlicht sind: freundliche Meldung,
-    // kein Leer-Zustand (die Community ist dann nicht leer, sondern gerade nicht erreichbar).
-    console.error("Profile konnten nicht geladen werden (Datenbank-Regeln veröffentlicht?):", err);
-    status.textContent = T("Profile konnten gerade nicht geladen werden. Lade die Seite neu.");
+    if (id !== requestId) return;
+    // z. B. PERMISSION_DENIED, solange die Regeln nicht veröffentlicht sind, oder Firebase
+    // blockiert: freundliche Meldung, kein Leer-Zustand (die Community ist dann nicht leer,
+    // sondern gerade nicht erreichbar).
+    const denied = String(err && (err.code || err.message) || "").includes("PERMISSION_DENIED");
+    showFailure(denied ? "Profile konnten gerade nicht geladen werden. Lade die Seite neu." : UNREACHABLE, err);
   }
 }
 
@@ -60,8 +93,9 @@ async function search(q) {
   title.hidden = false;
   title.textContent = T("Suchergebnisse");
   status.textContent = T("Suche läuft …");
+  clearFailure();
   try {
-    const results = await searchProfiles(app, q);
+    const results = await withTimeout(searchProfiles(app, q));
     if (id !== requestId) return; // eine neuere Suche ist schon unterwegs
     render(results);
     status.textContent = results.length
@@ -69,8 +103,7 @@ async function search(q) {
       : `${T("Kein Profil gefunden für")} „${q}“.`;
   } catch (err) {
     if (id !== requestId) return;
-    console.error(err);
-    status.textContent = T("Die Suche hat nicht geklappt. Versuche es noch einmal.");
+    showFailure("Die Suche hat nicht geklappt. Versuche es noch einmal.", err);
   }
 }
 
@@ -119,5 +152,19 @@ function start(detail) {
 document.addEventListener("sge:auth", (e) => start(e.detail));
 document.addEventListener("sge:profile", (e) => updateMe(currentUser, e.detail));
 if (window.sgeAuth) start(window.sgeAuth);
+
+// Erneut versuchen = Seite neu laden (eine hängende oder blockierte Firebase-Anfrage lässt sich
+// im selben Seitenaufruf nicht wiederholen: Der Browser hält das halb geladene Modul fest).
+// Eine laufende Suche bleibt über ?q= erhalten.
+retry.addEventListener("click", () => {
+  const q = input.value.trim();
+  const url = new URL(location.href);
+  if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+  if (url.href === location.href) location.reload(); else location.assign(url.href);
+});
+document.addEventListener("sge:auth-error", (e) => { if (!app) showFailure(UNREACHABLE, e.detail && e.detail.error); });
+document.addEventListener("sge:language", () => { if (failed) status.textContent = T(failed); });
+
 status.textContent = T("Wird geladen …");
-setTimeout(() => { if (!app) status.textContent = T("Profile konnten gerade nicht geladen werden. Lade die Seite neu."); }, 10000);
+if (window.sgeAuthError && !app) showFailure(UNREACHABLE);
+setTimeout(() => { if (!app) showFailure(UNREACHABLE); }, LOAD_TIMEOUT_MS);

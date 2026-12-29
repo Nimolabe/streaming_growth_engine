@@ -265,3 +265,19 @@ def test_streamer_of_the_week_event(make_context, base_url, language, width):
         blocking, _ = audit(page, "index.html")
         assert blocking == [], "\n".join(blocking)
         assert errors == []
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_community_unreachable(make_context, base_url, language, width):
+    """Community mit blockiertem Firebase: Meldung und „Erneut versuchen“ (Kleinkram Dez. 2026)."""
+    context = make_context(viewport={"width": width, "height": 900}, reduced_motion="reduce",
+                           is_mobile=width < 500, has_touch=width < 500)
+    set_language(context, language)
+    page = context.new_page()
+    page.route("https://www.gstatic.com/firebasejs/**", lambda route: route.abort())
+    page.goto(f"{base_url}/community.html", wait_until="load")
+    page.wait_for_selector("#results-retry:not([hidden])")
+    blocking, _ = audit(page, "community.html")
+    assert blocking == [], "\n".join(blocking)
+    assert page.evaluate("document.documentElement.scrollWidth") <= width

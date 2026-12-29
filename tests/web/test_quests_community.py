@@ -281,6 +281,65 @@ def test_permission_denied_keeps_friendly_message(context, base_url):
     assert page.locator("#community-empty").is_hidden()
 
 
+UNREACHABLE = {
+    "de": "Die Community ist gerade nicht erreichbar. Prüfe deine Verbindung oder einen "
+          "Werbeblocker und versuche es noch einmal.",
+    "en": "The community can't be reached right now. Check your connection or ad blocker and "
+          "try again.",
+}
+RETRY = {"de": "Erneut versuchen", "en": "Try again"}
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_blocked_firebase_shows_retry_instead_of_loading(context, base_url, language):
+    """Vorher: Mit blockiertem Firebase (Werbeblocker) blieb „Wird geladen …“ 10 s stehen, dann
+    „Lade die Seite neu“ ohne Knopf, dazu ein console.error aus auth.js."""
+    set_language(context, language)
+    seed_db(context, profiles(2))
+    page = context.new_page()
+    errors = collect_errors(page)
+    page.route("https://www.gstatic.com/firebasejs/**", lambda route: route.abort())
+    page.goto(f"{base_url}/community.html", wait_until="load")
+    status = page.locator("#results-status")
+    retry = page.locator("#results-retry")
+    retry.wait_for(state="visible", timeout=3000)  # sofort, nicht erst nach der Zeitgrenze
+    assert status.text_content() == UNREACHABLE[language]
+    assert retry.text_content() == RETRY[language]
+    assert page.locator("#community-empty").is_hidden()
+    # Chrome meldet die blockierte Anfrage selbst als console.error („Failed to load resource“,
+    # Fallstrick 42) – aus dem eigenen Code darf keiner kommen.
+    assert [e for e in errors if "Failed to load resource" not in e] == []
+    # Wieder erreichbar → „Erneut versuchen“ lädt neu und zeigt die Profile.
+    page.unroute("https://www.gstatic.com/firebasejs/**")
+    retry.click()
+    page.wait_for_load_state("load")
+    wait_for_auth(page)
+    page.wait_for_selector("#results .profile-card", timeout=5000)
+    assert retry.is_hidden()
+    assert [e for e in errors if "Failed to load resource" not in e] == []
+
+
+def test_hanging_firebase_gives_up_after_time_limit(context, base_url):
+    """Anfrage an die Datenbank antwortet nie (Firmen-Netz, Firewall): nach 8 s Meldung."""
+    set_language(context, "de")
+    page = context.new_page()
+    errors = collect_errors(page)
+    page.route("https://www.gstatic.com/firebasejs/**/firebase-database.js", lambda route: None)
+    page.goto(f"{base_url}/community.html?q=streamer", wait_until="load")
+    wait_for_auth(page)
+    status = page.locator("#results-status")
+    assert status.text_content() in ("Wird geladen …", "Suche läuft …")
+    page.locator("#results-retry").wait_for(state="visible", timeout=10_000)
+    assert status.text_content() == "Die Suche hat nicht geklappt. Versuche es noch einmal."
+    set_language_now(page, "en")
+    assert status.text_content() == "The search didn't work. Please try again."
+    assert errors == []
+
+
+def set_language_now(page, language):
+    page.evaluate(f"window.SGE_I18N.setLanguage('{language}')")
+
+
 @pytest.mark.parametrize("width", [390, 360])
 def test_empty_community_on_phone(make_context, base_url, width):
     context = make_context(viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True)
