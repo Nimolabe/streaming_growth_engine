@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -611,7 +612,8 @@ def test_home_event_english(context, base_url):
         assert part in text, part
     for german in ["Werde", "Nächste", "erledigt", "offen", "Konto", "Zum Profil", "deutsche Zeit",
                    "Montag", "Dezember", "Januar", " T. ", "Std."]:
-        assert german not in text, german
+        # Wortgrenze: „January“ enthält „Januar“ (fiel erst Ende Dezember auf)
+        assert not re.search(rf"(?<!\w){re.escape(german.strip())}(?!\w)", text), german
     # Umschalten zurück auf Deutsch zeichnet neu
     page.select_option("[data-sge-language]", "de")
     page.wait_for_function("() => document.querySelector('#streamer-der-woche .sotw-event-title').textContent === 'Werde Streamer der Woche'")

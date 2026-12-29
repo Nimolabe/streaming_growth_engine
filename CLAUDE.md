@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 23.12.2026 (nach dem Merge von #63, #65, #66; PR #67 „Fertige Clips“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 29.12.2026 (nach dem Merge von #67; PR „Kleinkram Dezember“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -273,6 +273,7 @@ und Spiel. Guide „Marker setzen“ mit Abschnitt „Und danach: fertige Clips�
 | #60 | Clip Hunter: Geräusche des Streamers (AudioSet-Klassifikator, `--sounds`), an 8 VODs gemessen (kaum besser als Zufall, Rang hinter dem Chat) |
 | #61 | Doku: Kandidaten-Abdeckung breiter Listen an 7 VODs (Vorprüfung Bild-KI: lohnt sich als zweite Stufe nicht) |
 | #62 | Marker per Tastenkürzel: `marker.html`, OBS-Tastenkürzel „Screenshot von Ausgabe erstellen“ → Twitch-Stream-Marker „SGE“, Guide „Marker setzen“ |
+| #67 | Fertige Clips: `make-clips` (Hochformat-Vorlagen, Untertitel, Titel/Hook/Hashtags, `bericht.html`, `--rerender`), `marker.html` „Als Datei speichern“ |
 | #63 | Marker: Clip-Länge wählen (30 s bis 5 min, Beschreibung „SGE <Sekunden>“), Clip Hunter schneidet danach. Am 23.12.2026 vom Nutzer echt getestet: funktioniert |
 | #65, #66 | Dependabot: huggingface-hub-Bereich; PyAV (`av`) nicht mehr vorschlagen (Fallstrick 37) |
 | #55 | Streamer der Woche als Event: Bereich der Startseite immer sichtbar, Event-Karte mit Countdown und 3 Schritten, frühere Gewinner, Hero-Link, Community-Banner, Profil-Karte |
@@ -286,10 +287,11 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **#67 Fertige Clips** (Branch `feature/fertige-clips`): `make-clips` macht aus VOD und Markierungen
-  Hochformat-Clips mit Untertiteln, Titel, Hook und Hashtags; `marker.html` „Als Datei speichern“.
-  Kein neuer Datenbank-Bereich, kein neuer Speicher-Schlüssel (`sge-marker-log` speichert mehr,
-  Datenschutz ergänzt).
+- **Kleinkram Dezember** (Branch `fix/kleinkram-dezember`): Clip-Titel ohne doppelte Emojis und nie
+  gleich dem Hook; Serien-Zähler „Tag N“ pro Spiel; Stimmungs-Titel nur passend zum Format
+  (`UNFIT_MOODS`); Community-Seite mit „Erneut versuchen“, wenn Firebase nicht erreichbar ist;
+  Startseite schneller (Einstieg als CSS-Animation, GSAP nach `load`). Kein neuer Datenbank-Bereich,
+  kein neuer Speicher-Schlüssel.
 - Nach #62 (falls noch nicht geschehen): Redirect-URL `…/marker.html` in der
   Twitch-Entwicklerkonsole eintragen (Abschnitt 7).
 - Nach #52 (falls noch nicht geschehen): **Regeln neu veröffentlichen** (`sotwOptIn`, geänderte
@@ -816,6 +818,29 @@ Prüfliste für Website-Änderungen:
     Marker-Datei von `marker.html` und `load_marks_file()` gehören zusammen (Test per Node);
     Glücksspiel-Begriffe werden auch aus KI-Texten gefiltert. `.ass`/`.srt`/`.txt` enthalten
     gesprochene Sätze: nie committen.
+45. Startseite und Lighthouse (Kleinkram Dezember 2026): Der Einstieg (Navigation, Überschrift,
+    Hero-Text, Stream-Fenster) ist eine **CSS-Keyframe-Animation** in `css/style.css`, GSAP/
+    ScrollTrigger/Lenis lädt `index.html` erst nach `load` (nur für Effekte beim Scrollen). Keyframes
+    nur mit `backwards`, damit danach wieder die normalen Werte und GSAP gelten; nie eine
+    CSS-Transition auf transform (Fallstrick 3). Startwert der Deckkraft **0,01, nicht 0**: Chrome
+    zählt Elemente mit einer Opacity-Animation ab 0 erst am Ende der Animation als sichtbar (LCP 5 s
+    statt 1,5 s). Der Einstieg wartet auf `intro-ready` (Hero-Schriften per `document.fonts.load`
+    und `window.__sgeI18nDone` aus `js/i18n.js`, spätestens 1,5 s) – sonst springt der Text beim
+    Schriftwechsel oder beim Wechsel Deutsch → Englisch (CLS). `i18n.js` übersetzt deshalb sofort
+    beim Ausführen (steht am Ende von `<body>`), nicht erst bei `DOMContentLoaded`. `motion.js` kommt
+    nach `load`: Sprungmarken (`index.html#…`) und `ScrollTrigger.refresh()` dort selbst behandeln.
+    Lighthouse lokal messen: `@lhci/cli@0.16.1` mit `CHROME_PATH` (Abschnitt 9); die Artefakte der CI
+    liegen auf einem Host, den die Cloud-Umgebung nicht erreicht.
+46. Seiten ohne erreichbares Firebase (Werbeblocker, Firmen-Netz): `js/auth.js` meldet das per
+    `console.warn` und Event `sge:auth-error` (`window.sgeAuthError`), nicht per `console.error`.
+    Ladevorgänge mit Zeitgrenze (Community: 8 s) und Knopf „Erneut versuchen“, der die Seite neu lädt
+    – ein hängender Modul-Import lässt sich im selben Seitenaufruf nicht wiederholen. Chrome meldet
+    blockierte Anfragen selbst als `console.error` („Failed to load resource“); Tests filtern nur das.
+47. Content Strategist: „Tag {n}“/„Tag {k}“ zählt den wievielten Stream **dieses Spiels** (nicht des
+    Formats), auch über die Wochen. Stimmungen, die zu einem Format nicht passen, stehen in
+    `UNFIT_MOODS` (`titles.py`, exportiert als `unfit`); die Genre-Stimmungstitel nennen kein „Ranked“
+    (das gibt es nur über `RANKED_MOOD` bei Ranked-Formaten). Clip-Titel (`clip_texts.py`): höchstens
+    ein Emoji, am Ende (`finish_title`), nie gleich dem Hook.
 29. „Konto löschen“ (`js/account-delete.js`) löscht erst alle Daten, dann das Auth-Konto. Neue
     Datenbank-Bereiche unter der eigenen uid dort mit aufnehmen. Nicht löschbar laut Regeln:
     wer DIR folgt (`followers/<uid>/*`, `following/*/<uid>`) und Vorschläge anderer über dich.
