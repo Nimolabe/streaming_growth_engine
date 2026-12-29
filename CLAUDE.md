@@ -6,7 +6,7 @@
   aktualisiert.
 - Neue Erkenntnisse und Stolperfallen kommen in **Abschnitt 10** (Bekannte Fallstricke).
 
-Stand: 29.12.2026 (nach dem Merge von #67; PR „Kleinkram Dezember“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
+Stand: 29.12.2026 (nach dem Merge von #67; PR #68 „Kleinkram Dezember“ offen) · Repo: `Nimolabe/streaming_growth_engine` (öffentlich, Standard-Branch `main`)
 Website (GitHub Pages): https://nimolabe.github.io/streaming_growth_engine/
 
 > **Für Claude Code:** Lies dieses Dokument vollständig, bevor du etwas änderst. Kommuniziere
@@ -287,7 +287,7 @@ nach #34: 1003; nach #36: 1011 Python-Tests, 321 Browser-Tests.
 ## 5. Offene Pull Requests
 
 - **#5** Setup Intelligence Agent: bewusst geparkt.
-- **Kleinkram Dezember** (Branch `fix/kleinkram-dezember`): Clip-Titel ohne doppelte Emojis und nie
+- **#68 Kleinkram Dezember** (Branch `fix/kleinkram-dezember`): Clip-Titel ohne doppelte Emojis und nie
   gleich dem Hook; Serien-Zähler „Tag N“ pro Spiel; Stimmungs-Titel nur passend zum Format
   (`UNFIT_MOODS`); Community-Seite mit „Erneut versuchen“, wenn Firebase nicht erreichbar ist;
   Startseite schneller (Einstieg als CSS-Animation, GSAP nach `load`). Kein neuer Datenbank-Bereich,
