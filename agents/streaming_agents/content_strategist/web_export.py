@@ -30,6 +30,7 @@ from .titles import (
     FILLS,
     GENRE_MOOD,
     MAX_COMMANDS,
+    MOOD_ORDER,
     MOOD_TITLES,
     RANK_GOAL,
     RANK_JOURNEY,
@@ -39,6 +40,7 @@ from .titles import (
     SEPARATOR,
     STREAM_TITLES,
     TITLE_TARGET_CHARS,
+    UNFIT_MOODS,
 )
 from .twitch_limits import SOURCE_DATE, SOURCE_URL, TAG_MAX_CHARS, TAGS_MAX_COUNT, TITLE_MAX_CHARS
 
@@ -102,8 +104,10 @@ def content() -> dict:
                       for fid, fills in FILLS.items()},
             "stream_titles": {fid: {"goal": _pair(item.goal), "invite": _pair(item.invite),
                                     "first": _pair(item.first), "ranked": item.ranked,
-                                    "mood": item.mood}
+                                    "mood": item.mood,
+                                    "unfit": sorted(UNFIT_MOODS.get(fid, ()))}
                               for fid, item in STREAM_TITLES.items()},
+            "mood_order": list(MOOD_ORDER),
             "clip_titles": {fid: [_pair(text) for text in pair]
                             for fid, pair in CLIP_TITLES.items()},
         },

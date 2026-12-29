@@ -531,11 +531,14 @@ function compoundWithDaypart(game, noun) {
 }
 
 function streamMood(formatId, genre, requested, data) {
-  if (requested) return requested;
-  const own = data.titles.stream_titles[formatId].mood;
-  if (own) return own;
+  // Gewünschte Stimmung nur, wenn sie zum Format passt (UNFIT_MOODS in titles.py).
+  const item = data.titles.stream_titles[formatId];
   const key = genre === null ? "_general" : genre;
-  return Object.hasOwn(data.titles.genre_mood, key) ? data.titles.genre_mood[key] : "chill";
+  const natural = item.mood || (Object.hasOwn(data.titles.genre_mood, key) ? data.titles.genre_mood[key] : "chill");
+  for (const mood of [requested, natural, ...data.titles.mood_order]) {
+    if (mood && !item.unfit.includes(mood)) return mood;
+  }
+  return "chill";
 }
 
 function firstBlock(text, separator) {

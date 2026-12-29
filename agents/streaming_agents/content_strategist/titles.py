@@ -58,8 +58,8 @@ MOOD_TITLES: dict[str | None, dict[str, Text]] = {
     "shooter": {
         "chill": ("🎯 Chilliges {game} & Quatschen | Komm rein und sag Hallo!",
                  "🎯 Chill {game} & chatting | Come say hi!"),
-        "ambitious": ("🔴 Ranked Grind | Heute wird GESCHWITZT",
-                     "🔴 Ranked grind | SWEATY games today"),
+        "ambitious": ("🔥 Heute wird GESCHWITZT | Fiebere mit!",
+                     "🔥 SWEATY games today | Cheer me on!"),
         "funny": ("😂 Chaos-{zeit} in {game} | Skill optional",
                  "😂 Chaos {time} in {game} | Skill optional")},
     "battle_royale": {
@@ -72,8 +72,8 @@ MOOD_TITLES: dict[str | None, dict[str, Text]] = {
     "moba": {
         "chill": ("☕ Entspanntes {game} & Quatschen | Sag Hallo!",
                  "☕ Laid-back {game} & chatting | Say hi!"),
-        "ambitious": ("🔴 Ranked Grind | Heute wird geklettert",
-                     "🔴 Ranked grind | Climbing today"),
+        "ambitious": ("🔥 Heute wird's ernst in {game} | Komm rein!",
+                     "🔥 Getting serious in {game} today | Come in!"),
         "funny": ("😂 Chaos-{zeit} in {game} | Wer feedet zuerst?",
                  "😂 Chaos {time} in {game} | Who feeds first?")},
     "story": {
@@ -634,10 +634,33 @@ def compound_with_daypart(game: str, noun: str) -> str:
     return f"{noun} in {name}"
 
 
+# Stimmungen, die zu einem Format nicht passen (Durchlauf Genres × Formate × Stimmungen,
+# Dezember 2026): „Chaos | Skill optional“ zu Aim-Training oder Coaching, „Mit Ziel | Schaffe ich
+# es heute?“ zum Wochenrückblick, Ehrgeiz oder Chaos zum Format „Entspanntes Spielen“. Gewählt
+# wird dann die Stimmung des Formats bzw. Genres. Die Genre-Titel mit „Ranked“ gibt es nur für
+# Ranked-Formate (RANKED_MOOD) – die Stimmungs-Titel in MOOD_TITLES nennen kein Ranked.
+UNFIT_MOODS: dict[str, frozenset[Mood]] = {
+    "shooter-decision-review": frozenset({"funny"}),
+    "shooter-micro-skill": frozenset({"funny"}),
+    "shooter-coach": frozenset({"funny"}),
+    "moba-one-number": frozenset({"funny"}),
+    "general-skill-diary": frozenset({"funny"}),
+    "general-chill": frozenset({"ambitious", "funny"}),
+    "general-moment-of-week": frozenset({"ambitious"}),
+    "jc-week-recap": frozenset({"ambitious"}),
+}
+MOOD_ORDER: tuple[Mood, ...] = ("chill", "funny", "ambitious")
+
+
 def stream_mood(format_id: str, genre: str | None, requested: Mood | None) -> Mood:
-    if requested:
-        return requested
-    return STREAM_TITLES[format_id].mood or GENRE_MOOD.get(genre, "chill")
+    """Stimmung der Titel: die gewünschte, wenn sie zum Format passt, sonst die des Formats bzw.
+    Genres (und passt auch die nicht, die erste passende aus MOOD_ORDER)."""
+    unfit = UNFIT_MOODS.get(format_id, frozenset())
+    for mood in (requested, STREAM_TITLES[format_id].mood or GENRE_MOOD.get(genre, "chill"),
+                 *MOOD_ORDER):
+        if mood and mood not in unfit:
+            return mood
+    return "chill"
 
 
 def check_commands(commands: list[str]) -> list[str]:

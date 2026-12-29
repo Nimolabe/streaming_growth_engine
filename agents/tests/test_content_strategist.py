@@ -955,3 +955,44 @@ def test_series_counter_never_repeats_within_a_week(language, games, rank_goal, 
             assert numbers == sorted(numbers), (game, numbers)
             if week == 2:
                 assert min(numbers) > 1, (game, numbers)
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+@pytest.mark.parametrize("mood", ["chill", "ambitious", "funny"])
+def test_mood_title_fits_format(language, mood):
+    """Durchlauf Genres × Formate × Stimmungen. Vorher z. B. „😂 Chaos-Abend | Skill optional“
+    beim Aim-Training, „🔴 Ranked Grind“ bei Formaten ohne Ranked („Ihr wählt meinen
+    Charakter“), „Mit Ziel | Schaffe ich es heute?“ beim Wochenrückblick."""
+    from streaming_agents.content_strategist.formats import FORMATS
+    from streaming_agents.content_strategist.titles import (
+        RANKED_GENRES,
+        STREAM_TITLES,
+        UNFIT_MOODS,
+        build_titles,
+        stream_mood,
+    )
+
+    for item in FORMATS:
+        current = stream_mood(item.id, item.genre, mood)
+        assert current not in UNFIT_MOODS.get(item.id, ()), (item.id, mood)
+        if mood not in UNFIT_MOODS.get(item.id, ()):
+            assert current == mood
+        options = build_titles(item.id, item.genre, "Valorant", language, mood=mood)
+        text = next(option.text for option in options if option.approach == "mood")
+        ranked = STREAM_TITLES[item.id].ranked and item.genre in RANKED_GENRES
+        if not ranked:
+            assert "ranked" not in text.casefold(), (item.id, mood, text)
+        if item.id in ("shooter-micro-skill", "shooter-coach", "shooter-decision-review"):
+            assert "skill optional" not in text.casefold(), (item.id, text)
+
+
+def test_unfit_mood_falls_back_in_plan():
+    plan = build_plan(request(("Valorant",), W_ALL, streams_per_week=5, hours_per_week=30,
+                              mood="funny"))
+    skill = [stream for stream in plan.streams
+             if stream.format_id in ("shooter-micro-skill", "shooter-decision-review")]
+    assert skill
+    for stream in skill:
+        assert stream.title_mood == "ambitious"
+        assert "Skill optional" not in " ".join([stream.title, *stream.title_alternatives])
+    assert any(stream.title_mood == "funny" for stream in plan.streams)
